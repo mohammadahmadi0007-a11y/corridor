@@ -19,6 +19,7 @@
       --red: #ef4444;
       --red-glow: #f87171;
       --teal: #14b8a6;
+      --gold: #f5c542;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; font-family: 'Vazirmatn', system-ui, sans-serif; }
@@ -49,28 +50,47 @@
     .screen { display: none; flex: 1; flex-direction: column; }
     .screen.active { display: flex; }
 
+    /* ========== AVATAR SPRITE (5x4 grid from public/avatars.png) ========== */
+    .av-sprite {
+      background-image: url('/avatars.png');
+      background-size: 500% 400%;
+      background-repeat: no-repeat;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
     /* ========== HOME / MENU ========== */
     .top-header {
       display: flex; align-items: center; justify-content: space-between;
-      padding: 16px 18px 8px;
+      padding: 14px 16px 8px; gap: 8px;
     }
-    .brand { font-size: 20px; font-weight: 900; letter-spacing: 0.5px; }
+    .brand { font-size: 19px; font-weight: 900; letter-spacing: 0.5px; }
     .brand span { color: var(--blue-glow); }
+    .header-right { display: flex; align-items: center; gap: 8px; }
+    .coin-pill {
+      display: flex; align-items: center; gap: 4px;
+      background: rgba(245, 197, 66, 0.12);
+      border: 1px solid rgba(245, 197, 66, 0.45);
+      color: var(--gold);
+      border-radius: 99px;
+      padding: 5px 10px;
+      font-size: 12px; font-weight: 900;
+      cursor: pointer;
+    }
     .player-pill {
-      display: flex; align-items: center; gap: 8px;
+      display: flex; align-items: center; gap: 6px;
       background: rgba(15, 23, 42, 0.85);
       border: 1px solid var(--border);
       border-radius: 99px;
-      padding: 5px 12px 5px 8px;
+      padding: 3px 10px 3px 4px;
       font-size: 12px; font-weight: 700;
       cursor: pointer;
     }
     .mini-ring {
-      width: 26px; height: 26px; border-radius: 50%;
-      background: #0b1120;
+      width: 28px; height: 28px; border-radius: 50%;
+      background-color: #0b1120;
       border: 2px solid var(--teal);
-      display: flex; align-items: center; justify-content: center;
-      font-size: 14px;
+      overflow: hidden;
     }
 
     .home-body {
@@ -111,6 +131,94 @@
     .mode-btn .m-title { font-size: 16px; font-weight: 800; }
     .mode-btn .m-desc { font-size: 12px; color: var(--muted); margin-top: 2px; }
     .mode-btn .m-icon { font-size: 26px; }
+
+    /* ========== OPEN LOBBY (ONLINE SEARCH) ========== */
+    #screen-lobby {
+      background:
+        radial-gradient(circle at 15% 50%, rgba(239, 68, 68, 0.14) 0%, transparent 45%),
+        radial-gradient(circle at 85% 50%, rgba(37, 99, 235, 0.14) 0%, transparent 45%),
+        var(--bg);
+      padding: 18px 18px 26px;
+      justify-content: space-between;
+      direction: ltr;
+    }
+    .lobby-top {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 13px; font-weight: 900; letter-spacing: 1px; color: #e2e8f0;
+    }
+    .lobby-top .tc { color: #94a3b8; font-weight: 700; letter-spacing: 0; }
+    .lobby-center {
+      display: flex; flex-direction: column; align-items: center; gap: 22px;
+      margin: auto 0;
+    }
+    .lobby-slots {
+      width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .slot-card {
+      flex: 1; min-height: 158px; border-radius: 18px;
+      padding: 20px 10px 16px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; gap: 8px;
+      background: #0d1424;
+      border: 1.5px solid var(--border);
+      transition: all 0.3s ease;
+    }
+    .slot-card.host-red {
+      border-color: rgba(239, 68, 68, 0.65);
+      background: linear-gradient(180deg, rgba(127, 29, 29, 0.28) 0%, #0d1424 100%);
+      box-shadow: 0 0 24px rgba(239, 68, 68, 0.18);
+    }
+    .slot-card.ready-blue {
+      border-color: rgba(59, 130, 246, 0.7);
+      background: linear-gradient(180deg, rgba(30, 58, 138, 0.32) 0%, #0d1424 100%);
+      box-shadow: 0 0 24px rgba(59, 130, 246, 0.2);
+    }
+    .slot-card.empty {
+      border: 1.5px dashed rgba(148, 163, 184, 0.28);
+      background: rgba(15, 23, 42, 0.55);
+    }
+    .slot-orb { width: 48px; height: 48px; border-radius: 50%; margin-bottom: 4px; }
+    .slot-orb.red {
+      background: radial-gradient(circle at 35% 35%, #f87171, #ef4444 65%, #991b1b);
+      box-shadow: 0 0 24px rgba(239, 68, 68, 0.85);
+    }
+    .slot-orb.blue {
+      background: radial-gradient(circle at 35% 35%, #60a5fa, #2563eb 65%, #1e40af);
+      box-shadow: 0 0 24px rgba(59, 130, 246, 0.85);
+    }
+    .slot-spinner {
+      width: 48px; height: 48px; border-radius: 50%; margin-bottom: 4px;
+      border: 2.5px solid rgba(59, 130, 246, 0.18);
+      border-top-color: #3b82f6;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .slot-name { font-size: 15px; font-weight: 900; color: #fff; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .slot-tag { font-size: 9px; font-weight: 800; letter-spacing: 0.9px; }
+    .slot-card.host-red .slot-tag { color: #f87171; }
+    .slot-card.ready-blue .slot-tag { color: #60a5fa; }
+    .slot-card.empty .slot-tag { color: #64748b; }
+
+    .lobby-vs { font-size: 13px; font-weight: 900; color: #94a3b8; }
+    .lobby-status { font-size: 14px; font-weight: 800; color: #e2e8f0; }
+
+    .lobby-meta {
+      width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+      text-align: center; padding-top: 8px;
+      border-top: 1px solid rgba(148, 163, 184, 0.12);
+    }
+    .lm-val { font-size: 17px; font-weight: 900; }
+    .lm-val.red { color: #f87171; }
+    .lm-lbl { font-size: 9px; color: #64748b; font-weight: 800; letter-spacing: 0.8px; margin-top: 2px; }
+
+    .lobby-cancel {
+      width: 100%; height: 50px; border-radius: 14px;
+      background: rgba(239, 68, 68, 0.08);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #fca5a5; font-size: 13px; font-weight: 900; letter-spacing: 1px;
+      cursor: pointer;
+    }
 
     /* ========== MATCH SETUP MODAL ========== */
     .setup-sheet {
@@ -163,13 +271,21 @@
     .side-card.sel-blue .radio-dot { border-color: var(--blue-glow); background: var(--blue-glow); box-shadow: inset 0 0 0 3px #0d1424; }
     .side-card.sel-red .radio-dot { border-color: var(--red-glow); background: var(--red-glow); box-shadow: inset 0 0 0 3px #0d1424; }
 
-    .elo-row { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 10px; }
-    .elo-val { font-size: 28px; font-weight: 900; direction: ltr; }
-    .elo-val small { font-size: 13px; color: var(--muted); font-weight: 700; margin-left: 4px; }
+    .elo-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .elo-val { font-size: 28px; font-weight: 900; direction: ltr; display: flex; align-items: center; gap: 8px; }
+    .elo-val small { font-size: 13px; color: var(--muted); font-weight: 700; }
+    .tier-badge {
+      font-size: 11px; font-weight: 900; padding: 3px 10px; border-radius: 99px;
+      direction: rtl;
+    }
+    .tier-badge.easy { background: rgba(34, 197, 94, 0.2); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.45); }
+    .tier-badge.mid { background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.45); }
+    .tier-badge.hard { background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.45); }
+
     input[type="range"].elo-slider {
       width: 100%; height: 6px; -webkit-appearance: none; appearance: none;
       border-radius: 99px;
-      background: linear-gradient(90deg, #3b82f6 0%, #ef4444 100%);
+      background: linear-gradient(90deg, #22c55e 0%, #f59e0b 50%, #ef4444 100%);
       outline: none; margin: 6px 0 8px;
     }
     input[type="range"].elo-slider::-webkit-slider-thumb {
@@ -178,7 +294,7 @@
       background: #fff; border: 3px solid #0d1424;
       box-shadow: 0 0 12px rgba(255,255,255,0.8); cursor: pointer;
     }
-    .elo-bounds { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); direction: ltr; margin-bottom: 16px; }
+    .elo-bounds { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-bottom: 16px; }
 
     .info-box {
       display: flex; align-items: center; gap: 10px;
@@ -214,9 +330,11 @@
 
     .vs-half {
       flex: 1; display: flex; flex-direction: column;
-      align-items: center; justify-content: center; gap: 14px;
+      align-items: center; justify-content: center; gap: 12px;
       transition: transform 0.65s cubic-bezier(0.77, 0, 0.175, 1);
       will-change: transform;
+      position: relative;
+      z-index: 1;
     }
     .vs-half.opp {
       background: linear-gradient(180deg, #1b050b 0%, #4b0f1d 100%);
@@ -236,21 +354,28 @@
     .vs-half.you .v-lbl { color: #60a5fa; }
     .avatar-ring {
       width: 112px; height: 112px; border-radius: 50%;
-      background: #0c1220;
+      background-color: #0c1220;
       display: flex; align-items: center; justify-content: center;
       font-size: 56px; line-height: 1;
-      position: relative;
       overflow: hidden;
     }
     .avatar-ring.red { border: 3px solid var(--red); box-shadow: 0 0 32px rgba(239, 68, 68, 0.45); }
     .avatar-ring.blue { border: 3px solid var(--blue-glow); box-shadow: 0 0 32px rgba(59, 130, 246, 0.45); }
-    .vs-name { font-size: 24px; font-weight: 900; direction: ltr; }
+    .vs-name { font-size: 23px; font-weight: 900; direction: ltr; }
+    .vs-stats { display: flex; gap: 10px; direction: ltr; }
+    .vs-stat-box {
+      background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 12px; padding: 6px 14px; text-align: center; min-width: 82px;
+    }
+    .vs-stat-box .l { font-size: 9px; color: #94a3b8; font-weight: 800; letter-spacing: 0.7px; }
+    .vs-stat-box .v { font-size: 15px; font-weight: 900; margin-top: 2px; }
 
     .vs-divider {
       position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%);
       display: flex; align-items: center; justify-content: center;
       transition: opacity 0.25s ease;
       opacity: 0;
+      z-index: 10;
     }
     #screen-vs.in .vs-divider { opacity: 1; }
     #screen-vs.out .vs-divider { opacity: 0; }
@@ -259,7 +384,7 @@
       background: linear-gradient(90deg, var(--red), var(--blue-glow));
     }
     .vs-badge {
-      position: relative; z-index: 2;
+      position: relative; z-index: 11;
       width: 62px; height: 62px; border-radius: 50%;
       background: #090e1a; border: 2px solid var(--border);
       display: flex; align-items: center; justify-content: center;
@@ -314,7 +439,7 @@
       position: relative;
       display: flex; align-items: center; justify-content: center;
       cursor: pointer;
-      transition: background 0.12s;
+      transition: background 0.2s ease, box-shadow 0.2s ease;
     }
     .cell.row-top { background: rgba(127, 29, 29, 0.34); }
     .cell.row-bot { background: rgba(30, 58, 138, 0.36); }
@@ -328,6 +453,21 @@
       border-color: var(--red-glow);
       box-shadow: 0 0 10px rgba(239, 68, 68, 0.7);
     }
+
+    .cell.win-tile-blue {
+      background: linear-gradient(145deg, #3b82f6, #1d4ed8) !important;
+      box-shadow: 0 0 14px rgba(59, 130, 246, 0.75);
+      transition: background 0.28s ease, box-shadow 0.28s ease;
+    }
+    .cell.win-tile-red {
+      background: linear-gradient(145deg, #f87171, #dc2626) !important;
+      box-shadow: 0 0 14px rgba(239, 68, 68, 0.75);
+      transition: background 0.28s ease, box-shadow 0.28s ease;
+    }
+    .cell.win-origin .pawn {
+      box-shadow: 0 0 0 3px #0a101d, 0 0 18px rgba(255, 255, 255, 0.65) !important;
+    }
+
     .pawn {
       width: 68%; height: 68%; border-radius: 50%; z-index: 4;
       transition: transform 0.18s ease;
@@ -407,9 +547,10 @@
     .p-turn-tag.red { color: #f87171; }
     .p-avatar {
       width: 44px; height: 44px; border-radius: 50%;
-      background: #0b1120; flex-shrink: 0;
+      background-color: #0b1120; flex-shrink: 0;
       display: flex; align-items: center; justify-content: center;
       font-size: 22px; line-height: 1;
+      overflow: hidden;
     }
     .p-avatar.red { border: 2px solid var(--red); }
     .p-avatar.blue { border: 2px solid var(--blue-glow); }
@@ -440,36 +581,85 @@
     .mv-r { color: #f87171; }
     .moves-num { font-size: 12px; color: var(--muted); font-weight: 800; }
 
-    /* Avatar Picker Modal */
+    /* ========== AVATAR SHOP MODAL ========== */
+    .av-modal-box {
+      width: 100%; max-width: 360px; max-height: 86vh;
+      background: #0d1424; border: 1.5px solid var(--border);
+      border-radius: 24px; padding: 18px 16px;
+      display: flex; flex-direction: column;
+    }
+    .av-modal-head {
+      display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;
+    }
+    .av-scroll { overflow-y: auto; padding-left: 2px; margin-bottom: 12px; }
+    .av-cat-title {
+      font-size: 12px; font-weight: 800; color: var(--muted);
+      margin: 8px 0 8px; display: flex; justify-content: space-between;
+    }
     .avatar-grid {
-      display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 14px 0 18px;
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
     }
     .av-opt {
-      height: 56px; border-radius: 14px;
       background: #121a2e; border: 1.5px solid var(--border);
-      font-size: 28px; cursor: pointer;
-      display: flex; align-items: center; justify-content: center;
+      border-radius: 14px; padding: 8px 4px 6px;
+      cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 5px;
+      position: relative;
     }
     .av-opt.sel {
       border-color: var(--blue-glow);
-      background: rgba(37, 99, 235, 0.2);
+      background: rgba(37, 99, 235, 0.22);
       box-shadow: 0 0 14px rgba(59, 130, 246, 0.45);
+    }
+    .av-opt.locked { opacity: 0.78; }
+    .av-thumb { width: 52px; height: 52px; border-radius: 50%; flex-shrink: 0; }
+    .av-price {
+      font-size: 10px; font-weight: 900; padding: 1px 7px; border-radius: 99px;
+      color: var(--gold); background: rgba(245, 197, 66, 0.14);
+    }
+    .av-price.free { color: #4ade80; background: rgba(34, 197, 94, 0.14); }
+    .av-price.owned { color: #60a5fa; background: rgba(59, 130, 246, 0.16); }
+
+    .go-card {
+      width: 100%; max-width: 340px;
+      background: rgba(13, 20, 36, 0.92);
+      backdrop-filter: blur(14px);
+      border: 1.5px solid rgba(148, 163, 184, 0.25);
+      border-radius: 26px;
+      padding: 26px 20px 22px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
+    }
+    .go-stats {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+      margin: 18px 0 20px;
+    }
+    .go-stat .gs-l { font-size: 9px; color: #94a3b8; font-weight: 800; letter-spacing: 0.7px; }
+    .go-stat .gs-v { font-size: 18px; font-weight: 900; margin-top: 3px; direction: ltr; }
+    .go-play-btn {
+      width: 100%; height: 48px; border-radius: 14px;
+      background: linear-gradient(#0d1424, #0d1424) padding-box,
+                  linear-gradient(90deg, #3b82f6, #ef4444) border-box;
+      border: 2px solid transparent;
+      color: #fff; font-size: 15px; font-weight: 800; cursor: pointer;
+      margin-bottom: 10px;
+    }
+    .go-home-btn {
+      width: 100%; height: 46px; border-radius: 14px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      color: #e2e8f0; font-size: 14px; font-weight: 700; cursor: pointer;
     }
 
     .toast {
       position: fixed; top: 18px; left: 50%; transform: translateX(-50%);
       background: #131c31; border: 1px solid var(--blue-glow); color: #fff;
       padding: 8px 16px; border-radius: 99px; font-size: 12px; font-weight: 700;
-      z-index: 2000; display: none; box-shadow: 0 8px 24px rgba(0,0,0,0.7);
+      z-index: 4000; display: none; box-shadow: 0 8px 24px rgba(0,0,0,0.7);
+      text-align: center;
     }
     .modal-bg {
-      display: none; position: fixed; inset: 0; background: rgba(4, 7, 16, 0.85);
-      z-index: 3000; align-items: center; justify-content: center; padding: 20px;
-    }
-    .modal-box {
-      width: 100%; max-width: 330px; background: #0f172a;
-      border: 1.5px solid var(--border); border-radius: 22px;
-      padding: 24px 20px; text-align: center;
+      display: none; position: fixed; inset: 0; background: rgba(4, 7, 16, 0.78);
+      z-index: 3000; align-items: center; justify-content: center; padding: 16px;
     }
   </style>
 </head>
@@ -483,6 +673,10 @@
       <div class="v-lbl">OPPONENT</div>
       <div class="avatar-ring red" id="vsOppAvatar">🤖</div>
       <div class="vs-name" id="vsOppName">Computer • 1275</div>
+      <div class="vs-stats" id="vsOppStats">
+        <div class="vs-stat-box"><div class="l">ELO</div><div class="v" id="vsOppElo">1275</div></div>
+        <div class="vs-stat-box"><div class="l">WIN RATE</div><div class="v" id="vsOppWr">—</div></div>
+      </div>
     </div>
     <div class="vs-divider">
       <div class="vs-line"></div>
@@ -490,8 +684,12 @@
     </div>
     <div class="vs-half you">
       <div class="v-lbl">YOU</div>
-      <div class="avatar-ring blue" id="vsYouAvatar">😎</div>
+      <div class="avatar-ring blue av-sprite" id="vsYouAvatar"></div>
       <div class="vs-name" id="vsYouName">Player11749</div>
+      <div class="vs-stats">
+        <div class="vs-stat-box"><div class="l">ELO</div><div class="v" id="vsYouElo">1000</div></div>
+        <div class="vs-stat-box"><div class="l">WIN RATE</div><div class="v" id="vsYouWr">—</div></div>
+      </div>
     </div>
   </div>
 
@@ -501,9 +699,12 @@
     <div class="screen active" id="screen-home">
       <div class="top-header">
         <div class="brand">QUORIDOR<span>.PRO</span></div>
-        <div class="player-pill" onclick="openAvatarModal()">
-          <span class="mini-ring" id="homeAvatar">😎</span>
-          <span id="homeName">Player11749</span>
+        <div class="header-right">
+          <div class="coin-pill" onclick="openAvatarModal()">🪙 <span id="homeCoins">150</span></div>
+          <div class="player-pill" onclick="openAvatarModal()">
+            <span class="mini-ring av-sprite" id="homeAvatar"></span>
+            <span id="homeName">Player11749</span>
+          </div>
         </div>
       </div>
 
@@ -520,7 +721,7 @@
         <button class="mode-btn primary" onclick="openScreen('setup')">
           <div>
             <div class="m-title">بازی با کامپیوتر (آفلاین)</div>
-            <div class="m-desc">انتخاب رنگ و سطح سختی از 400 تا 2200 ELO</div>
+            <div class="m-desc">سطح‌بندی واقعی: آسان، متوسط و سخت (400 تا 2200)</div>
           </div>
           <div class="m-icon">🤖</div>
         </button>
@@ -528,7 +729,7 @@
         <button class="mode-btn" onclick="startOnline()">
           <div>
             <div class="m-title">بازی آنلاین</div>
-            <div class="m-desc">رقابت زنده با بازیکنان واقعی</div>
+            <div class="m-desc">جستجوی حریف واقعی در لابی باز</div>
           </div>
           <div class="m-icon">🌐</div>
         </button>
@@ -543,7 +744,52 @@
       </div>
     </div>
 
-    <!-- 2. MATCH SETUP SCREEN -->
+    <!-- 2. OPEN LOBBY SCREEN -->
+    <div class="screen" id="screen-lobby">
+      <div class="lobby-top">
+        <span>OPEN LOBBY</span>
+        <span class="tc">3+1</span>
+      </div>
+
+      <div class="lobby-center">
+        <div class="lobby-slots">
+          <div class="slot-card host-red" id="lobbyHostCard">
+            <div class="slot-orb red"></div>
+            <div class="slot-name" id="lobbyHostName">Player11749</div>
+            <div class="slot-tag">HOST • READY</div>
+          </div>
+
+          <div class="lobby-vs">VS</div>
+
+          <div class="slot-card empty" id="lobbyOppCard">
+            <div class="slot-spinner" id="lobbyOppVisual"></div>
+            <div class="slot-name" id="lobbyOppName">Waiting...</div>
+            <div class="slot-tag" id="lobbyOppTag">EMPTY SLOT</div>
+          </div>
+        </div>
+
+        <div class="lobby-status" id="lobbyStatus">Waiting for your friend...</div>
+
+        <div class="lobby-meta">
+          <div>
+            <div class="lm-val" id="lobbyTimer">0:00</div>
+            <div class="lm-lbl">WAITING</div>
+          </div>
+          <div>
+            <div class="lm-val red" id="lobbySide">RED</div>
+            <div class="lm-lbl">YOUR SIDE</div>
+          </div>
+          <div>
+            <div class="lm-val">UNRANKED</div>
+            <div class="lm-lbl">MODE</div>
+          </div>
+        </div>
+      </div>
+
+      <button class="lobby-cancel" onclick="cancelLobby()">CANCEL</button>
+    </div>
+
+    <!-- 3. MATCH SETUP SCREEN -->
     <div class="screen" id="screen-setup">
       <div class="setup-sheet">
         <div class="setup-card">
@@ -573,14 +819,21 @@
 
           <div class="elo-row">
             <span class="label-sm" style="margin:0;">DIFFICULTY</span>
-            <span class="elo-val"><span id="eloDisplay">1275</span><small>ELO</small></span>
+            <span class="elo-val">
+              <span class="tier-badge mid" id="tierBadge">متوسط</span>
+              <span id="eloDisplay">1275</span><small>ELO</small>
+            </span>
           </div>
           <input type="range" class="elo-slider" id="eloSlider" min="400" max="2200" step="25" value="1275" oninput="updateElo(this.value)" />
-          <div class="elo-bounds"><span>400</span><span>2200</span></div>
+          <div class="elo-bounds">
+            <span>آسان (400)</span>
+            <span>متوسط (1275)</span>
+            <span>سخت (2200)</span>
+          </div>
 
           <div class="info-box">
             <span>ℹ️</span>
-            <span>ربات در سطوح بالاتر هوشمندتر مسیر را بررسی و دیوار می‌گذارد.</span>
+            <span id="tierDesc">ربات متوسط: مسیرها را بررسی می‌کند و برای طولانی کردن راه شما دیوار می‌گذارد.</span>
           </div>
 
           <div class="setup-actions">
@@ -591,7 +844,7 @@
       </div>
     </div>
 
-    <!-- 3. GAME BOARD SCREEN -->
+    <!-- 4. GAME BOARD SCREEN -->
     <div class="screen" id="screen-game">
       <div class="game-top">
         <button class="menu-link" onclick="openScreen('home')">‹ Menu</button>
@@ -640,7 +893,7 @@
 
         <div class="p-card" id="cardBot">
           <span class="p-turn-tag blue" id="tagBot">YOUR TURN</span>
-          <div class="p-avatar blue" id="avatarBot">😎</div>
+          <div class="p-avatar blue" id="avatarBot"></div>
           <div class="p-info">
             <div class="p-name" id="nameBot">Player11749</div>
             <div class="wall-bars" id="barsBot"></div>
@@ -657,58 +910,172 @@
 
   </div>
 
-  <!-- Avatar Picker Modal -->
+  <!-- Avatar Shop Modal -->
   <div class="modal-bg" id="avatarModal">
-    <div class="modal-box">
-      <div style="font-size:18px;font-weight:900;">انتخاب آواتار</div>
-      <div style="font-size:12px;color:var(--muted);margin-top:4px;">این آواتار در صفحه شروع و حین بازی نمایش داده می‌شود</div>
-      <div class="avatar-grid" id="avatarGrid"></div>
-      <button class="start-btn" style="width:100%;height:44px;font-size:14px;" onclick="closeAvatarModal()">تأیید</button>
+    <div class="av-modal-box">
+      <div class="av-modal-head">
+        <div>
+          <div style="font-size:17px;font-weight:900;">فروشگاه آواتار</div>
+          <div style="font-size:11px;color:var(--muted);">موجودی شما: <b style="color:var(--gold)">🪙 <span id="modalCoins">150</span></b></div>
+        </div>
+        <button class="close-btn" onclick="closeAvatarModal()">✕</button>
+      </div>
+
+      <div class="av-scroll">
+        <div class="av-cat-title"><span>آواتارهای پسرانه</span><span>۳ رایگان</span></div>
+        <div class="avatar-grid" id="boysGrid"></div>
+
+        <div class="av-cat-title" style="margin-top:14px;"><span>آواتارهای دخترانه</span><span>۳ رایگان</span></div>
+        <div class="avatar-grid" id="girlsGrid"></div>
+      </div>
+
+      <button class="start-btn" style="width:100%;height:44px;font-size:14px;flex:none;" onclick="closeAvatarModal()">تأیید و بستن</button>
     </div>
   </div>
 
-  <!-- Win Modal -->
-  <div class="modal-bg" id="winModal">
-    <div class="modal-box">
-      <div id="winEmoji" style="font-size:54px;margin-bottom:8px;">🏆</div>
-      <div id="winTitle" style="font-size:22px;font-weight:900;margin-bottom:6px;">Victory!</div>
-      <div id="winSub" style="font-size:13px;color:var(--muted);margin-bottom:18px;">بازی تمام شد</div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-        <button class="start-btn" style="height:46px;font-size:14px;" onclick="closeWin();restartCurrent();">بازی مجدد</button>
-        <button class="back-circle" style="width:100%;height:46px;font-size:14px;" onclick="closeWin();openScreen('home');">منو</button>
+  <!-- Win Modal (Game Over Glass Card) -->
+  <div class="modal-bg" id="winModal" style="backdrop-filter: blur(6px);">
+    <div class="go-card">
+      <div style="font-size:11px;font-weight:800;letter-spacing:1.2px;color:#94a3b8;">GAME OVER</div>
+      <div id="winTitle" style="font-size:26px;font-weight:900;margin-top:6px;">Blue wins</div>
+      <div id="winReward" style="font-size:12px;color:var(--gold);font-weight:800;margin-top:6px;"></div>
+      <div class="go-stats">
+        <div class="go-stat"><div class="gs-l">MOVES</div><div class="gs-v" id="goMoves">0</div></div>
+        <div class="go-stat"><div class="gs-l">WALLS</div><div class="gs-v" id="goWalls">0·0</div></div>
+        <div class="go-stat"><div class="gs-l">TURNS EACH</div><div class="gs-v" id="goTurns">0/0</div></div>
       </div>
+      <button class="go-play-btn" onclick="closeWin();restartCurrent();">↻ Play again</button>
+      <button class="go-home-btn" onclick="closeWin();openScreen('home');">Home</button>
     </div>
   </div>
 
   <script>
     const COL_LABELS = ['i', 'h', 'g', 'f', 'e', 'd', 'c', 'b', 'a'];
-    const AVATAR_LIST = ['😎', '🦁', '👑', '🔥', '🐺', '🦅', '⚡', '💎', '🎮', '🚀', '🐯', '🦊'];
+
+    // 20 آواتار از فایل public/avatars.png (شبکه ۵ ستون در ۴ ردیف)
+    // 3 پسرانه رایگان (0,1,2) | 3 دخترانه رایگان (10,11,12) | بقیه با سکه 50، 70، 90 و 120
+    const AVATARS = [
+      { id: 0,  r: 0, c: 0, g: 'boy',  price: 0 },
+      { id: 1,  r: 0, c: 1, g: 'boy',  price: 0 },
+      { id: 2,  r: 0, c: 2, g: 'boy',  price: 0 },
+      { id: 3,  r: 0, c: 3, g: 'boy',  price: 50 },
+      { id: 4,  r: 0, c: 4, g: 'boy',  price: 70 },
+      { id: 5,  r: 1, c: 0, g: 'boy',  price: 90 },
+      { id: 6,  r: 1, c: 1, g: 'boy',  price: 50 },
+      { id: 7,  r: 1, c: 2, g: 'boy',  price: 70 },
+      { id: 8,  r: 1, c: 3, g: 'boy',  price: 90 },
+      { id: 9,  r: 1, c: 4, g: 'boy',  price: 120 },
+
+      { id: 10, r: 2, c: 0, g: 'girl', price: 0 },
+      { id: 11, r: 2, c: 1, g: 'girl', price: 0 },
+      { id: 12, r: 2, c: 2, g: 'girl', price: 0 },
+      { id: 13, r: 2, c: 3, g: 'girl', price: 50 },
+      { id: 14, r: 2, c: 4, g: 'girl', price: 70 },
+      { id: 15, r: 3, c: 0, g: 'girl', price: 90 },
+      { id: 16, r: 3, c: 1, g: 'girl', price: 50 },
+      { id: 17, r: 3, c: 2, g: 'girl', price: 70 },
+      { id: 18, r: 3, c: 3, g: 'girl', price: 90 },
+      { id: 19, r: 3, c: 4, g: 'girl', price: 120 }
+    ];
+
+    function spritePos(avId) {
+      const av = AVATARS.find(a => a.id === avId) || AVATARS[0];
+      const x = (av.c / 4) * 100;
+      const y = (av.r / 3) * 100;
+      return `${x}% ${y}%`;
+    }
+
+    function applyAvatarToEl(el, avVal) {
+      if (!el) return;
+      if (avVal === 'bot' || avVal === '🤖') {
+        el.classList.remove('av-sprite');
+        el.style.backgroundImage = 'none';
+        el.textContent = '🤖';
+      } else if (avVal === 'guest' || avVal === '👤') {
+        el.classList.remove('av-sprite');
+        el.style.backgroundImage = 'none';
+        el.textContent = '👤';
+      } else {
+        const idNum = typeof avVal === 'number' ? avVal : parseInt(avVal, 10) || 0;
+        el.textContent = '';
+        el.classList.add('av-sprite');
+        el.style.backgroundImage = "url('/avatars.png')";
+        el.style.backgroundPosition = spritePos(idNum);
+      }
+    }
+
     const uid = localStorage.getItem('qp_uid') || ('Player' + Math.floor(10000 + Math.random() * 89999));
-    let playerAvatar = localStorage.getItem('qp_avatar') || '😎';
     localStorage.setItem('qp_uid', uid);
 
-    function syncPlayerAvatarUI() {
-      document.getElementById('homeName').textContent = uid;
-      document.getElementById('homeAvatar').textContent = playerAvatar;
-      document.getElementById('vsYouAvatar').textContent = playerAvatar;
+    let coins = parseInt(localStorage.getItem('qp_coins') || '150', 10);
+    let ownedAvatars = JSON.parse(localStorage.getItem('qp_owned_av') || '[0,1,2,10,11,12]');
+    let playerAvatarId = parseInt(localStorage.getItem('qp_av_id') || '0', 10);
+    if (!ownedAvatars.includes(playerAvatarId)) playerAvatarId = 0;
+
+    function saveEconomy() {
+      localStorage.setItem('qp_coins', String(coins));
+      localStorage.setItem('qp_owned_av', JSON.stringify(ownedAvatars));
+      localStorage.setItem('qp_av_id', String(playerAvatarId));
     }
-    syncPlayerAvatarUI();
+
+    function syncPlayerUI() {
+      document.getElementById('homeName').textContent = uid;
+      document.getElementById('homeCoins').textContent = coins;
+      document.getElementById('modalCoins').textContent = coins;
+      document.getElementById('lobbyHostName').textContent = uid;
+      applyAvatarToEl(document.getElementById('homeAvatar'), playerAvatarId);
+      applyAvatarToEl(document.getElementById('vsYouAvatar'), playerAvatarId);
+    }
+    syncPlayerUI();
+
+    function renderAvatarShop() {
+      const makeCard = (av) => {
+        const owned = ownedAvatars.includes(av.id) || av.price === 0;
+        const selected = playerAvatarId === av.id;
+        const priceHtml = selected
+          ? `<span class="av-price owned">انتخاب شده</span>`
+          : owned
+            ? `<span class="av-price free">${av.price === 0 ? 'رایگان' : 'باز شده'}</span>`
+            : `<span class="av-price">🪙 ${av.price}</span>`;
+        return `
+          <button class="av-opt ${selected ? 'sel' : ''} ${!owned ? 'locked' : ''}" onclick="clickAvatar(${av.id})">
+            <span class="av-thumb av-sprite" style="background-position:${spritePos(av.id)}"></span>
+            ${priceHtml}
+          </button>
+        `;
+      };
+      document.getElementById('boysGrid').innerHTML = AVATARS.filter(a => a.g === 'boy').map(makeCard).join('');
+      document.getElementById('girlsGrid').innerHTML = AVATARS.filter(a => a.g === 'girl').map(makeCard).join('');
+    }
 
     function openAvatarModal() {
-      const grid = document.getElementById('avatarGrid');
-      grid.innerHTML = AVATAR_LIST.map(av => `
-        <button class="av-opt ${av === playerAvatar ? 'sel' : ''}" onclick="pickAvatar('${av}')">${av}</button>
-      `).join('');
+      syncPlayerUI();
+      renderAvatarShop();
       document.getElementById('avatarModal').style.display = 'flex';
-    }
-    function pickAvatar(av) {
-      playerAvatar = av;
-      localStorage.setItem('qp_avatar', av);
-      syncPlayerAvatarUI();
-      openAvatarModal();
     }
     function closeAvatarModal() {
       document.getElementById('avatarModal').style.display = 'none';
+    }
+
+    function clickAvatar(id) {
+      const av = AVATARS.find(a => a.id === id);
+      if (!av) return;
+      const owned = ownedAvatars.includes(id) || av.price === 0;
+      if (owned) {
+        playerAvatarId = id;
+        saveEconomy(); syncPlayerUI(); renderAvatarShop();
+        showToast('آواتار انتخاب شد ✅');
+      } else {
+        if (coins < av.price) {
+          showToast(`سکه کافی نیست! (${av.price} سکه لازم است)`);
+          return;
+        }
+        coins -= av.price;
+        ownedAvatars.push(id);
+        playerAvatarId = id;
+        saveEconomy(); syncPlayerUI(); renderAvatarShop();
+        showToast(`آواتار با ${av.price} سکه خریداری و فعال شد 🎉`);
+      }
     }
 
     let socket = null;
@@ -722,11 +1089,19 @@
     let myIndex = 0;
     let gs = null;
     let movesHistory = [];
+    let lobbyTimerId = null;
+    let lobbySeconds = 0;
+
+    function getBotTier(elo) {
+      if (elo <= 950) return { key: 'easy', label: 'آسان', desc: 'ربات آسان: بیشتر حرکت می‌کند، گاهی اشتباه دارد و خیلی کم دیوار می‌گذارد.' };
+      if (elo <= 1550) return { key: 'mid', label: 'متوسط', desc: 'ربات متوسط: مسیرها را بررسی می‌کند و برای طولانی کردن راه شما دیوار می‌گذارد.' };
+      return { key: 'hard', label: 'سخت', desc: 'ربات سخت: کل صفحه را اسکن می‌کند و بهترین دیوارهای تهاجمی و دفاعی را می‌گذارد.' };
+    }
 
     function showToast(msg) {
       const t = document.getElementById('toast');
       t.textContent = msg; t.style.display = 'block';
-      setTimeout(() => t.style.display = 'none', 2200);
+      setTimeout(() => t.style.display = 'none', 2300);
     }
 
     function openScreen(name) {
@@ -744,14 +1119,69 @@
     function updateElo(v) {
       botElo = parseInt(v, 10);
       document.getElementById('eloDisplay').textContent = botElo;
+      const tier = getBotTier(botElo);
+      const badge = document.getElementById('tierBadge');
+      badge.textContent = tier.label;
+      badge.className = 'tier-badge ' + tier.key;
+      document.getElementById('tierDesc').textContent = tier.desc;
     }
 
-    function playVsCurtain(oppText, oppAv, youText, youAv, onDone) {
+    function stopLobbyTimer() {
+      if (lobbyTimerId) { clearInterval(lobbyTimerId); lobbyTimerId = null; }
+    }
+
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${m}:${s < 10 ? '0' : ''}${s}`;
+    }
+
+    function resetLobbyUI() {
+      lobbySeconds = 0;
+      document.getElementById('lobbyTimer').textContent = '0:00';
+      document.getElementById('lobbyStatus').textContent = 'Waiting for your friend...';
+      document.getElementById('lobbySide').textContent = 'RED';
+      const oppCard = document.getElementById('lobbyOppCard');
+      oppCard.className = 'slot-card empty';
+      document.getElementById('lobbyOppVisual').outerHTML = '<div class="slot-spinner" id="lobbyOppVisual"></div>';
+      document.getElementById('lobbyOppName').textContent = 'Waiting...';
+      document.getElementById('lobbyOppTag').textContent = 'EMPTY SLOT';
+    }
+
+    function startOnline() {
+      if (!socket) {
+        showToast('سرور آنلاین در دسترس نیست؛ از لینک اصلی لیارا باز کنید.');
+        return;
+      }
+      gameMode = 'online';
+      resetLobbyUI();
+      openScreen('lobby');
+
+      stopLobbyTimer();
+      lobbyTimerId = setInterval(() => {
+        lobbySeconds++;
+        document.getElementById('lobbyTimer').textContent = formatTime(lobbySeconds);
+      }, 1000);
+
+      socket.emit('find_match');
+    }
+
+    function cancelLobby() {
+      stopLobbyTimer();
+      if (socket) socket.emit('cancel_match');
+      openScreen('home');
+    }
+
+    function playVsCurtain(oppText, oppAv, oppElo, oppWr, youText, youAv, onDone) {
       const vs = document.getElementById('screen-vs');
       document.getElementById('vsOppName').textContent = oppText;
-      document.getElementById('vsOppAvatar').textContent = oppAv;
+      applyAvatarToEl(document.getElementById('vsOppAvatar'), oppAv);
+      document.getElementById('vsOppElo').textContent = oppElo || '—';
+      document.getElementById('vsOppWr').textContent = oppWr || '—';
       document.getElementById('vsYouName').textContent = youText;
-      document.getElementById('vsYouAvatar').textContent = youAv;
+      applyAvatarToEl(document.getElementById('vsYouAvatar'), youAv);
+      document.getElementById('vsYouElo').textContent = '1000';
+      document.getElementById('vsYouWr').textContent = '—';
 
       vs.classList.remove('in', 'out');
       vs.classList.add('active');
@@ -767,23 +1197,24 @@
           vs.classList.remove('active', 'out');
           if (onDone) onDone();
         }, 680);
-      }, 2000);
+      }, 2200);
     }
 
     function newState() {
+      const tier = getBotTier(botElo);
       return {
         turn: 0,
         winner: null,
         walls: [],
         players: [
           {
-            name: userSide === 'blue' || gameMode !== 'bot' ? uid : `Computer • ${botElo}`,
-            avatar: userSide === 'blue' || gameMode !== 'bot' ? playerAvatar : '🤖',
+            name: userSide === 'blue' || gameMode !== 'bot' ? uid : `Bot (${tier.label}) • ${botElo}`,
+            avatar: userSide === 'blue' || gameMode !== 'bot' ? playerAvatarId : 'bot',
             r: 8, c: 4, walls: 10, goal: 0, color: 'blue'
           },
           {
-            name: gameMode === 'bot' ? (userSide === 'blue' ? `Computer • ${botElo}` : uid) : 'Player 2',
-            avatar: gameMode === 'bot' ? (userSide === 'blue' ? '🤖' : playerAvatar) : '👤',
+            name: gameMode === 'bot' ? (userSide === 'blue' ? `Bot (${tier.label}) • ${botElo}` : uid) : 'Player 2',
+            avatar: gameMode === 'bot' ? (userSide === 'blue' ? 'bot' : playerAvatarId) : 'guest',
             r: 0, c: 4, walls: 10, goal: 8, color: 'red'
           }
         ]
@@ -797,11 +1228,12 @@
       movesHistory = [];
       wallMode = null;
 
-      document.getElementById('gameModeTitle').textContent = 'VS COMPUTER';
+      const tier = getBotTier(botElo);
+      document.getElementById('gameModeTitle').textContent = `VS BOT (${tier.label})`;
       openScreen('game');
       render();
 
-      playVsCurtain(`Computer • ${botElo}`, '🤖', uid, playerAvatar, () => {
+      playVsCurtain(`Bot (${tier.label})`, 'bot', botElo, '—', uid, playerAvatarId, () => {
         if (gs.turn !== myIndex) setTimeout(botMove, 450);
       });
     }
@@ -815,14 +1247,7 @@
       document.getElementById('gameModeTitle').textContent = 'LOCAL 2P';
       openScreen('game');
       render();
-      playVsCurtain('Player 2', '👤', uid, playerAvatar);
-    }
-
-    function startOnline() {
-      if (!socket) return showToast('سرور آنلاین در دسترس نیست؛ فعلاً با کامپیوتر بازی کنید.');
-      gameMode = 'online';
-      showToast('در حال جستجوی حریف...');
-      socket.emit('find_match');
+      playVsCurtain('Player 2', 'guest', '1000', '—', uid, playerAvatarId);
     }
 
     function restartCurrent() {
@@ -834,22 +1259,35 @@
     if (socket) {
       socket.emit('auth', { userId: uid, name: uid });
       socket.on('match_found', (d) => {
+        stopLobbyTimer();
         roomId = d.roomId; myIndex = d.you;
         gs = d.state; movesHistory = []; wallMode = null;
         gs.players[0].color = 'blue'; gs.players[1].color = 'red';
-        gs.players[myIndex].avatar = playerAvatar;
-        gs.players[1 - myIndex].avatar = gs.players[1 - myIndex].avatar || '👤';
-        document.getElementById('gameModeTitle').textContent = 'ONLINE MATCH';
-        openScreen('game'); render();
+        gs.players[myIndex].avatar = playerAvatarId;
         const opp = gs.players[1 - myIndex];
-        playVsCurtain(opp?.name || 'Opponent', opp?.avatar || '👤', uid, playerAvatar);
+        opp.avatar = opp.avatar ?? 'guest';
+        const oppName = opp.name || 'Opponent';
+
+        document.getElementById('lobbySide').textContent = myIndex === 0 ? 'BLUE' : 'RED';
+        const oppCard = document.getElementById('lobbyOppCard');
+        oppCard.className = 'slot-card ready-blue';
+        document.getElementById('lobbyOppVisual').outerHTML = '<div class="slot-orb blue" id="lobbyOppVisual"></div>';
+        document.getElementById('lobbyOppName').textContent = oppName;
+        document.getElementById('lobbyOppTag').textContent = 'READY';
+        document.getElementById('lobbyStatus').textContent = 'Preparing arena...';
+
+        setTimeout(() => {
+          document.getElementById('gameModeTitle').textContent = 'UNRANKED';
+          openScreen('game'); render();
+          playVsCurtain(oppName, opp.avatar, opp.elo || '1231', opp.winRate || '56%', uid, playerAvatarId);
+        }, 1200);
       });
       socket.on('game_update', (st) => {
         st.players[0].color = 'blue'; st.players[1].color = 'red';
-        st.players[myIndex].avatar = playerAvatar;
-        st.players[1 - myIndex].avatar = st.players[1 - myIndex].avatar || '👤';
+        st.players[myIndex].avatar = playerAvatarId;
+        st.players[1 - myIndex].avatar = st.players[1 - myIndex].avatar ?? 'guest';
         gs = st; render();
-        if (st.winner !== null) showWin(st.winner);
+        if (st.winner !== null) triggerWinWave(st.winner, () => showWin(st.winner));
       });
     }
 
@@ -926,49 +1364,137 @@
       }
     }
 
+    function triggerWinWave(winnerIdx, onDone) {
+      const p = gs.players[winnerIdx];
+      const cls = winnerIdx === 0 ? 'win-tile-blue' : 'win-tile-red';
+      const cells = document.querySelectorAll('#board .cell');
+
+      let maxDelay = 0;
+      cells.forEach(cell => {
+        const r = parseInt(cell.dataset.r, 10);
+        const c = parseInt(cell.dataset.c, 10);
+        const dist = Math.abs(r - p.r) + Math.abs(c - p.c);
+        const delay = dist * 75;
+        if (delay > maxDelay) maxDelay = delay;
+
+        setTimeout(() => {
+          cell.classList.add(cls);
+          if (r === p.r && c === p.c) cell.classList.add('win-origin');
+        }, delay);
+      });
+
+      setTimeout(() => {
+        if (onDone) onDone();
+      }, maxDelay + 550);
+    }
+
     function endTurn() {
       const p = gs.players[gs.turn];
       if (p.r === p.goal) {
         gs.winner = gs.turn;
-        render(); showWin(gs.winner); return;
+        render();
+        triggerWinWave(gs.winner, () => showWin(gs.winner));
+        return;
       }
       gs.turn = 1 - gs.turn;
       render();
       if (gameMode === 'bot' && gs.turn !== myIndex && gs.winner === null) {
-        setTimeout(botMove, 520);
+        setTimeout(botMove, 480);
       }
+    }
+
+    // ========== SMART BOT AI (EASY / MEDIUM / HARD) ==========
+    function findBestWall(bi, hi, fullScan) {
+      const b = gs.players[bi], h = gs.players[hi];
+      const hCur = shortestDist(gs.walls, h.r, h.c, h.goal);
+      const bCur = shortestDist(gs.walls, b.r, b.c, b.goal);
+
+      let bestWall = null;
+      let bestGain = -999;
+
+      const rStart = fullScan ? 0 : Math.max(0, h.r - 2);
+      const rEnd   = fullScan ? 7 : Math.min(7, h.r + 1);
+      const cStart = fullScan ? 0 : Math.max(0, h.c - 2);
+      const cEnd   = fullScan ? 7 : Math.min(7, h.c + 2);
+
+      for (let r = rStart; r <= rEnd; r++) {
+        for (let c = cStart; c <= cEnd; c++) {
+          for (const o of ['h', 'v']) {
+            if (!canPlaceWall(gs, r, c, o)) continue;
+            const tw = [...gs.walls, { r, c, o }];
+            const hNew = shortestDist(tw, h.r, h.c, h.goal);
+            const bNew = shortestDist(tw, b.r, b.c, b.goal);
+            const gain = (hNew - hCur) - (bNew - bCur);
+            if (gain > bestGain) {
+              bestGain = gain;
+              bestWall = { r, c, o, gain };
+            }
+          }
+        }
+      }
+      return bestWall;
     }
 
     function botMove() {
       const bi = 1 - myIndex;
       const hi = myIndex;
       const b = gs.players[bi], h = gs.players[hi];
+      const tier = getBotTier(botElo);
 
-      const wallChance = Math.min(0.45, Math.max(0.08, (botElo - 400) / 3600));
-      if (b.walls > 0 && Math.random() < wallChance) {
-        let bestWall = null, bestGain = 0;
-        for (let i = 0; i < 24; i++) {
-          const wr = Math.max(0, Math.min(7, h.r + Math.floor(Math.random() * 3) - 1));
-          const wc = Math.max(0, Math.min(7, h.c + Math.floor(Math.random() * 3) - 1));
-          const o = Math.random() < 0.7 ? 'h' : 'v';
-          if (canPlaceWall(gs, wr, wc, o)) {
-            const tw = [...gs.walls, { r: wr, c: wc, o }];
-            const gain = (shortestDist(tw, h.r, h.c, h.goal) - shortestDist(gs.walls, h.r, h.c, h.goal))
-                       - (shortestDist(tw, b.r, b.c, b.goal) - shortestDist(gs.walls, b.r, b.c, b.goal));
-            if (gain > bestGain) { bestGain = gain; bestWall = { r: wr, c: wc, o }; }
+      const moves = getValidMoves(gs, bi);
+      const bDist = shortestDist(gs.walls, b.r, b.c, b.goal);
+      const hDist = shortestDist(gs.walls, h.r, h.c, h.goal);
+
+      if (tier.key === 'easy') {
+        if (b.walls > 0 && Math.random() < 0.18) {
+          const bw = findBestWall(bi, hi, false);
+          if (bw && bw.gain >= 1) {
+            gs.walls.push({ r: bw.r, c: bw.c, o: bw.o, by: bi });
+            b.walls--;
+            movesHistory.push({ text: coordName(bw.r, bw.c) + bw.o, p: bi });
+            endTurn(); return;
           }
         }
-        if (bestWall && bestGain >= 1) {
-          gs.walls.push({ ...bestWall, by: bi });
+        if (moves.length) {
+          const pick = Math.random() < 0.25
+            ? moves[Math.floor(Math.random() * moves.length)]
+            : moves.sort((a, z) => shortestDist(gs.walls, a[0], a[1], b.goal) - shortestDist(gs.walls, z[0], z[1], b.goal))[0];
+          b.r = pick[0]; b.c = pick[1];
+          movesHistory.push({ text: coordName(b.r, b.c), p: bi });
+        }
+        endTurn(); return;
+      }
+
+      if (tier.key === 'mid') {
+        const wallUrgency = (hDist <= bDist) ? 0.65 : 0.4;
+        if (b.walls > 0 && Math.random() < wallUrgency) {
+          const bw = findBestWall(bi, hi, false);
+          if (bw && bw.gain >= 1) {
+            gs.walls.push({ r: bw.r, c: bw.c, o: bw.o, by: bi });
+            b.walls--;
+            movesHistory.push({ text: coordName(bw.r, bw.c) + bw.o, p: bi });
+            endTurn(); return;
+          }
+        }
+        if (moves.length) {
+          moves.sort((a, z) => shortestDist(gs.walls, a[0], a[1], b.goal) - shortestDist(gs.walls, z[0], z[1], b.goal));
+          b.r = moves[0][0]; b.c = moves[0][1];
+          movesHistory.push({ text: coordName(b.r, b.c), p: bi });
+        }
+        endTurn(); return;
+      }
+
+      if (b.walls > 0) {
+        const bw = findBestWall(bi, hi, true);
+        if (bw && (bw.gain >= 2 || (hDist <= bDist && bw.gain >= 1) || (hDist <= 3 && bw.gain >= 1))) {
+          gs.walls.push({ r: bw.r, c: bw.c, o: bw.o, by: bi });
           b.walls--;
-          movesHistory.push({ text: coordName(bestWall.r, bestWall.c) + bestWall.o, p: bi });
+          movesHistory.push({ text: coordName(bw.r, bw.c) + bw.o, p: bi });
           endTurn(); return;
         }
       }
-
-      const moves = getValidMoves(gs, bi);
       if (moves.length) {
-        moves.sort((a, b2) => shortestDist(gs.walls, a[0], a[1], b.goal) - shortestDist(gs.walls, b2[0], b2[1], b.goal));
+        moves.sort((a, z) => shortestDist(gs.walls, a[0], a[1], b.goal) - shortestDist(gs.walls, z[0], z[1], b.goal));
         b.r = moves[0][0]; b.c = moves[0][1];
         movesHistory.push({ text: coordName(b.r, b.c), p: bi });
       }
@@ -976,12 +1502,28 @@
     }
 
     function showWin(wi) {
-      const isMe = (gameMode === 'local') || (wi === myIndex);
-      document.getElementById('winEmoji').textContent = isMe ? '🏆' : '😔';
-      document.getElementById('winTitle').textContent = gameMode === 'local'
-        ? (wi === 0 ? 'Blue Wins!' : 'Red Wins!')
-        : (isMe ? 'You Win!' : 'You Lose!');
-      document.getElementById('winSub').textContent = `تعداد حرکات: ${movesHistory.length}`;
+      const w0 = 10 - gs.players[0].walls;
+      const w1 = 10 - gs.players[1].walls;
+      const t0 = movesHistory.filter(m => m.p === 0).length;
+      const t1 = movesHistory.filter(m => m.p === 1).length;
+
+      const isMe = (gameMode !== 'local') && (wi === myIndex);
+      if (isMe) {
+        const bonus = gameMode === 'bot' ? (getBotTier(botElo).key === 'hard' ? 40 : getBotTier(botElo).key === 'mid' ? 25 : 15) : 35;
+        coins += bonus;
+        saveEconomy();
+        syncPlayerUI();
+        document.getElementById('winReward').textContent = `+${bonus} 🪙 سکه جایزه گرفتید!`;
+      } else {
+        document.getElementById('winReward').textContent = '';
+      }
+
+      document.getElementById('winTitle').textContent = wi === 0
+        ? (gameMode === 'local' ? 'Blue wins' : (wi === myIndex ? 'You win' : 'Blue wins'))
+        : (gameMode === 'local' ? 'Red wins' : (wi === myIndex ? 'You win' : 'Red wins'));
+      document.getElementById('goMoves').textContent = movesHistory.length;
+      document.getElementById('goWalls').textContent = `${w0}·${w1}`;
+      document.getElementById('goTurns').textContent = `${t0}/${t1}`;
       document.getElementById('winModal').style.display = 'flex';
     }
     function closeWin() { document.getElementById('winModal').style.display = 'none'; }
@@ -1002,8 +1544,8 @@
 
       document.getElementById('nameTop').textContent = gs.players[1].name;
       document.getElementById('nameBot').textContent = gs.players[0].name;
-      document.getElementById('avatarTop').textContent = gs.players[1].avatar || '🤖';
-      document.getElementById('avatarBot').textContent = gs.players[0].avatar || playerAvatar;
+      applyAvatarToEl(document.getElementById('avatarTop'), gs.players[1].avatar);
+      applyAvatarToEl(document.getElementById('avatarBot'), gs.players[0].avatar);
       renderTicks('barsTop', gs.players[1].walls, 'on-red');
       renderTicks('barsBot', gs.players[0].walls, 'on-blue');
 
@@ -1024,6 +1566,8 @@
         for (let c = 0; c < 9; c++) {
           const cell = document.createElement('div');
           cell.className = 'cell';
+          cell.dataset.r = r;
+          cell.dataset.c = c;
           if (r === 0) cell.classList.add('row-top');
           if (r === 8) cell.classList.add('row-bot');
           if (vm.some(([mr, mc]) => mr === r && mc === c)) {
