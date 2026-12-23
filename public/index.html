@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>کوریدور آنلاین</title>
+  <script src="/socket.io/socket.io.js"></script>
+  <style>
+    :root {
+      --bg: #0f1021;
+      --card: #1a1b36;
+      --card2: #24264a;
+      --accent: #7c3aed;
+      --accent2: #a855f7;
+      --gold: #f59e0b;
+      --green: #10b981;
+      --red: #ef4444;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: Tahoma, system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body {
+      background: radial-gradient(circle at top, #1e1b4b, var(--bg) 70%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+    button { cursor: pointer; border: none; outline: none; transition: transform .1s, opacity .15s; }
+    button:active { transform: scale(.96); }
+    input, select {
+      background: var(--card2); border: 1px solid #333768; color: var(--text);
+      border-radius: 10px; padding: 10px 12px; font-size: 14px; outline: none; width: 100%;
+    }
+    input:focus { border-color: var(--accent2); }
+
+    /* Header */
+    .header {
+      background: rgba(20, 21, 45, 0.95);
+      border-bottom: 1px solid #2e3162;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      position: sticky; top: 0; z-index: 50;
+    }
+    .profile-mini { display: flex; align-items: center; gap: 8px; }
+    .avatar-circle {
+      width: 42px; height: 42px; border-radius: 50%;
+      background: linear-gradient(135deg, #4c1d95, #2563eb);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px; border: 2px solid var(--accent2); position: relative;
+      animation: float 3s ease-in-out infinite;
+    }
+    @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-2px)} }
+    .user-meta { display: flex; flex-direction: column; gap: 2px; }
+    .user-name { font-size: 13px; font-weight: bold; display: flex; align-items: center; gap: 4px; }
+    .vip-badge { background: linear-gradient(90deg, #f59e0b, #fbbf24); color: #111; font-size: 9px; padding: 1px 5px; border-radius: 6px; font-weight: bold; }
+    .level-pill { font-size: 11px; color: var(--muted); }
+    .header-actions { display: flex; align-items: center; gap: 6px; }
+    .coin-box {
+      background: #13142a; border: 1px solid #3f3b1f; border-radius: 20px;
+      padding: 4px 10px; display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: bold; color: #fcd34d;
+    }
+    .plus-btn { background: var(--green); color: #fff; width: 20px; height: 20px; border-radius: 50%; font-weight: bold; font-size: 14px; line-height: 20px; }
+    .vip-btn {
+      background: linear-gradient(135deg, #d97706, #fbbf24); color: #111;
+      font-size: 11px; font-weight: bold; padding: 6px 10px; border-radius: 16px;
+    }
+
+    /* Main container */
+    .main { flex: 1; padding: 12px 12px 76px; max-width: 480px; width: 100%; margin: 0 auto; }
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    /* Cards & Buttons */
+    .card {
+      background: var(--card); border: 1px solid #2c2f5c; border-radius: 14px;
+      padding: 12px; margin-bottom: 10px;
+    }
+    .btn {
+      padding: 10px 14px; border-radius: 10px; font-size: 14px; font-weight: bold;
+      color: #fff; background: linear-gradient(135deg, var(--accent), var(--accent2));
+      width: 100%;
+    }
+    .btn-green { background: linear-gradient(135deg, #059669, #10b981); }
+    .btn-gold { background: linear-gradient(135deg, #d97706, #f59e0b); color: #111; }
+    .btn-dark { background: var(--card2); border: 1px solid #3c4078; }
+    .btn-red { background: linear-gradient(135deg, #dc2626, #ef4444); }
+    .row { display: flex; gap: 8px; align-items: center; }
+
+    /* Quick Play Grid */
+    .quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .quick-btn {
+      padding: 14px 10px; border-radius: 14px; text-align: center;
+      background: linear-gradient(135deg, #312e81, #5b21b6); border: 1px solid #6d28d9;
+      color: #fff; font-weight: bold; font-size: 13px;
+    }
+    .quick-btn.bot { background: linear-gradient(135deg, #1e293b, #334155); border-color: #475569; }
+
+    /* Tabs */
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #13142a; padding: 4px; border-radius: 12px; margin-bottom: 10px; }
+    .tab-btn { padding: 8px; border-radius: 8px; background: transparent; color: var(--muted); font-weight: bold; font-size: 13px; }
+    .tab-btn.active { background: var(--accent); color: #fff; }
+
+    /* Table Card */
+    .table-card {
+      background: linear-gradient(135deg, #1e1f3e, #15162d);
+      border: 1.5px solid #4c1d95; border-radius: 16px; padding: 12px; margin-bottom: 10px;
+    }
+    .table-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .table-info { font-size: 12px; color: var(--muted); display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-bottom: 8px; }
+    .table-info b { color: #fde68a; }
+
+    /* Bottom Nav */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: rgba(18, 19, 41, 0.98); border-top: 1px solid #2e3162;
+      display: grid; grid-template-columns: repeat(5, 1fr); padding: 6px 4px; z-index: 60;
+    }
+    .nav-item {
+      background: transparent; color: var(--muted); font-size: 10px;
+      display: flex; flex-direction: column; align-items: center; gap: 3px; position: relative;
+    }
+    .nav-item .ico { font-size: 19px; }
+    .nav-item.active { color: #c4b5fd; font-weight: bold; }
+    .badge-dot { position: absolute; top: 0; right: 18%; background: var(--red); color: #fff; font-size: 9px; padding: 1px 4px; border-radius: 8px; }
+
+    /* Shop Grids */
+    .shop-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .shop-item {
+      background: var(--card2); border: 1px solid #333768; border-radius: 12px;
+      padding: 8px; text-align: center; cursor: pointer;
+    }
+    .shop-item.selected { border-color: var(--green); box-shadow: 0 0 8px rgba(16,185,129,.4); }
+    .shop-item .ico { font-size: 28px; margin-bottom: 4px; }
+    .shop-item .nm { font-size: 11px; margin-bottom: 4px; }
+    .shop-item .pr { font-size: 10px; color: #fcd34d; font-weight: bold; }
+
+    /* Ranking / Friends Row */
+    .list-row {
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--card2); border-radius: 10px; padding: 8px 10px; margin-bottom: 6px;
+    }
+    .list-row.me { border: 1.5px solid var(--gold); background: #2b2640; }
+    .online-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-left: 4px; background: #64748b; }
+    .online-dot.on { background: var(--green); box-shadow: 0 0 6px var(--green); }
+
+    /* Game Board */
+    #game-screen { padding-bottom: 20px; }
+    .game-hud { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 6px; }
+    .hud-player {
+      flex: 1; background: var(--card); border: 1.5px solid #2e3162; border-radius: 12px;
+      padding: 6px 8px; display: flex; align-items: center; gap: 6px; font-size: 11px;
+    }
+    .hud-player.turn { border-color: var(--gold); box-shadow: 0 0 10px rgba(245,158,11,.35); }
+    .board-wrap {
+      width: 100%; max-width: 360px; aspect-ratio: 1 / 1; margin: 0 auto 10px;
+      background: #14152c; border: 2px solid #4c1d95; border-radius: 12px;
+      padding: 6px; position: relative; touch-action: manipulation;
+    }
+    .board-grid {
+      display: grid; grid-template-columns: repeat(9, 1fr); grid-template-rows: repeat(9, 1fr);
+      gap: 4px; width: 100%; height: 100%; position: relative;
+    }
+    .cell {
+      background: #22244a; border-radius: 5px; display: flex; align-items: center; justify-content: center;
+      position: relative; cursor: pointer;
+    }
+    .cell.valid { background: rgba(16, 185, 129, 0.35); border: 1px dashed var(--green); }
+    .pawn {
+      width: 82%; height: 82%; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      font-size: 18px; font-weight: bold; box-shadow: 0 2px 6px rgba(0,0,0,.5); z-index: 5;
+    }
+    .pawn.p0 { background: #1d4ed8; border: 2px solid #93c5fd; }
+    .pawn.p1 { background: #b91c1c; border: 2px solid #fca5a5; }
+    .wall-el {
+      position: absolute; background: linear-gradient(90deg, #f59e0b, #fbbf24);
+      border-radius: 4px; z-index: 10; box-shadow: 0 0 8px rgba(245,158,11,.6); pointer-events: none;
+    }
+    .game-controls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
+    .ctrl-btn { padding: 8px; border-radius: 10px; background: var(--card2); color: var(--text); font-size: 12px; font-weight: bold; border: 1px solid #3c4078; }
+    .ctrl-btn.active { background: var(--accent); border-color: var(--accent2); }
+    .quick-chat-bar { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+    .qc-btn { white-space: nowrap; background: var(--card2); color: #e2e8f0; border: 1px solid #3f437e; border-radius: 16px; padding: 5px 10px; font-size: 11px; }
+
+    /* Modals & Toast */
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(5,6,15,.85);
+      display: none; align-items: center; justify-content: center; z-index: 100; padding: 16px;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      background: var(--card); border: 1px solid #4c1d95; border-radius: 16px;
+      padding: 16px; width: 100%; max-width: 360px; max-height: 90vh; overflow-y: auto;
+    }
+    .toast {
+      position: fixed; top: 64px; left: 50%; transform: translateX(-50%);
+      background: #1e1b4b; border: 1px solid var(--accent2); color: #fff;
+      padding: 8px 14px; border-radius: 12px; font-size: 12px; z-index: 200;
+      display: none; max-width: 90%; text-align: center; box-shadow: 0 4px 16px rgba(0,0,0,.5);
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <div id="toast" class="toast"></div>
+
+  <!-- Header -->
+  <div class="header" id="app-header">
+    <div class="profile-mini" onclick="switchTab('profile')">
+      <div class="avatar-circle" id="hdr-avatar">👦</div>
+      <div class="user-meta">
+        <div class="user-name">
+          <span id="hdr-name">...</span>
+          <span id="hdr-vip" class="vip-badge hidden">VIP</span>
+        </div>
+        <div class="level-pill">سطح <span id="hdr-level">1</span> | شناسه #<span id="hdr-id">-</span></div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="vip-btn" onclick="openVipModal()">👑 VIP</button>
+      <div class="coin-box">
+        <span>🪙</span>
+        <span id="hdr-coins">0</span>
+        <button class="plus-btn" onclick="switchTab('shop')">+</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <div class="main">
+
+    <!-- 1. Lobby Screen -->
+    <div id="screen-lobby" class="screen active">
+      <div class="quick-grid">
+        <button class="quick-btn" onclick="findRandom()">⚔️ بازی تصادفی<br><small style="opacity:.8">ورودی ۵۰ سکه</small></button>
+        <button class="quick-btn bot" onclick="startBot()">🤖 تمرین با ربات<br><small style="opacity:.8">رایگان</small></button>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" id="tab-join-btn" onclick="switchLobbySub('join')">پیوستن به میز</button>
+        <button class="tab-btn" id="tab-create-btn" onclick="switchLobbySub('create')">ساخت میز (VIP)</button>
+      </div>
+
+      <div id="lobby-join">
+        <div class="row" style="margin-bottom:10px">
+          <input id="search-table-id" placeholder="جستجوی شماره میز..." oninput="renderTables()" />
+        </div>
+        <div id="tables-list"></div>
+      </div>
+
+      <div id="lobby-create" class="hidden">
+        <div class="card">
+          <h3 style="font-size:14px;margin-bottom:10px">ساخت میز اختصاصی (ویژه VIP)</h3>
+          <label style="font-size:12px;color:var(--muted)">ورودی سکه (۵۰ تا ۵۰۰)</label>
+          <input type="number" id="create-entry" value="100" min="50" max="500" style="margin:6px 0 10px" />
+          <label style="font-size:12px;color:var(--muted)">حداقل سطح حریف</label>
+          <input type="number" id="create-min-level" value="1" min="1" max="100" style="margin:6px 0 12px" />
+          <button class="btn btn-gold" onclick="createTable()">ایجاد میز و انتظار برای حریف</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. Friends Screen -->
+    <div id="screen-friends" class="screen">
+      <div class="card">
+        <div style="font-size:13px;font-weight:bold;margin-bottom:6px">🎁 دعوت دوستان (+۱۰۰ سکه دوطرفه)</div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:8px">هر دوستی که با لینک اختصاصی شما ثبت‌نام کند، هم شما و هم او ۱۰۰ سکه می‌گیرید!</div>
+        <button class="btn btn-green" onclick="copyInviteLink()">کپی لینک دعوت اختصاصی</button>
+      </div>
+      <div class="card">
+        <div style="font-size:13px;font-weight:bold;margin-bottom:6px">افزودن دوست با شناسه کاربری</div>
+        <div class="row">
+          <input type="number" id="friend-id-input" placeholder="مثلاً 501" />
+          <button class="btn" style="width:auto;padding:10px 16px" onclick="sendFriendReq()">ارسال</button>
+        </div>
+      </div>
+      <div id="friend-requests-box" class="card hidden">
+        <div style="font-size:13px;font-weight:bold;margin-bottom:8px">درخواست‌های دوستی جدید</div>
+        <div id="friend-requests-list"></div>
+      </div>
+      <div class="card">
+        <div style="font-size:13px;font-weight:bold;margin-bottom:8px">لیست دوستان</div>
+        <div id="friends-list"></div>
+      </div>
+    </div>
+
+    <!-- 3. Ranking Screen -->
+    <div id="screen-ranking" class="screen">
+      <div class="card">
+        <div style="font-size:14px;font-weight:bold;margin-bottom:10px">🏆 برترین‌های کوریدور (۱ تا ۲۰)</div>
+        <div id="ranking-list"></div>
+        <div id="my-rank-box" class="hidden" style="margin-top:10px;border-top:1px dashed #475569;padding-top:8px"></div>
+      </div>
+    </div>
+
+    <!-- 4. Shop Screen -->
+    <div id="screen-shop" class="screen">
+      <div class="card">
+        <div class="row" style="justify-content:space-between">
+          <div>
+            <div style="font-size:13px;font-weight:bold">🎬 سکه رایگان با ویدیو</div>
+            <div style="font-size:11px;color:var(--muted)">امروز: <span id="ad-count">0</span>/3 (هر بار +۵۰ سکه)</div>
+          </div>
+          <button class="btn btn-green" style="width:auto" onclick="watchAd()">دریافت +۵۰</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="font-size:13px;font-weight:bold;margin-bottom:8px">👑 اشتراک VIP</div>
+        <div id="shop-vip-list" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px"></div>
+      </div>
+
+      <div class="card">
+        <div style="font-size:13px;font-weight:bold;margin-bottom:8px">🎭 آواتارهای انیمیشنی</div>
+        <div id="shop-avatars-list" class="shop-grid"></div>
+      </div>
+
+      <div class="card">
+        <div style="font-size:13px;font-weight:bold;margin-bottom:8px">⚪ مهره‌های پرچم و ایموجی</div>
+        <div id="shop-pieces-list" class="shop-grid"></div>
+      </div>
+    </div>
+
+    <!-- 5. Profile Screen -->
+    <div id="screen-profile" class="screen">
+      <div class="card" style="text-align:center">
+        <div class="avatar-circle" id="prof-avatar" style="width:68px;height:68px;font-size:34px;margin:0 auto 8px">👦</div>
+        <div style="font-size:16px;font-weight:bold" id="prof-name">-</div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:10px">شناسه اختصاصی: #<span id="prof-id">-</span></div>
+        <div class="quick-grid" style="margin-bottom:0">
+          <div class="card" style="margin:0;background:var(--card2)">برد: <b id="prof-wins" style="color:var(--green)">0</b></div>
+          <div class="card" style="margin:0;background:var(--card2)">باخت: <b id="prof-losses" style="color:var(--red)">0</b></div>
+          <div class="card" style="margin:0;background:var(--card2)">سطح: <b id="prof-level" style="color:#fcd34d">1</b></div>
+          <div class="card" style="margin:0;background:var(--card2)">بیشترین برد پیاپی: <b id="prof-streak">0</b></div>
+        </div>
+      </div>
+      <div class="card">
+        <div style="font-size:13px;font-weight:bold;margin-bottom:6px">تغییر نام کاربری (۵۰ سکه)</div>
+        <div class="row">
+          <input id="new-username" placeholder="نام جدید..." />
+          <button class="btn" style="width:auto" onclick="changeUsername()">تغییر</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6. Active Game Screen -->
+    <div id="screen-game" class="screen">
+      <div class="game-hud">
+        <div class="hud-player" id="hud-p1">
+          <span id="gp1-av" style="font-size:20px">👦</span>
+          <div><b id="gp1-name">-</b><br><small>دیوار: <span id="gp1-w">10</span></small></div>
+        </div>
+        <div class="hud-player" id="hud-p0">
+          <span id="gp0-av" style="font-size:20px">👦</span>
+          <div><b id="gp0-name">-</b><br><small>دیوار: <span id="gp0-w">10</span></small></div>
+        </div>
+      </div>
+
+      <div id="turn-banner" style="text-align:center;font-size:12px;font-weight:bold;margin-bottom:6px;color:#fcd34d">نوبت...</div>
+
+      <div class="board-wrap">
+        <div class="board-grid" id="board-grid"></div>
+      </div>
+
+      <div class="game-controls">
+        <button class="ctrl-btn active" id="mode-move" onclick="setGameMode('move')">🚶 حرکت مهره</button>
+        <button class="ctrl-btn" id="mode-h" onclick="setGameMode('h')">➖ دیوار افقی</button>
+        <button class="ctrl-btn" id="mode-v" onclick="setGameMode('v')">│ دیوار عمودی</button>
+      </div>
+
+      <div class="quick-chat-bar" id="qc-bar">
+        <button class="qc-btn" onclick="sendQC('سلام! بازی خوبی داشته باشیم 👋')">سلام 👋</button>
+        <button class="qc-btn" onclick="sendQC('حرکت خوبی بود! 🔥')">حرکت عالی 🔥</button>
+        <button class="qc-btn" onclick="sendQC('ای بابا! 😅')">ای بابا 😅</button>
+        <button class="qc-btn" onclick="sendQC('زودتر بازی کن ⏳')">عجله کن ⏳</button>
+      </div>
+      <div id="chat-toast" style="text-align:center;font-size:12px;color:#c4b5fd;min-height:18px;margin-top:6px"></div>
+
+      <button class="btn btn-dark" style="margin-top:8px" onclick="leaveGameView()">خروج به لابی</button>
+    </div>
+
+  </div>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav" id="bottom-nav">
+    <button class="nav-item active" data-tab="lobby" onclick="switchTab('lobby')"><span class="ico">🎮</span><span>لابی</span></button>
+    <button class="nav-item" data-tab="friends" onclick="switchTab('friends')"><span class="ico">👥</span><span>دوستان</span><span id="fr-badge" class="badge-dot hidden">0</span></button>
+    <button class="nav-item" data-tab="ranking" onclick="switchTab('ranking')"><span class="ico">🏆</span><span>رنکینگ</span></button>
+    <button class="nav-item" data-tab="shop" onclick="switchTab('shop')"><span class="ico">🛒</span><span>فروشگاه</span></button>
+    <button class="nav-item" data-tab="profile" onclick="switchTab('profile')"><span class="ico">👤</span><span>پروفایل</span></button>
+  </nav>
+
+  <!-- Register Modal -->
+  <div class="modal-bg" id="reg-modal">
+    <div class="modal">
+      <h2 style="font-size:16px;margin-bottom:6px;text-align:center">خوش آمدید به کوریدور آنلاین</h2>
+      <p style="font-size:12px;color:var(--muted);text-align:center;margin-bottom:12px">نام کاربری یکتا و آواتار اولیه خود را انتخاب کنید (+۱۵۰ سکه هدیه)</p>
+      <input id="reg-username" placeholder="نام کاربری (۳ تا ۱۶ حرف)..." style="margin-bottom:10px" />
+      <div class="row" style="justify-content:center;margin-bottom:12px" id="reg-avatars"></div>
+      <div id="reg-err" style="color:var(--red);font-size:12px;margin-bottom:8px;text-align:center"></div>
+      <button class="btn btn-green" onclick="submitRegister()">ورود به بازی</button>
+    </div>
+  </div>
+
+  <!-- VIP Modal -->
+  <div class="modal-bg" id="vip-modal">
+    <div class="modal">
+      <div class="row" style="justify-content:space-between;margin-bottom:10px">
+        <h3 style="color:#fcd34d">👑 امکانات اشتراک VIP</h3>
+        <button class="ctrl-btn" onclick="closeModal('vip-modal')">✖</button>
+      </div>
+      <ul style="font-size:12px;line-height:1.9;padding-right:18px;margin-bottom:12px;color:#e2e8f0">
+        <li>ساخت میز اختصاصی تا ۵۰۰ سکه و انتخاب/رد حریف</li>
+        <li>۱۰٪ جایزه سکه بیشتر در تمام بردها</li>
+        <li>چت آماده حین بازی + چت آزاد ۵ دقیقه‌ای آخر بازی</li>
+        <li>نشان ویژه تاج VIP در لابی و رنکینگ</li>
+      </ul>
+      <div id="vip-modal-plans" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px"></div>
+    </div>
+  </div>
+
+  <!-- Join Request Modal (For VIP Host) -->
+  <div class="modal-bg" id="join-req-modal">
+    <div class="modal" style="text-align:center">
+      <h3 style="margin-bottom:8px">درخواست ورود به میز شما</h3>
+      <div id="jr-info" style="margin-bottom:12px;font-size:13px"></div>
+      <div class="row">
+        <button class="btn btn-green" onclick="respondJoin(true)">قبول</button>
+        <button class="btn btn-red" onclick="respondJoin(false)">رد</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over Modal -->
+  <div class="modal-bg" id="gameover-modal">
+    <div class="modal" style="text-align:center">
+      <h2 id="go-title" style="margin-bottom:8px">پایان بازی</h2>
+      <p id="go-desc" style="font-size:13px;color:var(--muted);margin-bottom:12px"></p>
+      <div id="post-chat-area" class="hidden" style="margin-bottom:10px">
+        <div id="post-chat-msgs" style="background:#13142a;border-radius:8px;padding:8px;height:110px;overflow-y:auto;text-align:right;font-size:12px;margin-bottom:6px"></div>
+        <div class="row">
+          <input id="post-chat-input" placeholder="پیام..." />
+          <button class="btn" style="width:auto" onclick="sendPostChat()">ارسال</button>
+        </div>
+      </div>
+      <div class="row" style="margin-bottom:8px">
+        <button class="btn btn-gold hidden" id="btn-req-postchat" onclick="requestPostChat()">💬 درخواست چت ۵ دقیقه‌ای (VIP)</button>
+      </div>
+      <button class="btn btn-dark" onclick="closeModal('gameover-modal'); leaveGameView();">بازگشت به لابی</button>
+    </div>
+  </div>
+
+  <!-- Searching Overlay -->
+  <div class="modal-bg" id="search-modal">
+    <div class="modal" style="text-align:center">
+      <div style="font-size:32px;margin-bottom:8px">⏳</div>
+      <h3>در حال جستجوی حریف...</h3>
+      <p style="font-size:12px;color:var(--muted);margin-top:6px">لطفاً چند لحظه صبر کنید</p>
+    </div>
+  </div>
+
+  <script>
+    const socket = io();
+    let me = null;
+    let catalog = { pieces: [], avatars: [], vipPlans: [] };
+    let allTables = [];
+    let currentGame = null;
+    let gameId = null;
+    let myIndex = 0;
+    let gameMode = 'move';
+    let regAvatar = 'boy1';
+    let pendingTableId = null;
+    let activeTableCreatedId = null;
+
+    const deviceKey = localStorage.getItem('q_dev') || ('dev_' + Math.random().toString(36).slice(2) + Date.now());
+    localStorage.setItem('q_dev', deviceKey);
+    const refId = new URLSearchParams(location.search).get('ref');
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.display = 'block';
+      setTimeout(() => t.style.display = 'none', 3200);
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    function getAvatarIcon(id) {
+      return catalog.avatars.find(a => a.id === id)?.icon || '👦';
+    }
+    function getPieceIcon(id) {
+      return catalog.pieces.find(p => p.id === id)?.icon || '⚪';
+    }
+
+    // Auth
+    socket.on('connect', () => {
+      const savedId = Number(localStorage.getItem('q_pid')) || null;
+      socket.emit('auth', { playerId: savedId, deviceKey, refId });
+    });
+
+    socket.on('shopCatalog', (c) => {
+      catalog = c;
+      renderRegAvatars();
+      renderShop();
+    });
+
+    socket.on('needRegister', () => {
+      renderRegAvatars();
+      openModal('reg-modal');
+    });
+
+    socket.on('authError', (msg) => {
+      document.getElementById('reg-err').textContent = msg;
+    });
+
+    socket.on('authSuccess', (user) => {
+      me = user;
+      localStorage.setItem('q_pid', user.id);
+      closeModal('reg-modal');
+      updateUserUI();
+      renderShop();
+    });
+
+    socket.on('userUpdated', (user) => {
+      me = user;
+      updateUserUI();
+      renderShop();
+    });
+
+    socket.on('toast', showToast);
+
+    function renderRegAvatars() {
+      const box = document.getElementById('reg-avatars');
+      box.innerHTML = ['boy1','boy2','girl1','girl2'].map(id => {
+        const ico = getAvatarIcon(id);
+        return `<button class="ctrl-btn ${regAvatar===id?'active':''}" style="font-size:22px;padding:6px 10px" onclick="regAvatar='${id}';renderRegAvatars()">${ico}</button>`;
+      }).join('');
+    }
+
+    function submitRegister() {
+      const username = document.getElementById('reg-username').value.trim();
+      socket.emit('register', { username, deviceKey, avatar: regAvatar, refId });
+    }
+
+    function updateUserUI() {
+      if (!me) return;
+      document.getElementById('hdr-avatar').textContent = getAvatarIcon(me.avatar);
+      document.getElementById('hdr-name').textContent = me.username;
+      document.getElementById('hdr-id').textContent = me.id;
+      document.getElementById('hdr-level').textContent = me.level;
+      document.getElementById('hdr-coins').textContent = me.coins;
+      document.getElementById('hdr-vip').classList.toggle('hidden', !me.vipActive);
+      document.getElementById('ad-count').textContent = me.adsWatchedToday || 0;
+
+      document.getElementById('prof-avatar').textContent = getAvatarIcon(me.avatar);
+      document.getElementById('prof-name').textContent = me.username;
+      document.getElementById('prof-id').textContent = me.id;
+      document.getElementById('prof-wins').textContent = me.wins;
+      document.getElementById('prof-losses').textContent = me.losses;
+      document.getElementById('prof-level').textContent = me.level;
+      document.getElementById('prof-streak').textContent = me.maxStreak || 0;
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById('screen-' + tab).classList.add('active');
+      document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      if (tab === 'ranking') socket.emit('getRanking');
+      if (tab === 'friends') socket.emit('getFriends');
+      if (tab === 'lobby') socket.emit('getTables');
+    }
+
+    function switchLobbySub(sub) {
+      document.getElementById('tab-join-btn').classList.toggle('active', sub === 'join');
+      document.getElementById('tab-create-btn').classList.toggle('active', sub === 'create');
+      document.getElementById('lobby-join').classList.toggle('hidden', sub !== 'join');
+      document.getElementById('lobby-create').classList.toggle('hidden', sub !== 'create');
+    }
+
+    // Lobby Tables
+    socket.on('tablesUpdate', (list) => {
+      allTables = list;
+      renderTables();
+    });
+
+    function renderTables() {
+      const q = document.getElementById('search-table-id').value.trim();
+      const list = allTables.filter(t => !q || t.id.includes(q));
+      const box = document.getElementById('tables-list');
+      if (list.length === 0) {
+        box.innerHTML = `<div class="card" style="text-align:center;color:var(--muted);font-size:12px">فعلاً میز بازی در لابی نیست. می‌توانید بازی تصادفی را بزنید یا میز بسازید!</div>`;
+        return;
+      }
+      box.innerHTML = list.map(t => `
+        <div class="table-card">
+          <div class="table-top">
+            <div class="row">
+              <span style="font-size:22px">${getAvatarIcon(t.hostAvatar)}</span>
+              <div><b>${t.hostName}</b> <span class="vip-badge">VIP</span><div style="font-size:11px;color:var(--muted)">شماره میز: ${t.id}</div></div>
+            </div>
+            <span style="font-size:11px;color:${t.status==='open'?'var(--green)':'var(--gold)'}">${t.status==='open'?'باز':'در انتظار'}</span>
+          </div>
+          <div class="table-info">
+            <div>ورودی: <b>${t.entry} 🪙</b></div>
+            <div>جایزه: <b>${t.prize} 🪙</b></div>
+            <div>حداقل سطح: <b>${t.minLevel}</b></div>
+          </div>
+          <button class="btn btn-green" onclick="requestJoin('${t.id}')">درخواست پیوستن</button>
+        </div>
+      `).join('');
+    }
+
+    function createTable() {
+      const entry = document.getElementById('create-entry').value;
+      const minLevel = document.getElementById('create-min-level').value;
+      socket.emit('createTable', { entry, minLevel });
+    }
+
+    socket.on('tableCreated', (t) => {
+      activeTableCreatedId = t.id;
+      showToast(`میز #${t.id} ساخته شد. منتظر درخواست حریف...`);
+      switchLobbySub('join');
+    });
+
+    function requestJoin(tid) {
+      socket.emit('requestJoinTable', tid);
+    }
+
+    socket.on('joinRequestReceived', ({ tableId, user }) => {
+      pendingTableId = tableId;
+      document.getElementById('jr-info').innerHTML = `${getAvatarIcon(user.avatar)} <b>${user.username}</b> (سطح ${user.level}) می‌خواهد با شما بازی کند.`;
+      openModal('join-req-modal');
+    });
+
+    function respondJoin(accept) {
+      socket.emit('respondJoinTable', { tableId: pendingTableId, accept });
+      closeModal('join-req-modal');
+    }
+
+    // Quick Play
+    function findRandom() { socket.emit('findRandomGame'); }
+    function startBot() { socket.emit('startBotGame'); }
+    socket.on('searchingMatch', () => openModal('search-modal'));
+
+    // Friends
+    socket.on('friendsUpdate', ({ list, requests }) => {
+      const badge = document.getElementById('fr-badge');
+      badge.textContent = requests.length;
+      badge.classList.toggle('hidden', requests.length === 0);
+
+      const reqBox = document.getElementById('friend-requests-box');
+      reqBox.classList.toggle('hidden', requests.length === 0);
+      document.getElementById('friend-requests-list').innerHTML = requests.map(r => `
+        <div class="list-row">
+          <div>${getAvatarIcon(r.avatar)} <b>${r.username}</b> (#${r.id})</div>
+          <div class="row">
+            <button class="btn btn-green" style="padding:5px 10px;font-size:11px;width:auto" onclick="respFriend(${r.id}, true)">قبول</button>
+            <button class="btn btn-red" style="padding:5px 10px;font-size:11px;width:auto" onclick="respFriend(${r.id}, false)">رد</button>
+          </div>
+        </div>
+      `).join('');
+
+      const fList = document.getElementById('friends-list');
+      if (list.length === 0) {
+        fList.innerHTML = `<div style="font-size:12px;color:var(--muted);text-align:center">هنوز دوستی اضافه نکرده‌اید.</div>`;
+      } else {
+        fList.innerHTML = list.map(f => `
+          <div class="list-row">
+            <div><span class="online-dot ${f.online?'on':''}"></span>${getAvatarIcon(f.avatar)} <b>${f.username}</b></div>
+            ${f.online && activeTableCreatedId ? `<button class="btn btn-gold" style="width:auto;padding:4px 8px;font-size:11px" onclick="inviteFriend(${f.id})">دعوت به میز</button>` : `<small style="color:var(--muted)">${f.online?'آنلاین':'آفلاین'}</small>`}
+          </div>
+        `).join('');
+      }
+    });
+
+    function sendFriendReq() {
+      const id = document.getElementById('friend-id-input').value;
+      if (id) socket.emit('sendFriendRequest', id);
+    }
+    function respFriend(fromId, accept) { socket.emit('respondFriendRequest', { fromId, accept }); }
+    function inviteFriend(friendId) { socket.emit('inviteFriendToTable', { friendId, tableId: activeTableCreatedId }); }
+    socket.on('gameInvite', ({ fromName, tableId }) => {
+      if (confirm(`دوستتان ${fromName} شما را به میز #${tableId} دعوت کرده است. قبول می‌کنید؟`)) {
+        socket.emit('requestJoinTable', tableId);
+      }
+    });
+    function copyInviteLink() {
+      const url = `${location.origin}?ref=${me?.id || 500}`;
+      navigator.clipboard?.writeText(url);
+      showToast('لینک دعوت اختصاصی کپی شد! در بله و تلگرام ارسال کنید.');
+    }
+
+    // Ranking
+    socket.on('rankingData', ({ top20, myRankInfo }) => {
+      document.getElementById('ranking-list').innerHTML = top20.map(u => `
+        <div class="list-row ${me && u.id===me.id?'me':''}">
+          <div class="row"><b>#${u.rank}</b> <span>${getAvatarIcon(u.avatar)}</span> <span>${u.username} ${u.vipActive?'<span class="vip-badge">VIP</span>':''}</span></div>
+          <div style="font-size:11px;color:#fcd34d">${u.wins} برد</div>
+        </div>
+      `).join('');
+      const myBox = document.getElementById('my-rank-box');
+      if (myRankInfo) {
+        myBox.classList.remove('hidden');
+        myBox.innerHTML = `<div class="list-row me"><div class="row"><b>#${myRankInfo.rank}</b> <span>${getAvatarIcon(myRankInfo.avatar)}</span> <span>${myRankInfo.username} (شما)</span></div><div style="font-size:11px;color:#fcd34d">${myRankInfo.wins} برد</div></div>`;
+      } else {
+        myBox.classList.add('hidden');
+      }
+    });
+
+    // Shop & VIP
+    function renderShop() {
+      if (!me) return;
+      const vipHtml = catalog.vipPlans.map(p => `
+        <div class="shop-item" onclick="socket.emit('buyVip','${p.id}')">
+          <div class="ico">👑</div>
+          <div class="nm">${p.label}</div>
+          <div class="pr">${p.coinPrice} 🪙</div>
+        </div>
+      `).join('');
+      document.getElementById('shop-vip-list').innerHTML = vipHtml;
+      document.getElementById('vip-modal-plans').innerHTML = vipHtml;
+
+      document.getElementById('shop-avatars-list').innerHTML = catalog.avatars.map(a => {
+        const owned = me.ownedAvatars.includes(a.id);
+        const sel = me.avatar === a.id;
+        return `<div class="shop-item ${sel?'selected':''}" onclick="socket.emit('buyItem',{type:'avatar',itemId:'${a.id}'})">
+          <div class="ico">${a.icon}</div><div class="nm">${a.name}</div>
+          <div class="pr">${sel?'فعال':owned?'انتخاب':a.price+' 🪙'}</div>
+        </div>`;
+      }).join('');
+
+      document.getElementById('shop-pieces-list').innerHTML = catalog.pieces.map(p => {
+        const owned = me.ownedPieces.includes(p.id);
+        const sel = me.piece === p.id;
+        return `<div class="shop-item ${sel?'selected':''}" onclick="socket.emit('buyItem',{type:'piece',itemId:'${p.id}'})">
+          <div class="ico">${p.icon}</div><div class="nm">${p.name}</div>
+          <div class="pr">${sel?'فعال':owned?'انتخاب':p.price+' 🪙'}</div>
+        </div>`;
+      }).join('');
+    }
+    function openVipModal() { openModal('vip-modal'); }
+    function watchAd() { socket.emit('claimAdReward'); }
+    function changeUsername() {
+      const val = document.getElementById('new-username').value.trim();
+      if (val) socket.emit('changeUsername', val);
+    }
+
+    // ==================== Game Logic ====================
+    socket.on('gameStarted', (data) => {
+      closeModal('search-modal');
+      gameId = data.gameId;
+      myIndex = data.myIndex;
+      currentGame = data.state;
+      gameMode = 'move';
+      document.getElementById('app-header').classList.add('hidden');
+      document.getElementById('bottom-nav').classList.add('hidden');
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById('screen-game').classList.add('active');
+      renderGame();
+    });
+
+    socket.on('gameState', (state) => {
+      currentGame = state;
+      renderGame();
+    });
+
+    function leaveGameView() {
+      document.getElementById('app-header').classList.remove('hidden');
+      document.getElementById('bottom-nav').classList.remove('hidden');
+      switchTab('lobby');
+    }
+
+    function setGameMode(m) {
+      gameMode = m;
+      document.querySelectorAll('.ctrl-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('mode-' + m).classList.add('active');
+      renderGame();
+    }
+
+    function isBlockedClient(r1,c1,r2,c2,walls) {
+      if (r2<0||r2>=9||c2<0||c2>=9) return true;
+      for (const w of walls) {
+        if (w.dir==='h' && c1===c2 && (c1===w.c||c1===w.c+1)) {
+          if ((r1===w.r&&r2===w.r+1)||(r2===w.r&&r1===w.r+1)) return true;
+        }
+        if (w.dir==='v' && r1===r2 && (r1===w.r||r1===w.r+1)) {
+          if ((c1===w.c&&c2===w.c+1)||(c2===w.c&&c1===w.c+1)) return true;
+        }
+      }
+      return false;
+    }
+
+    function getValidMovesClient(state, idx) {
+      const p = state.players[idx], opp = state.players[1-idx];
+      const res = [];
+      for (const [dr,dc] of [[-1,0],[1,0],[0,-1],[0,1]]) {
+        const nr=p.r+dr, nc=p.c+dc;
+        if (isBlockedClient(p.r,p.c,nr,nc,state.walls)) continue;
+        if (nr===opp.r && nc===opp.c) {
+          const jr=nr+dr, jc=nc+dc;
+          if (!isBlockedClient(nr,nc,jr,jc,state.walls)) res.push([jr,jc]);
+          else {
+            const sides = dr===0?[[-1,0],[1,0]]:[[0,-1],[0,1]];
+            for (const [sr,sc] of sides) if (!isBlockedClient(nr,nc,nr+sr,nc+sc,state.walls)) res.push([nr+sr,nc+sc]);
+          }
+        } else res.push([nr,nc]);
+      }
+      return res;
+    }
+
+    function renderGame() {
+      if (!currentGame) return;
+      const p0 = currentGame.players[0], p1 = currentGame.players[1];
+      document.getElementById('gp0-name').textContent = p0.username;
+      document.getElementById('gp1-name').textContent = p1.username;
+      document.getElementById('gp0-av').textContent = getAvatarIcon(p0.avatar);
+      document.getElementById('gp1-av').textContent = getAvatarIcon(p1.avatar);
+      document.getElementById('gp0-w').textContent = p0.walls;
+      document.getElementById('gp1-w').textContent = p1.walls;
+
+      document.getElementById('hud-p0').classList.toggle('turn', currentGame.turn === 0);
+      document.getElementById('hud-p1').classList.toggle('turn', currentGame.turn === 1);
+      document.getElementById('turn-banner').textContent = currentGame.turn === myIndex ? '🟢 نوبت شماست!' : '⏳ نوبت حریف...';
+
+      const grid = document.getElementById('board-grid');
+      grid.innerHTML = '';
+      const valid = (currentGame.turn === myIndex && gameMode === 'move') ? getValidMovesClient(currentGame, myIndex) : [];
+
+      for (let r = 0; r < 9; r++) {
+        for (let c = 0; c < 9; c++) {
+          const cell = document.createElement('div');
+          cell.className = 'cell';
+          if (valid.some(([vr,vc]) => vr===r && vc===c)) cell.classList.add('valid');
+          cell.onclick = () => onCellClick(r, c);
+
+          if (p0.r === r && p0.c === c) {
+            cell.innerHTML = `<div class="pawn p0">${getPieceIcon(p0.piece)}</div>`;
+          } else if (p1.r === r && p1.c === c) {
+            cell.innerHTML = `<div class="pawn p1">${getPieceIcon(p1.piece)}</div>`;
+          }
+          grid.appendChild(cell);
+        }
+      }
+
+      // Draw walls
+      const step = 100 / 9;
+      currentGame.walls.forEach(w => {
+        const el = document.createElement('div');
+        el.className = 'wall-el';
+        if (w.dir === 'h') {
+          el.style.left = (w.c * step) + '%';
+          el.style.top = ((w.r + 1) * step - 0.8) + '%';
+          el.style.width = (step * 2 - 0.6) + '%';
+          el.style.height = '1.6%';
+        } else {
+          el.style.left = ((w.c + 1) * step - 0.8) + '%';
+          el.style.top = (w.r * step) + '%';
+          el.style.width = '1.6%';
+          el.style.height = (step * 2 - 0.6) + '%';
+        }
+        grid.appendChild(el);
+      });
+    }
+
+    function onCellClick(r, c) {
+      if (!currentGame || currentGame.turn !== myIndex) return;
+      const state = JSON.parse(JSON.stringify(currentGame));
+
+      if (gameMode === 'move') {
+        const valid = getValidMovesClient(state, myIndex);
+        if (!valid.some(([vr,vc]) => vr===r && vc===c)) return;
+        state.players[myIndex].r = r;
+        state.players[myIndex].c = c;
+      } else {
+        if (state.players[myIndex].walls <= 0) return showToast('دیواری برایتان باقی نمانده!');
+        const wr = Math.min(7, r), wc = Math.min(7, c);
+        const dup = state.walls.some(w => w.r===wr && w.c===wc);
+        if (dup) return showToast('اینجا دیوار قرار دارد.');
+        state.walls.push({ r: wr, c: wc, dir: gameMode });
+        state.players[myIndex].walls -= 1;
+      }
+
+      state.turn = 1 - myIndex;
+      socket.emit('makeMove', { gameId, state });
+    }
+
+    // Chat & Game Over
+    function sendQC(text) { socket.emit('sendQuickChat', { gameId, text }); }
+    socket.on('quickChat', ({ username, text }) => {
+      const el = document.getElementById('chat-toast');
+      el.textContent = `${username}: ${text}`;
+      setTimeout(() => el.textContent = '', 3500);
+    });
+
+    socket.on('gameEnded', ({ winnerIdx, isBotGame }) => {
+      const won = winnerIdx === myIndex;
+      document.getElementById('go-title').textContent = won ? '🎉 تبریک! برنده شدید!' : '😔 متأسفانه باختید';
+      document.getElementById('go-desc').textContent = won ? 'سکه جایزه به حساب شما اضافه شد.' : 'دفعه بعد حتماً جبران می‌کنید!';
+      document.getElementById('btn-req-postchat').classList.toggle('hidden', isBotGame || !me?.vipActive);
+      document.getElementById('post-chat-area').classList.add('hidden');
+      openModal('gameover-modal');
+    });
+
+    function requestPostChat() { socket.emit('requestPostChat', gameId); }
+    socket.on('postChatRequested', ({ fromName }) => {
+      const accept = confirm(`${fromName} درخواست چت آزاد ۵ دقیقه‌ای آخر بازی را دارد. قبول می‌کنید؟`);
+      socket.emit('respondPostChat', { gameId, accept });
+    });
+    socket.on('postChatStarted', () => {
+      document.getElementById('btn-req-postchat').classList.add('hidden');
+      document.getElementById('post-chat-area').classList.remove('hidden');
+      showToast('چت ۵ دقیقه‌ای باز شد!');
+    });
+    function sendPostChat() {
+      const inp = document.getElementById('post-chat-input');
+      if (!inp.value.trim()) return;
+      socket.emit('sendPostChatMsg', { gameId, text: inp.value.trim() });
+      inp.value = '';
+    }
+    socket.on('postChatMsg', ({ username, text }) => {
+      const box = document.getElementById('post-chat-msgs');
+      box.innerHTML += `<div><b>${username}:</b> ${text}</div>`;
+      box.scrollTop = box.scrollHeight;
+    });
+  </script>
+</body>
+</html>
