@@ -3,65 +3,708 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Quoridor Pro</title>
+  <title>سلطان کوریدور | Quoridor Pro</title>
   <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" />
   <script src="/socket.io/socket.io.js"></script>
   <style>
     :root {
-      --bg: #080c14;
-      --bg-panel: #101624;
-      --cell: #171f30;
-      --cell-border: rgba(255,255,255,0.04);
-      --blue: #2563eb;
-      --blue-glow: #3b82f6;
-      --red: #ef4444;
-      --red-glow: #f43f5e;
-      --teal: #14b8a6;
-      --text: #f1f5f9;
-      --muted: #64748b;
+      --bg-dark: #160a24;
+      --bg-card: #24103a;
+      --gold: #f5c542;
+      --gold-dark: #b8860b;
+      --text: #fff9e6;
+      --muted: #b9a7cf;
     }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      -webkit-tap-highlight-color: transparent;
-      font-family: 'Vazirmatn', system-ui, sans-serif;
-    }
-
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; font-family: 'Vazirmatn', system-ui, sans-serif; }
     body {
-      background: var(--bg);
+      background: radial-gradient(circle at top, #2d124d 0%, #120620 65%, #0a0312 100%);
       color: var(--text);
       min-height: 100vh;
+      overflow-x: hidden;
       display: flex;
       justify-content: center;
-      overflow-x: hidden;
     }
 
-    .app {
+    .app-shell {
       width: 100%;
       max-width: 440px;
       min-height: 100vh;
       position: relative;
       display: flex;
       flex-direction: column;
-      background:
-        radial-gradient(circle at 50% 0%, rgba(239, 68, 68, 0.14), transparent 36%),
-        radial-gradient(circle at 50% 85%, rgba(37, 99, 235, 0.14), transparent 36%),
-        var(--bg);
+      background: rgba(18, 6, 32, 0.72);
+      box-shadow: 0 0 40px rgba(0, 0, 0, 0.8);
     }
 
-    .screen {
-      display: none;
-      flex: 1;
-      flex-direction: column;
-      padding: 14px;
+    /* ========== SPLASH SCREEN ========== */
+    #splash {
+      position: fixed; inset: 0; z-index: 9999;
+      background: radial-gradient(circle at center, #3b1766 0%, #120620 80%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 24px;
+      transition: opacity 0.5s ease, visibility 0.5s ease;
     }
+    #splash.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+    .splash-badge {
+      width: 112px; height: 112px; border-radius: 28px;
+      background: linear-gradient(145deg, #f5c542, #9b6b00);
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 0 35px rgba(245, 197, 66, 0.5), inset 0 2px 6px rgba(255,255,255,0.6);
+      margin-bottom: 20px;
+      animation: pulse 1.8s infinite ease-in-out;
+    }
+    .splash-grid-icon { display: grid; grid-template-columns: repeat(3, 18px); gap: 6px; }
+    .splash-grid-icon span { width: 18px; height: 18px; border-radius: 4px; background: #1e0b36; }
+    .splash-grid-icon span.pawn { background: #fff; border-radius: 50%; }
+    .splash-title { font-size: 28px; font-weight: 900; color: var(--gold); margin-bottom: 6px; }
+    .splash-sub { font-size: 13px; color: var(--muted); margin-bottom: 28px; }
+    .progress-wrap {
+      width: 82%; max-width: 280px; height: 12px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(245,197,66,0.45);
+      border-radius: 99px; overflow: hidden; padding: 2px;
+    }
+    .progress-bar {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, #b8860b, #f5c542, #ffe885);
+      border-radius: 99px; transition: width 0.08s linear;
+    }
+    .progress-text { font-size: 12px; color: var(--gold); margin-top: 10px; font-weight: 700; }
+
+    @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+
+    /* ========== TOP BAR ========== */
+    .top-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 12px;
+      background: linear-gradient(180deg, #2d124d 0%, #1c0b30 100%);
+      border-bottom: 1.5px solid rgba(245, 197, 66, 0.4);
+      gap: 8px;
+    }
+    .user-chip {
+      display: flex; align-items: center; gap: 8px;
+      background: rgba(0,0,0,0.35); border: 1px solid rgba(245,197,66,0.35);
+      padding: 4px 10px 4px 6px; border-radius: 14px; cursor: pointer;
+    }
+    .avatar-box {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, #f5c542, #8a5a00);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; border: 1.5px solid #fff3c4;
+    }
+    .user-meta .name { font-size: 12px; font-weight: 800; color: #fff; line-height: 1.2; }
+    .user-meta .lvl { font-size: 10px; color: var(--gold); font-weight: 700; }
+    .currency-group { display: flex; gap: 6px; }
+    .pill {
+      display: flex; align-items: center; gap: 4px;
+      background: rgba(0,0,0,0.45); border: 1px solid rgba(245,197,66,0.45);
+      padding: 4px 9px; border-radius: 99px; font-size: 12px; font-weight: 800; color: var(--gold);
+    }
+
+    /* ========== SCREENS ========== */
+    .screen { display: none; flex: 1; padding: 14px; flex-direction: column; gap: 12px; overflow-y: auto; padding-bottom: 84px; }
     .screen.active { display: flex; }
 
-    /* ================= MATCH SETUP SCREEN ================= */
-    .setup-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 1
+    .hero-logo { text-align: center; padding: 8px 0 4px; }
+    .hero-logo h1 {
+      font-size: 28px; font-weight: 900;
+      background: linear-gradient(180deg, #ffe98a 0%, #f5c542 50%, #b8860b 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .hero-logo p { font-size: 11px; color: var(--muted); }
+
+    .menu-btn {
+      width: 100%; border: 2px solid var(--gold); border-radius: 18px; padding: 15px 16px;
+      display: flex; align-items: center; justify-content: space-between;
+      cursor: pointer; color: #fff; text-align: right;
+      box-shadow: 0 6px 0 rgba(0,0,0,0.45);
+    }
+    .menu-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,0.5); }
+    .menu-btn.online { background: linear-gradient(135deg, #6d28d9 0%, #3b0764 100%); }
+    .menu-btn.bot { background: linear-gradient(135deg, #0f766e 0%, #115e59 100%); }
+    .menu-btn.local { background: linear-gradient(135deg, #b45309 0%, #78350f 100%); }
+    .menu-btn .m-title { font-size: 18px; font-weight: 900; }
+    .menu-btn .m-sub { font-size: 11px; color: rgba(255,255,255,0.85); margin-top: 2px; }
+    .menu-btn .m-icon { font-size: 32px; }
+
+    .quick-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 4px; }
+    .q-card {
+      background: linear-gradient(180deg, #2d124d, #1c0b30);
+      border: 1.5px solid rgba(245,197,66,0.4);
+      border-radius: 14px; padding: 12px 6px; text-align: center; cursor: pointer;
+    }
+    .q-card .qi { font-size: 24px; margin-bottom: 4px; }
+    .q-card .qt { font-size: 11px; font-weight: 800; color: var(--gold); }
+
+    /* ========== BOTTOM NAV ========== */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+      width: 100%; max-width: 440px;
+      background: linear-gradient(180deg, #24103a 0%, #120620 100%);
+      border-top: 1.5px solid rgba(245,197,66,0.45);
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      padding: 6px 4px 10px; z-index: 50;
+    }
+    .nav-item {
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      background: none; border: none; color: var(--muted);
+      font-size: 10px; font-weight: 700; cursor: pointer; padding: 4px;
+    }
+    .nav-item .ni { font-size: 20px; }
+    .nav-item.active { color: var(--gold); }
+
+    /* ========== GAME BOARD ========== */
+    .game-hud {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      background: rgba(0,0,0,0.4); border: 1px solid rgba(245,197,66,0.35);
+      padding: 8px 10px; border-radius: 14px;
+    }
+    .player-hud { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 800; }
+    .player-hud.turn { color: var(--gold); text-shadow: 0 0 10px rgba(245,197,66,0.6); }
+    .turn-dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #fff; }
+    .board-wrap {
+      direction: ltr;
+      width: 100%; aspect-ratio: 1 / 1;
+      background: #1a0c2c;
+      border: 3px solid var(--gold);
+      border-radius: 16px;
+      padding: 8px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.7), inset 0 0 20px rgba(0,0,0,0.6);
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(9, 1fr);
+      grid-template-rows: repeat(9, 1fr);
+      gap: 4px;
+    }
+    .cell {
+      background: linear-gradient(145deg, #2d184a, #211038);
+      border-radius: 6px; position: relative;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+    }
+    .cell.valid-move {
+      background: rgba(34, 197, 94, 0.25);
+      border: 1.5px solid #22c55e;
+      box-shadow: 0 0 10px rgba(34, 197, 94, 0.5);
+    }
+    .pawn {
+      width: 74%; height: 74%; border-radius: 50%; z-index: 5;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.7), inset 0 3px 6px rgba(255,255,255,0.5);
+    }
+    .pawn.p0 { background: radial-gradient(circle at 30% 30%, #ffe98a, #f5c542 55%, #9b6b00 100%); }
+    .pawn.p1 { background: radial-gradient(circle at 30% 30%, #f472b6, #db2777 55%, #831843 100%); }
+
+    .wall-layer { position: absolute; inset: 8px; pointer-events: none; z-index: 8; }
+    .wall-bar {
+      position: absolute;
+      background: linear-gradient(90deg, #ffdd73, #f59e0b);
+      border-radius: 4px;
+      box-shadow: 0 0 10px rgba(245, 197, 66, 0.7);
+    }
+
+    .controls-bar { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    .ctrl-btn {
+      background: linear-gradient(180deg, #3b1766, #24103a);
+      border: 1.5px solid var(--gold); color: var(--gold);
+      border-radius: 12px; padding: 10px 6px;
+      font-size: 12px; font-weight: 800; cursor: pointer;
+    }
+    .ctrl-btn.active-mode { background: linear-gradient(180deg, #f5c542, #b8860b); color: #1a0c2c; }
+
+    .card {
+      background: linear-gradient(180deg, #2a1247, #1c0b30);
+      border: 1.5px solid rgba(245,197,66,0.35);
+      border-radius: 16px; padding: 12px;
+    }
+    .card-title { font-size: 14px; font-weight: 900; color: var(--gold); margin-bottom: 10px; display: flex; justify-content: space-between; }
+    .list-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 6px; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 13px;
+    }
+    .list-row:last-child { border-bottom: none; }
+    .toast {
+      position: fixed; top: 18px; left: 50%; transform: translateX(-50%);
+      background: #1c0b30; border: 1.5px solid var(--gold); color: var(--gold);
+      padding: 8px 16px; border-radius: 99px; font-size: 12px; font-weight: 800;
+      z-index: 1000; display: none; box-shadow: 0 8px 20px rgba(0,0,0,0.7);
+    }
+    .avatar-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .av-item {
+      background: rgba(0,0,0,0.35); border: 1.5px solid rgba(245,197,66,0.3);
+      border-radius: 12px; padding: 10px 4px; text-align: center; cursor: pointer;
+    }
+    .av-item.selected { border-color: var(--gold); background: rgba(245,197,66,0.18); }
+  </style>
+</head>
+<body>
+
+  <!-- Splash Screen -->
+  <div id="splash">
+    <div class="splash-badge">
+      <div class="splash-grid-icon">
+        <span></span><span class="pawn"></span><span></span>
+        <span></span><span></span><span></span>
+        <span></span><span class="pawn" style="background:#db2777;"></span><span></span>
+      </div>
+    </div>
+    <div class="splash-title">سلطان کوریدور</div>
+    <div class="splash-sub">نبرد ذهن‌ها • نسخه حرفه‌ای</div>
+    <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+    <div class="progress-text" id="progressText">در حال آماده‌سازی میز بازی... 0%</div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <div class="top-bar">
+      <div class="user-chip" onclick="switchScreen('profile')">
+        <div class="avatar-box" id="topAvatar">😎</div>
+        <div class="user-meta">
+          <div class="name" id="topName">بازیکن مهمان</div>
+          <div class="lvl" id="topLvl">سطح 1</div>
+        </div>
+      </div>
+      <div class="currency-group">
+        <div class="pill">🪙 <span id="topCoins">500</span></div>
+        <div class="pill">💎 <span id="topGems">5</span></div>
+      </div>
+    </div>
+
+    <!-- HOME SCREEN -->
+    <div class="screen active" id="screen-home">
+      <div class="hero-logo">
+        <h1>👑 سلطان کوریدور</h1>
+        <p>دیوار بساز، مسیر حریف را ببند و اول به خط پایان برس!</p>
+      </div>
+
+      <button class="menu-btn online" onclick="startOnlineMatch()">
+        <div>
+          <div class="m-title">بازی آنلاین</div>
+          <div class="m-sub">رقابت زنده با بازیکنان واقعی</div>
+        </div>
+        <div class="m-icon">⚔️</div>
+      </button>
+
+      <button class="menu-btn bot" onclick="startBotMatch()">
+        <div>
+          <div class="m-title">بازی با ربات (آفلاین)</div>
+          <div class="m-sub">تمرین و بازی فوری بدون نیاز به حریف</div>
+        </div>
+        <div class="m-icon">🤖</div>
+      </button>
+
+      <button class="menu-btn local" onclick="startLocalMatch()">
+        <div>
+          <div class="m-title">دورهمی (۲ نفره حضوری)</div>
+          <div class="m-sub">بازی روی یک گوشی با دوستان</div>
+        </div>
+        <div class="m-icon">👥</div>
+      </button>
+
+      <div class="quick-grid">
+        <div class="q-card" onclick="claimDailyReward()"><div class="qi">🎁</div><div class="qt">سکه روزانه</div></div>
+        <div class="q-card" onclick="switchScreen('leaderboard')"><div class="qi">🏆</div><div class="qt">رده‌بندی</div></div>
+        <div class="q-card" onclick="switchScreen('shop')"><div class="qi">🛒</div><div class="qt">فروشگاه</div></div>
+      </div>
+
+      <div class="card" style="text-align:center; font-size:12px; color:var(--muted);">
+        💡 <b style="color:var(--gold)">قانون ساده:</b> در هر نوبت یا مهره‌ات را یک خانه حرکت بده یا یک دیوار بین خانه‌ها بگذار (فقط راه حریف را کامل نبند!).
+      </div>
+    </div>
+
+    <!-- GAME SCREEN -->
+    <div class="screen" id="screen-game">
+      <div class="game-hud">
+        <div class="player-hud" id="hudP1">
+          <span class="turn-dot" style="background:#db2777"></span>
+          <span id="p1Name">حریف</span>
+          <span>🧱<b id="p1Walls">10</b></span>
+        </div>
+        <div style="font-size:11px; color:var(--gold); font-weight:900;" id="gameModeBadge">VS ربات</div>
+        <div class="player-hud" id="hudP0">
+          <span class="turn-dot" style="background:#f5c542"></span>
+          <span id="p0Name">شما</span>
+          <span>🧱<b id="p0Walls">10</b></span>
+        </div>
+      </div>
+
+      <div class="board-wrap" id="board">
+        <div class="wall-layer" id="wallLayer"></div>
+      </div>
+
+      <div class="controls-bar">
+        <button class="ctrl-btn active-mode" id="btnModeMove" onclick="setActionMode('move')">👣 حرکت</button>
+        <button class="ctrl-btn" id="btnModeWallH" onclick="setActionMode('wall_h')">━ دیوار افقی</button>
+        <button class="ctrl-btn" id="btnModeWallV" onclick="setActionMode('wall_v')">┃ دیوار عمودی</button>
+      </div>
+
+      <div class="controls-bar" style="grid-template-columns: 1fr 1fr;">
+        <button class="ctrl-btn" onclick="switchScreen('home')" style="border-color:#ef4444; color:#fca5a5;">🚪 خروج از بازی</button>
+        <button class="ctrl-btn" onclick="restartCurrentGame()">🔄 بازی مجدد</button>
+      </div>
+    </div>
+
+    <!-- LEADERBOARD SCREEN -->
+    <div class="screen" id="screen-leaderboard">
+      <div class="card">
+        <div class="card-title"><span>🏆 برترین بازیکنان</span><span>بردها</span></div>
+        <div id="lbList">در حال بارگذاری...</div>
+      </div>
+    </div>
+
+    <!-- SHOP SCREEN -->
+    <div class="screen" id="screen-shop">
+      <div class="card">
+        <div class="card-title"><span>🛒 آواتارهای اختصاصی</span><span>قیمت</span></div>
+        <div class="avatar-grid" id="shopAvatars"></div>
+      </div>
+    </div>
+
+    <!-- PROFILE SCREEN -->
+    <div class="screen" id="screen-profile">
+      <div class="card" style="text-align:center;">
+        <div class="avatar-box" id="profAvatar" style="width:72px;height:72px;font-size:40px;margin:0 auto 10px;">😎</div>
+        <div id="profName" style="font-size:18px;font-weight:900;color:var(--gold);">بازیکن مهمان</div>
+        <div id="profStats" style="font-size:12px;color:var(--muted);margin-top:6px;">برد: 0 | باخت: 0 | سطح: 1</div>
+      </div>
+    </div>
+
+    <!-- Bottom Nav -->
+    <div class="bottom-nav">
+      <button class="nav-item active" onclick="switchScreen('home')" id="nav-home"><span class="ni">🏠</span>خانه</button>
+      <button class="nav-item" onclick="switchScreen('leaderboard')" id="nav-leaderboard"><span class="ni">🏆</span>رده‌بندی</button>
+      <button class="nav-item" onclick="switchScreen('shop')" id="nav-shop"><span class="ni">🛒</span>فروشگاه</button>
+      <button class="nav-item" onclick="switchScreen('profile')" id="nav-profile"><span class="ni">👤</span>پروفایل</button>
+    </div>
+  </div>
+
+  <!-- Win Modal -->
+  <div id="winModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.82); z-index:2000; align-items:center; justify-content:center; padding:20px;">
+    <div style="background:linear-gradient(180deg,#2d124d,#160a24); border:2px solid #f5c542; border-radius:22px; padding:24px; width:100%; max-width:340px; text-align:center; box-shadow:0 0 35px rgba(245,197,66,0.4);">
+      <div id="winIcon" style="font-size:56px; margin-bottom:8px;">🏆</div>
+      <div id="winTitle" style="font-size:22px; font-weight:900; color:#f5c542; margin-bottom:6px;">شما برنده شدید!</div>
+      <div id="winSub" style="font-size:13px; color:#b9a7cf; margin-bottom:18px;">+100 سکه جایزه گرفتید</div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+        <button class="ctrl-btn active-mode" onclick="closeWinModal(); restartCurrentGame();">🔄 بازی مجدد</button>
+        <button class="ctrl-btn" onclick="closeWinModal(); switchScreen('home');">🏠 خانه</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 1. تایمر مستقل صفحه لودینگ (حتماً باز می‌شود)
+    (function runSplash() {
+      let pct = 0;
+      const bar = document.getElementById('progressBar');
+      const txt = document.getElementById('progressText');
+      const t = setInterval(() => {
+        pct += 4;
+        if (pct > 100) pct = 100;
+        if (bar) bar.style.width = pct + '%';
+        if (txt) txt.textContent = `در حال آماده‌سازی میز بازی... ${pct}%`;
+        if (pct >= 100) {
+          clearInterval(t);
+          setTimeout(() => {
+            const sp = document.getElementById('splash');
+            if (sp) sp.classList.add('hidden');
+          }, 200);
+        }
+      }, 70);
+    })();
+
+    // 2. اتصال امن به Socket.io
+    let socket = null;
+    try {
+      if (typeof io !== 'undefined') socket = io();
+    } catch (e) {
+      console.warn('Socket init skipped:', e);
+    }
+
+    let user = {
+      id: localStorage.getItem('q_uid') || 'u_' + Math.random().toString(36).slice(2, 9),
+      name: 'بازیکن', coins: 500, gems: 5, wins: 0, losses: 0, level: 1, avatar: '😎'
+    };
+    localStorage.setItem('q_uid', user.id);
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg; t.style.display = 'block';
+      setTimeout(() => t.style.display = 'none', 2500);
+    }
+
+    function switchScreen(name) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById('screen-' + name).classList.add('active');
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      const nav = document.getElementById('nav-' + name);
+      if (nav) nav.classList.add('active');
+      if (name === 'shop') renderShop();
+    }
+
+    function updateUserUI() {
+      document.getElementById('topName').textContent = user.name;
+      document.getElementById('topCoins').textContent = user.coins;
+      document.getElementById('topGems').textContent = user.gems;
+      document.getElementById('topAvatar').textContent = user.avatar;
+      document.getElementById('topLvl').textContent = `سطح ${user.level || 1}`;
+      document.getElementById('profAvatar').textContent = user.avatar;
+      document.getElementById('profName').textContent = user.name;
+      document.getElementById('profStats').textContent = `برد: ${user.wins || 0} | باخت: ${user.losses || 0} | سطح: ${user.level || 1}`;
+    }
+
+    updateUserUI();
+
+    if (socket) {
+      socket.emit('auth', { userId: user.id, name: user.name });
+      socket.on('auth_ok', (data) => {
+        if (data && data.user) {
+          user = data.user;
+          updateUserUI();
+        }
+        if (data && data.leaderboard) {
+          document.getElementById('lbList').innerHTML = data.leaderboard.map((u, i) => `
+            <div class="list-row">
+              <span>${i < 3 ? ['🥇','🥈','🥉'][i] : (i+1)+'.'} ${u.avatar || '😎'} ${u.name}</span>
+              <b style="color:var(--gold)">${u.wins || 0}</b>
+            </div>
+          `).join('') || '<div style="text-align:center;color:var(--muted)">هنوز امتیازی ثبت نشده</div>';
+        }
+      });
+      socket.on('match_found', (data) => {
+        roomId = data.roomId; myIndex = data.you; gameState = data.state;
+        document.getElementById('gameModeBadge').textContent = 'آنلاین ⚔️';
+        switchScreen('game'); renderBoard();
+        showToast('حریف پیدا شد! بازی شروع شد');
+      });
+      socket.on('game_update', (state) => {
+        gameState = state; renderBoard();
+        if (state.winner !== null) showWinModal(state.winner);
+      });
+    }
+
+    const avatars = [
+      { id: '😎', price: 0 }, { id: '🦁', price: 150 }, { id: '👑', price: 300 }, { id: '🔥', price: 250 },
+      { id: '🐺', price: 200 }, { id: '🦅', price: 350 }, { id: '⚡', price: 400 }, { id: '💎', price: 500 }
+    ];
+    function renderShop() {
+      document.getElementById('shopAvatars').innerHTML = avatars.map(a => `
+        <div class="av-item ${user.avatar === a.id ? 'selected' : ''}" onclick="buyAvatar('${a.id}', ${a.price})">
+          <div style="font-size:28px">${a.id}</div>
+          <div style="font-size:10px;color:var(--gold);margin-top:4px">${a.price === 0 ? 'رایگان' : '🪙'+a.price}</div>
+        </div>
+      `).join('');
+    }
+    function buyAvatar(id, price) {
+      if (socket) socket.emit('buy_item', { type: 'avatar', itemId: id, price });
+      else if (user.coins >= price) { user.coins -= price; user.avatar = id; updateUserUI(); renderShop(); }
+      showToast('انجام شد');
+    }
+    function claimDailyReward() {
+      user.coins += 50; updateUserUI();
+      showToast('🎁 50 سکه روزانه به حساب شما اضافه شد!');
+    }
+
+    // ========== GAME ENGINE ==========
+    let gameMode = 'bot', actionMode = 'move', roomId = null, myIndex = 0, gameState = null;
+
+    function createLocalState() {
+      return {
+        turn: 0,
+        players: [
+          { id: user.id, name: 'شما', r: 8, c: 4, walls: 10, goal: 0 },
+          { id: 'bot', name: gameMode === 'bot' ? 'ربات هوشمند' : 'بازیکن ۲', r: 0, c: 4, walls: 10, goal: 8 }
+        ],
+        walls: [], winner: null
+      };
+    }
+
+    function setActionMode(m) {
+      actionMode = m;
+      document.getElementById('btnModeMove').classList.toggle('active-mode', m === 'move');
+      document.getElementById('btnModeWallH').classList.toggle('active-mode', m === 'wall_h');
+      document.getElementById('btnModeWallV').classList.toggle('active-mode', m === 'wall_v');
+      renderBoard();
+    }
+
+    function startBotMatch() {
+      gameMode = 'bot'; myIndex = 0; gameState = createLocalState();
+      document.getElementById('gameModeBadge').textContent = 'VS ربات';
+      switchScreen('game'); renderBoard();
+    }
+    function startLocalMatch() {
+      gameMode = 'local'; myIndex = 0; gameState = createLocalState();
+      document.getElementById('gameModeBadge').textContent = '۲ نفره حضوری';
+      switchScreen('game'); renderBoard();
+    }
+    function startOnlineMatch() {
+      if (!socket) return showToast('اتصال آنلاین در دسترس نیست؛ فعلاً با ربات بازی کنید.');
+      gameMode = 'online'; showToast('در حال جستجوی حریف آنلاین...');
+      socket.emit('find_match');
+    }
+    function restartCurrentGame() {
+      if (gameMode === 'bot') startBotMatch();
+      else if (gameMode === 'local') startLocalMatch();
+      else startOnlineMatch();
+    }
+
+    function showWinModal(winnerIdx) {
+      const modal = document.getElementById('winModal');
+      const isMe = (gameMode === 'local') || (winnerIdx === (gameMode === 'online' ? myIndex : 0));
+      document.getElementById('winIcon').textContent = isMe ? '🏆' : '😔';
+      document.getElementById('winTitle').textContent =
+        gameMode === 'local' ? `${gameState.players[winnerIdx].name} برنده شد!` : (isMe ? 'شما برنده شدید!' : 'باختید!');
+      document.getElementById('winSub').textContent =
+        isMe && gameMode !== 'local' ? '+100 سکه به حساب شما اضافه شد' : 'دوباره شانس خود را امتحان کنید';
+      modal.style.display = 'flex';
+    }
+    function closeWinModal() { document.getElementById('winModal').style.display = 'none'; }
+
+    function wallBlocks(walls, r1, c1, r2, c2) {
+      for (const w of walls) {
+        if (w.o === 'h') {
+          if (r1 === w.r && r2 === w.r + 1 && (c1 === w.c || c1 === w.c + 1)) return true;
+          if (r2 === w.r && r1 === w.r + 1 && (c1 === w.c || c1 === w.c + 1)) return true;
+        } else {
+          if (c1 === w.c && c2 === w.c + 1 && (r1 === w.r || r1 === w.r + 1)) return true;
+          if (c2 === w.c && c1 === w.c + 1 && (r1 === w.r || r1 === w.r + 1)) return true;
+        }
+      }
+      return false;
+    }
+
+    function getValidMoves(state, pIdx) {
+      const p = state.players[pIdx], opp = state.players[1 - pIdx], res = [];
+      [[-1,0],[1,0],[0,-1],[0,1]].forEach(([dr, dc]) => {
+        const nr = p.r + dr, nc = p.c + dc;
+        if (nr < 0 || nr > 8 || nc < 0 || nc > 8) return;
+        if (wallBlocks(state.walls, p.r, p.c, nr, nc)) return;
+        if (nr === opp.r && nc === opp.c) {
+          const jr = nr + dr, jc = nc + dc;
+          if (jr >= 0 && jr <= 8 && jc >= 0 && jc <= 8 && !wallBlocks(state.walls, nr, nc, jr, jc)) res.push([jr, jc]);
+        } else res.push([nr, nc]);
+      });
+      return res;
+    }
+
+    function hasPath(walls, sr, sc, goalRow) {
+      const vis = Array.from({length:9}, () => Array(9).fill(false));
+      const q = [[sr, sc]]; vis[sr][sc] = true;
+      while (q.length) {
+        const [r, c] = q.shift();
+        if (r === goalRow) return true;
+        for (const [dr, dc] of [[-1,0],[1,0],[0,-1],[0,1]]) {
+          const nr = r+dr, nc = c+dc;
+          if (nr>=0 && nr<9 && nc>=0 && nc<9 && !vis[nr][nc] && !wallBlocks(walls, r, c, nr, nc)) {
+            vis[nr][nc] = true; q.push([nr, nc]);
+          }
+        }
+      }
+      return false;
+    }
+
+    function canPlaceWall(state, r, c, o) {
+      if (r < 0 || r > 7 || c < 0 || c > 7) return false;
+      for (const w of state.walls) {
+        if (w.r === r && w.c === c) return false;
+        if (o === 'h' && w.o === 'h' && w.r === r && Math.abs(w.c - c) === 1) return false;
+        if (o === 'v' && w.o === 'v' && w.c === c && Math.abs(w.r - r) === 1) return false;
+      }
+      const test = [...state.walls, { r, c, o }];
+      return hasPath(test, state.players[0].r, state.players[0].c, 0) && hasPath(test, state.players[1].r, state.players[1].c, 8);
+    }
+
+    function handleCellClick(r, c) {
+      if (!gameState || gameState.winner !== null) return;
+      if (gameMode === 'online' && gameState.turn !== myIndex) return showToast('نوبت حریف است!');
+      if (gameMode === 'bot' && gameState.turn !== 0) return;
+
+      const pIdx = gameState.turn;
+      if (actionMode === 'move') {
+        if (!getValidMoves(gameState, pIdx).some(([mr, mc]) => mr === r && mc === c)) return;
+        if (gameMode === 'online' && socket) socket.emit('move', { roomId, r, c });
+        else { gameState.players[pIdx].r = r; gameState.players[pIdx].c = c; checkEndAndNext(); }
+      } else {
+        const o = actionMode === 'wall_h' ? 'h' : 'v';
+        if (gameState.players[pIdx].walls <= 0) return showToast('دیوارتان تمام شده!');
+        if (!canPlaceWall(gameState, r, c, o)) return showToast('اینجا نمی‌توانید دیوار بگذارید');
+        if (gameMode === 'online' && socket) socket.emit('place_wall', { roomId, r, c, o });
+        else { gameState.walls.push({ r, c, o }); gameState.players[pIdx].walls--; checkEndAndNext(); }
+      }
+    }
+
+    function checkEndAndNext() {
+      const p = gameState.players[gameState.turn];
+      if (p.r === p.goal) {
+        gameState.winner = gameState.turn;
+        if (gameMode === 'bot' && gameState.turn === 0) {
+          user.coins = (user.coins || 0) + 100; user.wins = (user.wins || 0) + 1; updateUserUI();
+        }
+        renderBoard(); showWinModal(gameState.winner); return;
+      }
+      gameState.turn = 1 - gameState.turn;
+      renderBoard();
+      if (gameMode === 'bot' && gameState.turn === 1 && gameState.winner === null) setTimeout(botMove, 450);
+    }
+
+    function botMove() {
+      const moves = getValidMoves(gameState, 1);
+      moves.sort((a, b) => Math.abs(8 - a[0]) - Math.abs(8 - b[0]));
+      if (moves.length) { gameState.players[1].r = moves[0][0]; gameState.players[1].c = moves[0][1]; }
+      checkEndAndNext();
+    }
+
+    function renderBoard() {
+      if (!gameState) return;
+      document.getElementById('p0Name').textContent = gameState.players[0].name;
+      document.getElementById('p1Name').textContent = gameState.players[1].name;
+      document.getElementById('p0Walls').textContent = gameState.players[0].walls;
+      document.getElementById('p1Walls').textContent = gameState.players[1].walls;
+      document.getElementById('hudP0').classList.toggle('turn', gameState.turn === 0);
+      document.getElementById('hudP1').classList.toggle('turn', gameState.turn === 1);
+
+      const board = document.getElementById('board');
+      board.querySelectorAll('.cell').forEach(el => el.remove());
+
+      const validMoves = (actionMode === 'move' && gameState.winner === null && (gameMode === 'local' || (gameMode === 'bot' && gameState.turn === 0) || (gameMode === 'online' && gameState.turn === myIndex)))
+        ? getValidMoves(gameState, gameState.turn) : [];
+
+      for (let r = 0; r < 9; r++) {
+        for (let c = 0; c < 9; c++) {
+          const cell = document.createElement('div');
+          cell.className = 'cell';
+          if (validMoves.some(([mr, mc]) => mr === r && mc === c)) cell.classList.add('valid-move');
+          cell.onclick = () => handleCellClick(r, c);
+          if (gameState.players[0].r === r && gameState.players[0].c === c) {
+            const p = document.createElement('div'); p.className = 'pawn p0'; cell.appendChild(p);
+          } else if (gameState.players[1].r === r && gameState.players[1].c === c) {
+            const p = document.createElement('div'); p.className = 'pawn p1'; cell.appendChild(p);
+          }
+          board.appendChild(cell);
+        }
+      }
+
+      const wl = document.getElementById('wallLayer');
+      wl.innerHTML = '';
+      const step = 100 / 9;
+      gameState.walls.forEach(w => {
+        const div = document.createElement('div');
+        div.className = 'wall-bar';
+        if (w.o === 'h') {
+          div.style.left = (w.c * step) + '%';
+          div.style.top = ((w.r + 1) * step - 0.8) + '%';
+          div.style.width = (step * 2) + '%';
+          div.style.height = '6px';
+        } else {
+          div.style.left = ((w.c + 1) * step - 0.8) + '%';
+          div.style.top = (w.r * step) + '%';
+          div.style.width = '6px';
+          div.style.height = (step * 2) + '%';
+        }
+        wl.appendChild(div);
+      });
+    }
+  </script>
+</body>
+</html>
