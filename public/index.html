@@ -103,6 +103,7 @@
       display: flex; align-items: center; gap: 8px;
       background: rgba(0,0,0,0.35); border: 1px solid rgba(245,197,66,0.35);
       padding: 4px 10px 4px 6px; border-radius: 14px;
+      cursor: pointer;
     }
     .avatar-box {
       width: 36px; height: 36px; border-radius: 10px;
@@ -189,6 +190,7 @@
     .player-hud.turn { color: var(--gold); text-shadow: 0 0 10px rgba(245,197,66,0.6); }
     .turn-dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #fff; }
     .board-wrap {
+      direction: ltr;
       width: 100%; aspect-ratio: 1 / 1;
       background: #1a0c2c;
       border: 3px solid var(--gold);
@@ -426,6 +428,19 @@
     </div>
   </div>
 
+  <!-- Win Modal -->
+  <div id="winModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.82); z-index:2000; align-items:center; justify-content:center; padding:20px;">
+    <div style="background:linear-gradient(180deg,#2d124d,#160a24); border:2px solid #f5c542; border-radius:22px; padding:24px; width:100%; max-width:340px; text-align:center; box-shadow:0 0 35px rgba(245,197,66,0.4);">
+      <div id="winIcon" style="font-size:56px; margin-bottom:8px;">🏆</div>
+      <div id="winTitle" style="font-size:22px; font-weight:900; color:#f5c542; margin-bottom:6px;">شما برنده شدید!</div>
+      <div id="winSub" style="font-size:13px; color:#b9a7cf; margin-bottom:18px;">+100 سکه جایزه گرفتید</div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+        <button class="ctrl-btn active-mode" onclick="closeWinModal(); restartCurrentGame();">🔄 بازی مجدد</button>
+        <button class="ctrl-btn" onclick="closeWinModal(); switchScreen('home');">🏠 خانه</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const socket = io();
     let user = { id: localStorage.getItem('q_uid') || 'u_' + Math.random().toString(36).slice(2, 9), name: 'بازیکن', coins: 500, gems: 5, wins: 0, losses: 0, level: 1, avatar: '😎' };
@@ -511,8 +526,8 @@
     }
 
     // ========== GAME ENGINE (ONLINE / BOT / LOCAL) ==========
-    let gameMode = 'bot'; // 'online' | 'bot' | 'local'
-    let actionMode = 'move'; // 'move' | 'wall_h' | 'wall_v'
+    let gameMode = 'bot';
+    let actionMode = 'move';
     let roomId = null;
     let myIndex = 0;
     let gameState = null;
@@ -558,6 +573,23 @@
       else startOnlineMatch();
     }
 
+    function showWinModal(winnerIdx) {
+      const modal = document.getElementById('winModal');
+      const isMe = (gameMode === 'local') || (winnerIdx === (gameMode === 'online' ? myIndex : 0));
+      document.getElementById('winIcon').textContent = isMe ? '🏆' : '😔';
+      document.getElementById('winTitle').textContent =
+        gameMode === 'local'
+          ? `${gameState.players[winnerIdx].name} برنده شد!`
+          : (isMe ? 'شما برنده شدید!' : 'باختید!');
+      document.getElementById('winSub').textContent =
+        isMe && gameMode !== 'local' ? '+100 سکه به حساب شما اضافه شد' : 'دوباره شانس خود را امتحان کنید';
+      modal.style.display = 'flex';
+    }
+
+    function closeWinModal() {
+      document.getElementById('winModal').style.display = 'none';
+    }
+
     socket.on('match_found', (data) => {
       roomId = data.roomId; myIndex = data.you; gameState = data.state;
       document.getElementById('gameModeBadge').textContent = 'آنلاین ⚔️';
@@ -565,7 +597,9 @@
       showToast('حریف پیدا شد! بازی شروع شد');
     });
     socket.on('game_update', (state) => {
-      gameState = state; renderBoard();
+      gameState = state;
+      renderBoard();
+      if (state.winner !== null) showWinModal(state.winner);
     });
 
     function wallBlocks(walls, r1, c1, r2, c2) {
@@ -661,8 +695,13 @@
       const p = gameState.players[gameState.turn];
       if (p.r === p.goal) {
         gameState.winner = gameState.turn;
+        if (gameMode === 'bot' && gameState.turn === 0) {
+          user.coins = (user.coins || 0) + 100;
+          user.wins = (user.wins || 0) + 1;
+          updateUserUI();
+        }
         renderBoard();
-        showToast(p.id === user.id ? '🎉 شما برنده شدید!' : 'بازی تمام شد!');
+        showWinModal(gameState.winner);
         return;
       }
       gameState.turn = 1 - gameState.turn;
