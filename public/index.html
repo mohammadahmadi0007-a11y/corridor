@@ -63,12 +63,14 @@
       border-radius: 99px;
       padding: 5px 12px 5px 8px;
       font-size: 12px; font-weight: 700;
+      cursor: pointer;
     }
     .mini-ring {
-      width: 24px; height: 24px; border-radius: 50%;
+      width: 26px; height: 26px; border-radius: 50%;
       background: #0b1120;
       border: 2px solid var(--teal);
-      box-shadow: inset 0 0 0 3px #0b1120, inset 0 0 0 5px var(--teal);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px;
     }
 
     .home-body {
@@ -87,9 +89,7 @@
     .hero-pawns {
       display: flex; justify-content: center; align-items: center; gap: 22px; margin-bottom: 14px;
     }
-    .hero-dot {
-      width: 34px; height: 34px; border-radius: 50%;
-    }
+    .hero-dot { width: 34px; height: 34px; border-radius: 50%; }
     .hero-dot.blue { background: radial-gradient(circle at 35% 35%, #60a5fa, #1d4ed8); box-shadow: 0 0 22px rgba(59,130,246,0.65); }
     .hero-dot.red { background: radial-gradient(circle at 35% 35%, #f87171, #dc2626); box-shadow: 0 0 22px rgba(239,68,68,0.65); }
 
@@ -203,38 +203,60 @@
       box-shadow: 0 0 22px rgba(37, 99, 235, 0.25);
     }
 
-    /* ========== VS INTRO SCREEN ========== */
+    /* ========== VS SPLIT CURTAIN OVERLAY ========== */
     #screen-vs {
-      position: relative;
-      background: linear-gradient(180deg, #3b0d18 0%, #0b1120 49%, #0b1120 51%, #0d2147 100%);
+      position: fixed; inset: 0; z-index: 2500;
+      display: none; flex-direction: column;
+      background: transparent;
+      pointer-events: none;
     }
-    .vs-half { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
+    #screen-vs.active { display: flex; pointer-events: auto; }
+
+    .vs-half {
+      flex: 1; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 14px;
+      transition: transform 0.65s cubic-bezier(0.77, 0, 0.175, 1);
+      will-change: transform;
+    }
+    .vs-half.opp {
+      background: linear-gradient(180deg, #1b050b 0%, #4b0f1d 100%);
+      transform: translateY(-100%);
+    }
+    .vs-half.you {
+      background: linear-gradient(180deg, #0d2147 0%, #070e1c 100%);
+      transform: translateY(100%);
+    }
+    #screen-vs.in .vs-half.opp,
+    #screen-vs.in .vs-half.you { transform: translateY(0); }
+    #screen-vs.out .vs-half.opp { transform: translateY(-100%); }
+    #screen-vs.out .vs-half.you { transform: translateY(100%); }
+
     .vs-half .v-lbl { font-size: 12px; font-weight: 800; letter-spacing: 1.2px; }
     .vs-half.opp .v-lbl { color: #f87171; }
     .vs-half.you .v-lbl { color: #60a5fa; }
     .avatar-ring {
-      width: 108px; height: 108px; border-radius: 50%;
+      width: 112px; height: 112px; border-radius: 50%;
       background: #0c1220;
       display: flex; align-items: center; justify-content: center;
+      font-size: 56px; line-height: 1;
       position: relative;
+      overflow: hidden;
     }
-    .avatar-ring.red { border: 3px solid var(--red); box-shadow: 0 0 32px rgba(239, 68, 68, 0.4); }
-    .avatar-ring.blue { border: 3px solid var(--blue-glow); box-shadow: 0 0 32px rgba(59, 130, 246, 0.4); }
-    .avatar-ring::before {
-      content: ''; width: 70px; height: 70px; border-radius: 50%;
-      border: 10px solid var(--teal);
-      box-shadow: inset 0 0 0 10px #0c1220;
-      background: var(--teal);
-    }
+    .avatar-ring.red { border: 3px solid var(--red); box-shadow: 0 0 32px rgba(239, 68, 68, 0.45); }
+    .avatar-ring.blue { border: 3px solid var(--blue-glow); box-shadow: 0 0 32px rgba(59, 130, 246, 0.45); }
     .vs-name { font-size: 24px; font-weight: 900; direction: ltr; }
+
     .vs-divider {
       position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%);
       display: flex; align-items: center; justify-content: center;
+      transition: opacity 0.25s ease;
+      opacity: 0;
     }
+    #screen-vs.in .vs-divider { opacity: 1; }
+    #screen-vs.out .vs-divider { opacity: 0; }
     .vs-line {
       position: absolute; left: 0; right: 0; height: 2px;
       background: linear-gradient(90deg, var(--red), var(--blue-glow));
-      opacity: 0.7;
     }
     .vs-badge {
       position: relative; z-index: 2;
@@ -262,14 +284,8 @@
       color: #cbd5e1; font-size: 14px; cursor: pointer;
     }
 
-    /* Board with coordinates */
-    .board-container {
-      padding: 4px 10px 8px;
-      direction: ltr;
-    }
-    .board-with-rows {
-      display: flex; align-items: stretch; gap: 4px;
-    }
+    .board-container { padding: 4px 10px 8px; direction: ltr; }
+    .board-with-rows { display: flex; align-items: stretch; gap: 4px; }
     .row-coords {
       width: 14px; display: flex; flex-direction: column; justify-content: space-around;
       font-size: 11px; color: #64748b; font-weight: 700; text-align: center;
@@ -325,21 +341,10 @@
       box-shadow: 0 0 16px rgba(239, 68, 68, 0.85);
     }
 
-    /* Wall Layer */
-    .wall-layer {
-      position: absolute; inset: 8px; pointer-events: none; z-index: 6;
-    }
-    .wall-bar {
-      position: absolute; border-radius: 99px;
-    }
-    .wall-bar.blue {
-      background: #3b82f6;
-      box-shadow: 0 0 12px rgba(59, 130, 246, 0.9);
-    }
-    .wall-bar.red {
-      background: #ef4444;
-      box-shadow: 0 0 12px rgba(239, 68, 68, 0.9);
-    }
+    .wall-layer { position: absolute; inset: 8px; pointer-events: none; z-index: 6; }
+    .wall-bar { position: absolute; border-radius: 99px; }
+    .wall-bar.blue { background: #3b82f6; box-shadow: 0 0 12px rgba(59, 130, 246, 0.9); }
+    .wall-bar.red { background: #ef4444; box-shadow: 0 0 12px rgba(239, 68, 68, 0.9); }
     .wall-bar.preview {
       background: rgba(59, 130, 246, 0.22);
       border: 2px dashed #60a5fa;
@@ -357,7 +362,6 @@
       opacity: 0.65;
     }
 
-    /* Wall Controls */
     .wall-controls {
       display: flex; align-items: center; justify-content: space-between;
       padding: 6px 14px 10px; gap: 12px;
@@ -381,7 +385,6 @@
     .walls-center .w-lbl { font-size: 10px; color: var(--muted); font-weight: 800; letter-spacing: 0.8px; }
     .walls-center .w-num { font-size: 24px; font-weight: 900; line-height: 1.1; }
 
-    /* Player Cards */
     .players-stack { display: flex; flex-direction: column; gap: 8px; padding: 0 14px; }
     .p-card {
       background: #0d1526;
@@ -406,15 +409,10 @@
       width: 44px; height: 44px; border-radius: 50%;
       background: #0b1120; flex-shrink: 0;
       display: flex; align-items: center; justify-content: center;
+      font-size: 22px; line-height: 1;
     }
     .p-avatar.red { border: 2px solid var(--red); }
     .p-avatar.blue { border: 2px solid var(--blue-glow); }
-    .p-avatar::before {
-      content: ''; width: 28px; height: 28px; border-radius: 50%;
-      border: 4px solid var(--teal);
-      background: var(--teal);
-      box-shadow: inset 0 0 0 4px #0b1120;
-    }
     .p-info { flex: 1; }
     .p-name { font-size: 14px; font-weight: 800; margin-bottom: 5px; }
     .wall-bars { display: flex; align-items: center; gap: 3px; }
@@ -423,7 +421,6 @@
     .w-tick.on-blue { background: var(--blue-glow); }
     .w-count-txt { font-size: 11px; color: var(--muted); margin-left: 6px; font-weight: 700; }
 
-    /* Move History Bar */
     .moves-bar {
       margin: auto 14px 14px;
       background: #0d1526;
@@ -443,7 +440,22 @@
     .mv-r { color: #f87171; }
     .moves-num { font-size: 12px; color: var(--muted); font-weight: 800; }
 
-    /* Toast & Modal */
+    /* Avatar Picker Modal */
+    .avatar-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 14px 0 18px;
+    }
+    .av-opt {
+      height: 56px; border-radius: 14px;
+      background: #121a2e; border: 1.5px solid var(--border);
+      font-size: 28px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .av-opt.sel {
+      border-color: var(--blue-glow);
+      background: rgba(37, 99, 235, 0.2);
+      box-shadow: 0 0 14px rgba(59, 130, 246, 0.45);
+    }
+
     .toast {
       position: fixed; top: 18px; left: 50%; transform: translateX(-50%);
       background: #131c31; border: 1px solid var(--blue-glow); color: #fff;
@@ -465,14 +477,32 @@
 
   <div class="toast" id="toast"></div>
 
+  <!-- VS Split Curtain Overlay -->
+  <div id="screen-vs">
+    <div class="vs-half opp">
+      <div class="v-lbl">OPPONENT</div>
+      <div class="avatar-ring red" id="vsOppAvatar">🤖</div>
+      <div class="vs-name" id="vsOppName">Computer • 1275</div>
+    </div>
+    <div class="vs-divider">
+      <div class="vs-line"></div>
+      <div class="vs-badge">VS</div>
+    </div>
+    <div class="vs-half you">
+      <div class="v-lbl">YOU</div>
+      <div class="avatar-ring blue" id="vsYouAvatar">😎</div>
+      <div class="vs-name" id="vsYouName">Player11749</div>
+    </div>
+  </div>
+
   <div class="app">
 
     <!-- 1. HOME SCREEN -->
     <div class="screen active" id="screen-home">
       <div class="top-header">
         <div class="brand">QUORIDOR<span>.PRO</span></div>
-        <div class="player-pill">
-          <span class="mini-ring"></span>
+        <div class="player-pill" onclick="openAvatarModal()">
+          <span class="mini-ring" id="homeAvatar">😎</span>
           <span id="homeName">Player11749</span>
         </div>
       </div>
@@ -561,25 +591,7 @@
       </div>
     </div>
 
-    <!-- 3. VS INTRO SCREEN -->
-    <div class="screen" id="screen-vs">
-      <div class="vs-half opp">
-        <div class="v-lbl">OPPONENT</div>
-        <div class="avatar-ring red"></div>
-        <div class="vs-name" id="vsOppName">Computer • 1275</div>
-      </div>
-      <div class="vs-divider">
-        <div class="vs-line"></div>
-        <div class="vs-badge">VS</div>
-      </div>
-      <div class="vs-half you">
-        <div class="v-lbl">YOU</div>
-        <div class="avatar-ring blue"></div>
-        <div class="vs-name" id="vsYouName">Player11749</div>
-      </div>
-    </div>
-
-    <!-- 4. GAME BOARD SCREEN -->
+    <!-- 3. GAME BOARD SCREEN -->
     <div class="screen" id="screen-game">
       <div class="game-top">
         <button class="menu-link" onclick="openScreen('home')">‹ Menu</button>
@@ -619,7 +631,7 @@
       <div class="players-stack">
         <div class="p-card" id="cardTop">
           <span class="p-turn-tag red" id="tagTop" style="display:none;">THINKING...</span>
-          <div class="p-avatar red"></div>
+          <div class="p-avatar red" id="avatarTop">🤖</div>
           <div class="p-info">
             <div class="p-name" id="nameTop">Computer • 1275</div>
             <div class="wall-bars" id="barsTop"></div>
@@ -628,7 +640,7 @@
 
         <div class="p-card" id="cardBot">
           <span class="p-turn-tag blue" id="tagBot">YOUR TURN</span>
-          <div class="p-avatar blue"></div>
+          <div class="p-avatar blue" id="avatarBot">😎</div>
           <div class="p-info">
             <div class="p-name" id="nameBot">Player11749</div>
             <div class="wall-bars" id="barsBot"></div>
@@ -643,6 +655,16 @@
       </div>
     </div>
 
+  </div>
+
+  <!-- Avatar Picker Modal -->
+  <div class="modal-bg" id="avatarModal">
+    <div class="modal-box">
+      <div style="font-size:18px;font-weight:900;">انتخاب آواتار</div>
+      <div style="font-size:12px;color:var(--muted);margin-top:4px;">این آواتار در صفحه شروع و حین بازی نمایش داده می‌شود</div>
+      <div class="avatar-grid" id="avatarGrid"></div>
+      <button class="start-btn" style="width:100%;height:44px;font-size:14px;" onclick="closeAvatarModal()">تأیید</button>
+    </div>
   </div>
 
   <!-- Win Modal -->
@@ -660,19 +682,44 @@
 
   <script>
     const COL_LABELS = ['i', 'h', 'g', 'f', 'e', 'd', 'c', 'b', 'a'];
+    const AVATAR_LIST = ['😎', '🦁', '👑', '🔥', '🐺', '🦅', '⚡', '💎', '🎮', '🚀', '🐯', '🦊'];
     const uid = localStorage.getItem('qp_uid') || ('Player' + Math.floor(10000 + Math.random() * 89999));
+    let playerAvatar = localStorage.getItem('qp_avatar') || '😎';
     localStorage.setItem('qp_uid', uid);
-    document.getElementById('homeName').textContent = uid;
+
+    function syncPlayerAvatarUI() {
+      document.getElementById('homeName').textContent = uid;
+      document.getElementById('homeAvatar').textContent = playerAvatar;
+      document.getElementById('vsYouAvatar').textContent = playerAvatar;
+    }
+    syncPlayerAvatarUI();
+
+    function openAvatarModal() {
+      const grid = document.getElementById('avatarGrid');
+      grid.innerHTML = AVATAR_LIST.map(av => `
+        <button class="av-opt ${av === playerAvatar ? 'sel' : ''}" onclick="pickAvatar('${av}')">${av}</button>
+      `).join('');
+      document.getElementById('avatarModal').style.display = 'flex';
+    }
+    function pickAvatar(av) {
+      playerAvatar = av;
+      localStorage.setItem('qp_avatar', av);
+      syncPlayerAvatarUI();
+      openAvatarModal();
+    }
+    function closeAvatarModal() {
+      document.getElementById('avatarModal').style.display = 'none';
+    }
 
     let socket = null;
     try { if (typeof io !== 'undefined') socket = io(); } catch (e) {}
 
-    let userSide = 'blue'; // 'blue' | 'red'
+    let userSide = 'blue';
     let botElo = 1275;
-    let gameMode = 'bot'; // 'bot' | 'local' | 'online'
-    let wallMode = null; // null | 'h' | 'v'
+    let gameMode = 'bot';
+    let wallMode = null;
     let roomId = null;
-    let myIndex = 0; // 0 = blue (bottom->top), 1 = red (top->bottom)
+    let myIndex = 0;
     let gs = null;
     let movesHistory = [];
 
@@ -683,8 +730,9 @@
     }
 
     function openScreen(name) {
-      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-      document.getElementById('screen-' + name).classList.add('active');
+      document.querySelectorAll('.app .screen').forEach(s => s.classList.remove('active'));
+      const target = document.getElementById('screen-' + name);
+      if (target) target.classList.add('active');
     }
 
     function selectSide(s) {
@@ -692,19 +740,52 @@
       document.getElementById('pickBlue').classList.toggle('sel-blue', s === 'blue');
       document.getElementById('pickRed').classList.toggle('sel-red', s === 'red');
     }
+
     function updateElo(v) {
       botElo = parseInt(v, 10);
       document.getElementById('eloDisplay').textContent = botElo;
     }
 
+    function playVsCurtain(oppText, oppAv, youText, youAv, onDone) {
+      const vs = document.getElementById('screen-vs');
+      document.getElementById('vsOppName').textContent = oppText;
+      document.getElementById('vsOppAvatar').textContent = oppAv;
+      document.getElementById('vsYouName').textContent = youText;
+      document.getElementById('vsYouAvatar').textContent = youAv;
+
+      vs.classList.remove('in', 'out');
+      vs.classList.add('active');
+
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => vs.classList.add('in'));
+      });
+
+      setTimeout(() => {
+        vs.classList.remove('in');
+        vs.classList.add('out');
+        setTimeout(() => {
+          vs.classList.remove('active', 'out');
+          if (onDone) onDone();
+        }, 680);
+      }, 2000);
+    }
+
     function newState() {
       return {
-        turn: 0, // 0 = blue, 1 = red
+        turn: 0,
         winner: null,
-        walls: [], // { r, c, o: 'h'|'v', by: 0|1 }
+        walls: [],
         players: [
-          { name: userSide === 'blue' || gameMode !== 'bot' ? uid : `Computer • ${botElo}`, r: 8, c: 4, walls: 10, goal: 0, color: 'blue' },
-          { name: gameMode === 'bot' ? (userSide === 'blue' ? `Computer • ${botElo}` : uid) : 'Player 2', r: 0, c: 4, walls: 10, goal: 8, color: 'red' }
+          {
+            name: userSide === 'blue' || gameMode !== 'bot' ? uid : `Computer • ${botElo}`,
+            avatar: userSide === 'blue' || gameMode !== 'bot' ? playerAvatar : '🤖',
+            r: 8, c: 4, walls: 10, goal: 0, color: 'blue'
+          },
+          {
+            name: gameMode === 'bot' ? (userSide === 'blue' ? `Computer • ${botElo}` : uid) : 'Player 2',
+            avatar: gameMode === 'bot' ? (userSide === 'blue' ? '🤖' : playerAvatar) : '👤',
+            r: 0, c: 4, walls: 10, goal: 8, color: 'red'
+          }
         ]
       };
     }
@@ -716,16 +797,13 @@
       movesHistory = [];
       wallMode = null;
 
-      document.getElementById('vsOppName').textContent = `Computer • ${botElo}`;
-      document.getElementById('vsYouName').textContent = uid;
       document.getElementById('gameModeTitle').textContent = 'VS COMPUTER';
-      openScreen('vs');
+      openScreen('game');
+      render();
 
-      setTimeout(() => {
-        openScreen('game');
-        render();
-        if (gs.turn !== myIndex) setTimeout(botMove, 650);
-      }, 1500);
+      playVsCurtain(`Computer • ${botElo}`, '🤖', uid, playerAvatar, () => {
+        if (gs.turn !== myIndex) setTimeout(botMove, 450);
+      });
     }
 
     function startLocal() {
@@ -737,6 +815,7 @@
       document.getElementById('gameModeTitle').textContent = 'LOCAL 2P';
       openScreen('game');
       render();
+      playVsCurtain('Player 2', '👤', uid, playerAvatar);
     }
 
     function startOnline() {
@@ -758,11 +837,17 @@
         roomId = d.roomId; myIndex = d.you;
         gs = d.state; movesHistory = []; wallMode = null;
         gs.players[0].color = 'blue'; gs.players[1].color = 'red';
+        gs.players[myIndex].avatar = playerAvatar;
+        gs.players[1 - myIndex].avatar = gs.players[1 - myIndex].avatar || '👤';
         document.getElementById('gameModeTitle').textContent = 'ONLINE MATCH';
         openScreen('game'); render();
+        const opp = gs.players[1 - myIndex];
+        playVsCurtain(opp?.name || 'Opponent', opp?.avatar || '👤', uid, playerAvatar);
       });
       socket.on('game_update', (st) => {
         st.players[0].color = 'blue'; st.players[1].color = 'red';
+        st.players[myIndex].avatar = playerAvatar;
+        st.players[1 - myIndex].avatar = st.players[1 - myIndex].avatar || '👤';
         gs = st; render();
         if (st.winner !== null) showWin(st.winner);
       });
@@ -862,8 +947,7 @@
       const wallChance = Math.min(0.45, Math.max(0.08, (botElo - 400) / 3600));
       if (b.walls > 0 && Math.random() < wallChance) {
         let bestWall = null, bestGain = 0;
-        const tries = 24;
-        for (let i = 0; i < tries; i++) {
+        for (let i = 0; i < 24; i++) {
           const wr = Math.max(0, Math.min(7, h.r + Math.floor(Math.random() * 3) - 1));
           const wc = Math.max(0, Math.min(7, h.c + Math.floor(Math.random() * 3) - 1));
           const o = Math.random() < 0.7 ? 'h' : 'v';
@@ -918,6 +1002,8 @@
 
       document.getElementById('nameTop').textContent = gs.players[1].name;
       document.getElementById('nameBot').textContent = gs.players[0].name;
+      document.getElementById('avatarTop').textContent = gs.players[1].avatar || '🤖';
+      document.getElementById('avatarBot').textContent = gs.players[0].avatar || playerAvatar;
       renderTicks('barsTop', gs.players[1].walls, 'on-red');
       renderTicks('barsBot', gs.players[0].walls, 'on-blue');
 
@@ -989,7 +1075,7 @@
     }
 
     // ========== DRAG & DROP WALL PREVIEW ==========
-    let dragWall = null; // { o: 'h'|'v', r, c, valid }
+    let dragWall = null;
 
     function placeWallDirect(wr, wc, o) {
       if (!gs || gs.winner !== null) return;
@@ -1036,7 +1122,7 @@
     function calcWallFromPoint(clientX, clientY, o) {
       const wl = document.getElementById('wallLayer');
       const rect = wl.getBoundingClientRect();
-      const offsetY = 58; // خط‌چین بالاتر از انگشت نمایش داده شود
+      const offsetY = 58;
       const x = clientX - rect.left;
       const y = (clientY - offsetY) - rect.top;
 
