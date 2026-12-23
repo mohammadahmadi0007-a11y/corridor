@@ -50,10 +50,10 @@
     .screen { display: none; flex: 1; flex-direction: column; }
     .screen.active { display: flex; }
 
-    /* ========== AVATAR SPRITE (Tuned 5x4 grid from public/avatars.png) ========== */
+    /* ========== AVATAR SPRITE (Exact 5x4 grid from public/avatars.png) ========== */
     .av-sprite {
-      background-image: url('/avatars.png');
-      background-size: 540% 425%;
+      background-image: url('/avatars.png?v=2');
+      background-size: 500% 400%;
       background-repeat: no-repeat;
       border-radius: 50%;
       display: inline-block;
@@ -995,9 +995,9 @@
   <script>
     const COL_LABELS = ['i', 'h', 'g', 'f', 'e', 'd', 'c', 'b', 'a'];
 
-    // Tuned 5x4 sprite grid percentages for background-size: 540% 425%
-    const COL_X = [1.8, 25.8, 49.8, 73.8, 97.8];
-    const ROW_Y = [2.2, 34.0, 65.8, 97.6];
+    // Standard 5x4 sprite grid percentages for background-size: 500% 400%
+    const COL_X = [0, 25, 50, 75, 100];
+    const ROW_Y = [0, 33.333, 66.666, 100];
 
     const AVATARS = [
       { id: 0,  r: 0, c: 0, g: 'boy',  price: 0 },
@@ -1042,7 +1042,7 @@
         const idNum = typeof avVal === 'number' ? avVal : parseInt(avVal, 10) || 0;
         el.textContent = '';
         el.classList.add('av-sprite');
-        el.style.backgroundImage = "url('/avatars.png')";
+        el.style.backgroundImage = "url('/avatars.png?v=2')";
         el.style.backgroundPosition = spritePos(idNum);
       }
     }
