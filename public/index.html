@@ -50,10 +50,10 @@
     .screen { display: none; flex: 1; flex-direction: column; }
     .screen.active { display: flex; }
 
-    /* ========== AVATAR SPRITE (5x4 grid from public/avatars.png) ========== */
+    /* ========== AVATAR SPRITE (Exact 5x4 grid from public/avatars.png) ========== */
     .av-sprite {
       background-image: url('/avatars.png');
-      background-size: 515% 412%;
+      background-size: 500% 400%;
       background-repeat: no-repeat;
       border-radius: 50%;
       display: inline-block;
@@ -611,7 +611,7 @@
       background: rgba(37, 99, 235, 0.24);
       box-shadow: 0 0 12px rgba(59, 130, 246, 0.45);
     }
-    .av-opt.locked { opacity: 0.82; }
+    .av-opt.locked { opacity: 0.85; }
     .av-thumb { width: 52px; height: 52px; border-radius: 50%; flex-shrink: 0; }
     .av-price {
       font-size: 9px; font-weight: 900; padding: 1px 5px; border-radius: 99px;
@@ -619,6 +619,35 @@
     }
     .av-price.free { color: #4ade80; background: rgba(34, 197, 94, 0.14); }
     .av-price.owned { color: #60a5fa; background: rgba(59, 130, 246, 0.18); }
+
+    /* ========== BUY CONFIRM MODAL ========== */
+    .confirm-box {
+      width: 100%; max-width: 300px;
+      background: #0f172a; border: 1.5px solid rgba(245, 197, 66, 0.45);
+      border-radius: 22px; padding: 22px 18px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
+    }
+    .confirm-av {
+      width: 84px; height: 84px; border-radius: 50%;
+      margin: 0 auto 12px;
+      border: 2.5px solid var(--gold);
+      box-shadow: 0 0 18px rgba(245, 197, 66, 0.35);
+    }
+    .confirm-title { font-size: 16px; font-weight: 900; margin-bottom: 6px; }
+    .confirm-desc { font-size: 12px; color: var(--muted); margin-bottom: 16px; }
+    .confirm-btns { display: flex; gap: 8px; }
+    .btn-buy-yes {
+      flex: 1; height: 42px; border-radius: 12px;
+      background: linear-gradient(90deg, #d97706, #f59e0b);
+      border: none; color: #0b1120; font-size: 13px; font-weight: 900; cursor: pointer;
+    }
+    .btn-buy-no {
+      flex: 1; height: 42px; border-radius: 12px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      color: #e2e8f0; font-size: 13px; font-weight: 800; cursor: pointer;
+    }
 
     .go-card {
       width: 100%; max-width: 340px;
@@ -655,7 +684,7 @@
       position: fixed; top: 18px; left: 50%; transform: translateX(-50%);
       background: #131c31; border: 1px solid var(--blue-glow); color: #fff;
       padding: 8px 16px; border-radius: 99px; font-size: 12px; font-weight: 700;
-      z-index: 4000; display: none; box-shadow: 0 8px 24px rgba(0,0,0,0.7);
+      z-index: 4500; display: none; box-shadow: 0 8px 24px rgba(0,0,0,0.7);
       text-align: center;
     }
     .modal-bg {
@@ -934,6 +963,19 @@
     </div>
   </div>
 
+  <!-- Confirm Purchase Modal -->
+  <div class="modal-bg" id="buyConfirmModal" style="z-index:3500; backdrop-filter: blur(4px);">
+    <div class="confirm-box">
+      <div class="confirm-av av-sprite" id="confirmAvPreview"></div>
+      <div class="confirm-title">خرید آواتار</div>
+      <div class="confirm-desc" id="confirmAvText">آیا مطمئن هستید که می‌خواهید این آواتار را بخرید؟</div>
+      <div class="confirm-btns">
+        <button class="btn-buy-yes" onclick="confirmBuyAvatar()">بله، خرید</button>
+        <button class="btn-buy-no" onclick="closeBuyConfirm()">انصراف</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Win Modal (Game Over Glass Card) -->
   <div class="modal-bg" id="winModal" style="backdrop-filter: blur(6px);">
     <div class="go-card">
@@ -953,10 +995,9 @@
   <script>
     const COL_LABELS = ['i', 'h', 'g', 'f', 'e', 'd', 'c', 'b', 'a'];
 
-    // 20 آواتار دقیق از فایل public/avatars.png (شبکه ۵ ستون در ۴ ردیف)
-    // درصدهای تنظیم‌شده برای قرار گرفتن دقیق دایره‌ها در مرکز
-    const COL_X = [2.2, 26.1, 50.0, 73.9, 97.8];
-    const ROW_Y = [2.0, 34.0, 66.0, 98.0];
+    // Exact 5x4 sprite grid percentages for 500% 400% background-size
+    const COL_X = [0, 25, 50, 75, 100];
+    const ROW_Y = [0, 33.333, 66.666, 100];
 
     const AVATARS = [
       { id: 0,  r: 0, c: 0, g: 'boy',  price: 0 },
@@ -1013,6 +1054,8 @@
     let ownedAvatars = JSON.parse(localStorage.getItem('qp_owned_av') || '[0,1,2,10,11,12]');
     let playerAvatarId = parseInt(localStorage.getItem('qp_av_id') || '0', 10);
     if (!ownedAvatars.includes(playerAvatarId)) playerAvatarId = 0;
+
+    let pendingBuyAvId = null;
 
     function saveEconomy() {
       localStorage.setItem('qp_coins', String(coins));
@@ -1072,12 +1115,32 @@
           showToast(`سکه کافی نیست! (${av.price} سکه لازم است)`);
           return;
         }
-        coins -= av.price;
-        ownedAvatars.push(id);
-        playerAvatarId = id;
-        saveEconomy(); syncPlayerUI(); renderAvatarShop();
-        showToast(`آواتار با ${av.price} سکه خریداری و فعال شد 🎉`);
+        pendingBuyAvId = id;
+        applyAvatarToEl(document.getElementById('confirmAvPreview'), id);
+        document.getElementById('confirmAvText').textContent = `آیا این آواتار را با ${av.price} سکه می‌خرید؟`;
+        document.getElementById('buyConfirmModal').style.display = 'flex';
       }
+    }
+
+    function confirmBuyAvatar() {
+      if (pendingBuyAvId === null) return;
+      const av = AVATARS.find(a => a.id === pendingBuyAvId);
+      if (!av || coins < av.price) {
+        closeBuyConfirm();
+        showToast('سکه کافی نیست!');
+        return;
+      }
+      coins -= av.price;
+      ownedAvatars.push(av.id);
+      playerAvatarId = av.id;
+      saveEconomy(); syncPlayerUI(); renderAvatarShop();
+      closeBuyConfirm();
+      showToast(`آواتار با ${av.price} سکه خریداری و فعال شد 🎉`);
+    }
+
+    function closeBuyConfirm() {
+      pendingBuyAvId = null;
+      document.getElementById('buyConfirmModal').style.display = 'none';
     }
 
     let socket = null;
