@@ -53,10 +53,11 @@
     /* ========== AVATAR SPRITE (5x4 grid from public/avatars.png) ========== */
     .av-sprite {
       background-image: url('/avatars.png');
-      background-size: 500% 400%;
+      background-size: 515% 412%;
       background-repeat: no-repeat;
       border-radius: 50%;
       display: inline-block;
+      background-color: #090d1a;
     }
 
     /* ========== HOME / MENU ========== */
@@ -581,43 +582,43 @@
     .mv-r { color: #f87171; }
     .moves-num { font-size: 12px; color: var(--muted); font-weight: 800; }
 
-    /* ========== AVATAR SHOP MODAL ========== */
+    /* ========== AVATAR SHOP MODAL (5-COLUMN NEAT GRID) ========== */
     .av-modal-box {
-      width: 100%; max-width: 360px; max-height: 86vh;
+      width: 100%; max-width: 390px; max-height: 88vh;
       background: #0d1424; border: 1.5px solid var(--border);
-      border-radius: 24px; padding: 18px 16px;
+      border-radius: 24px; padding: 16px 14px;
       display: flex; flex-direction: column;
     }
     .av-modal-head {
       display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;
     }
-    .av-scroll { overflow-y: auto; padding-left: 2px; margin-bottom: 12px; }
+    .av-scroll { overflow-y: auto; padding: 0 2px; margin-bottom: 12px; }
     .av-cat-title {
       font-size: 12px; font-weight: 800; color: var(--muted);
-      margin: 8px 0 8px; display: flex; justify-content: space-between;
+      margin: 6px 0 8px; display: flex; justify-content: space-between;
     }
     .avatar-grid {
-      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px;
+      direction: ltr;
     }
     .av-opt {
       background: #121a2e; border: 1.5px solid var(--border);
-      border-radius: 14px; padding: 8px 4px 6px;
-      cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 5px;
-      position: relative;
+      border-radius: 13px; padding: 6px 2px 5px;
+      cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px;
     }
     .av-opt.sel {
       border-color: var(--blue-glow);
-      background: rgba(37, 99, 235, 0.22);
-      box-shadow: 0 0 14px rgba(59, 130, 246, 0.45);
+      background: rgba(37, 99, 235, 0.24);
+      box-shadow: 0 0 12px rgba(59, 130, 246, 0.45);
     }
-    .av-opt.locked { opacity: 0.78; }
+    .av-opt.locked { opacity: 0.82; }
     .av-thumb { width: 52px; height: 52px; border-radius: 50%; flex-shrink: 0; }
     .av-price {
-      font-size: 10px; font-weight: 900; padding: 1px 7px; border-radius: 99px;
-      color: var(--gold); background: rgba(245, 197, 66, 0.14);
+      font-size: 9px; font-weight: 900; padding: 1px 5px; border-radius: 99px;
+      color: var(--gold); background: rgba(245, 197, 66, 0.14); white-space: nowrap;
     }
     .av-price.free { color: #4ade80; background: rgba(34, 197, 94, 0.14); }
-    .av-price.owned { color: #60a5fa; background: rgba(59, 130, 246, 0.16); }
+    .av-price.owned { color: #60a5fa; background: rgba(59, 130, 246, 0.18); }
 
     .go-card {
       width: 100%; max-width: 340px;
@@ -659,7 +660,7 @@
     }
     .modal-bg {
       display: none; position: fixed; inset: 0; background: rgba(4, 7, 16, 0.78);
-      z-index: 3000; align-items: center; justify-content: center; padding: 16px;
+      z-index: 3000; align-items: center; justify-content: center; padding: 12px;
     }
   </style>
 </head>
@@ -952,8 +953,11 @@
   <script>
     const COL_LABELS = ['i', 'h', 'g', 'f', 'e', 'd', 'c', 'b', 'a'];
 
-    // 20 آواتار از فایل public/avatars.png (شبکه ۵ ستون در ۴ ردیف)
-    // 3 پسرانه رایگان (0,1,2) | 3 دخترانه رایگان (10,11,12) | بقیه با سکه 50، 70، 90 و 120
+    // 20 آواتار دقیق از فایل public/avatars.png (شبکه ۵ ستون در ۴ ردیف)
+    // درصدهای تنظیم‌شده برای قرار گرفتن دقیق دایره‌ها در مرکز
+    const COL_X = [2.2, 26.1, 50.0, 73.9, 97.8];
+    const ROW_Y = [2.0, 34.0, 66.0, 98.0];
+
     const AVATARS = [
       { id: 0,  r: 0, c: 0, g: 'boy',  price: 0 },
       { id: 1,  r: 0, c: 1, g: 'boy',  price: 0 },
@@ -980,9 +984,7 @@
 
     function spritePos(avId) {
       const av = AVATARS.find(a => a.id === avId) || AVATARS[0];
-      const x = (av.c / 4) * 100;
-      const y = (av.r / 3) * 100;
-      return `${x}% ${y}%`;
+      return `${COL_X[av.c]}% ${ROW_Y[av.r]}%`;
     }
 
     function applyAvatarToEl(el, avVal) {
@@ -1033,10 +1035,10 @@
         const owned = ownedAvatars.includes(av.id) || av.price === 0;
         const selected = playerAvatarId === av.id;
         const priceHtml = selected
-          ? `<span class="av-price owned">انتخاب شده</span>`
+          ? `<span class="av-price owned">فعال</span>`
           : owned
-            ? `<span class="av-price free">${av.price === 0 ? 'رایگان' : 'باز شده'}</span>`
-            : `<span class="av-price">🪙 ${av.price}</span>`;
+            ? `<span class="av-price free">${av.price === 0 ? 'رایگان' : 'باز'}</span>`
+            : `<span class="av-price">🪙${av.price}</span>`;
         return `
           <button class="av-opt ${selected ? 'sel' : ''} ${!owned ? 'locked' : ''}" onclick="clickAvatar(${av.id})">
             <span class="av-thumb av-sprite" style="background-position:${spritePos(av.id)}"></span>
