@@ -340,6 +340,22 @@
       background: #ef4444;
       box-shadow: 0 0 12px rgba(239, 68, 68, 0.9);
     }
+    .wall-bar.preview {
+      background: rgba(59, 130, 246, 0.22);
+      border: 2px dashed #60a5fa;
+      box-shadow: 0 0 12px rgba(59, 130, 246, 0.55);
+      z-index: 9;
+    }
+    .wall-bar.preview.red {
+      background: rgba(239, 68, 68, 0.22);
+      border: 2px dashed #f87171;
+      box-shadow: 0 0 12px rgba(239, 68, 68, 0.55);
+    }
+    .wall-bar.preview.invalid {
+      background: rgba(239, 68, 68, 0.15);
+      border: 2px dashed #ef4444;
+      opacity: 0.65;
+    }
 
     /* Wall Controls */
     .wall-controls {
@@ -351,9 +367,10 @@
       background: #121a2e; border: 1.5px solid var(--border);
       display: flex; align-items: center; justify-content: center;
       cursor: pointer; transition: border-color 0.15s, background 0.15s;
+      touch-action: none; user-select: none;
     }
-    .orient-btn .bar-h { width: 26px; height: 5px; border-radius: 99px; background: #cbd5e1; }
-    .orient-btn .bar-v { width: 5px; height: 22px; border-radius: 99px; background: #cbd5e1; }
+    .orient-btn .bar-h { width: 26px; height: 5px; border-radius: 99px; background: #cbd5e1; pointer-events: none; }
+    .orient-btn .bar-v { width: 5px; height: 22px; border-radius: 99px; background: #cbd5e1; pointer-events: none; }
     .orient-btn.active {
       border-color: var(--blue-glow);
       background: rgba(37, 99, 235, 0.16);
@@ -587,14 +604,14 @@
       </div>
 
       <div class="wall-controls">
-        <button class="orient-btn" id="btnWallH" onclick="toggleWall('h')" aria-label="Horizontal wall">
+        <button class="orient-btn" id="btnWallH" aria-label="Horizontal wall">
           <span class="bar-h"></span>
         </button>
         <div class="walls-center">
           <div class="w-lbl">WALLS</div>
           <div class="w-num" id="myWallsBig">10</div>
         </div>
-        <button class="orient-btn" id="btnWallV" onclick="toggleWall('v')" aria-label="Vertical wall">
+        <button class="orient-btn" id="btnWallV" aria-label="Vertical wall">
           <span class="bar-v"></span>
         </button>
       </div>
@@ -751,11 +768,6 @@
       });
     }
 
-    function toggleWall(o) {
-      wallMode = (wallMode === o) ? null : o;
-      render();
-    }
-
     function wallBlocks(walls, r1, c1, r2, c2) {
       for (const w of walls) {
         if (w.o === 'h') {
@@ -818,28 +830,14 @@
       if (!isHumanTurn) return;
 
       const pi = gs.turn;
-      if (wallMode) {
-        const wr = Math.min(7, r), wc = Math.min(7, c);
-        if (gs.players[pi].walls <= 0) return showToast('دیواری باقی نمانده!');
-        if (!canPlaceWall(gs, wr, wc, wallMode)) return showToast('اینجا نمی‌توانید دیوار بگذارید');
-        if (gameMode === 'online' && socket) {
-          socket.emit('place_wall', { roomId, r: wr, c: wc, o: wallMode });
-        } else {
-          gs.walls.push({ r: wr, c: wc, o: wallMode, by: pi });
-          gs.players[pi].walls--;
-          movesHistory.push({ text: coordName(wr, wc) + wallMode, p: pi });
-          wallMode = null;
-          endTurn();
-        }
+      if (wallMode) return;
+      if (!getValidMoves(gs, pi).some(([mr, mc]) => mr === r && mc === c)) return;
+      if (gameMode === 'online' && socket) {
+        socket.emit('move', { roomId, r, c });
       } else {
-        if (!getValidMoves(gs, pi).some(([mr, mc]) => mr === r && mc === c)) return;
-        if (gameMode === 'online' && socket) {
-          socket.emit('move', { roomId, r, c });
-        } else {
-          gs.players[pi].r = r; gs.players[pi].c = c;
-          movesHistory.push({ text: coordName(r, c), p: pi });
-          endTurn();
-        }
+        gs.players[pi].r = r; gs.players[pi].c = c;
+        movesHistory.push({ text: coordName(r, c), p: pi });
+        endTurn();
       }
     }
 
@@ -861,7 +859,6 @@
       const hi = myIndex;
       const b = gs.players[bi], h = gs.players[hi];
 
-      // Smart wall chance scales with ELO
       const wallChance = Math.min(0.45, Math.max(0.08, (botElo - 400) / 3600));
       if (b.walls > 0 && Math.random() < wallChance) {
         let bestWall = null, bestGain = 0;
@@ -885,7 +882,6 @@
         }
       }
 
-      // Otherwise shortest-path move
       const moves = getValidMoves(gs, bi);
       if (moves.length) {
         moves.sort((a, b2) => shortestDist(gs.walls, a[0], a[1], b.goal) - shortestDist(gs.walls, b2[0], b2[1], b.goal));
@@ -918,10 +914,8 @@
       document.getElementById('btnWallH').classList.toggle('active', wallMode === 'h');
       document.getElementById('btnWallV').classList.toggle('active', wallMode === 'v');
 
-      const activePlayer = gs.players[gs.turn];
       document.getElementById('myWallsBig').textContent = gs.players[myIndex].walls;
 
-      // Cards
       document.getElementById('nameTop').textContent = gs.players[1].name;
       document.getElementById('nameBot').textContent = gs.players[0].name;
       renderTicks('barsTop', gs.players[1].walls, 'on-red');
@@ -934,7 +928,6 @@
       document.getElementById('tagTop').textContent = (gameMode === 'bot' && myIndex !== 1) ? 'THINKING...' : 'RED TURN';
       document.getElementById('tagBot').textContent = (gameMode === 'bot' && myIndex !== 0) ? 'THINKING...' : 'YOUR TURN';
 
-      // Board
       const board = document.getElementById('board');
       board.querySelectorAll('.cell').forEach(el => el.remove());
 
@@ -962,11 +955,9 @@
         }
       }
 
-      // Exact Wall Positioning inside the 6px gaps between cells
       const wl = document.getElementById('wallLayer');
       wl.innerHTML = '';
-      const frameRect = wl.getBoundingClientRect();
-      const size = frameRect.width || 300;
+      const size = wl.getBoundingClientRect().width || 300;
       const gap = 6;
       const cellSize = (size - gap * 8) / 9;
 
@@ -987,7 +978,6 @@
         wl.appendChild(bar);
       });
 
-      // Moves History
       const ml = document.getElementById('movesList');
       if (movesHistory.length === 0) {
         ml.innerHTML = '<span style="color:#64748b;">No moves yet.</span>';
@@ -997,6 +987,120 @@
       }
       document.getElementById('movesCount').textContent = movesHistory.length;
     }
+
+    // ========== DRAG & DROP WALL PREVIEW ==========
+    let dragWall = null; // { o: 'h'|'v', r, c, valid }
+
+    function placeWallDirect(wr, wc, o) {
+      if (!gs || gs.winner !== null) return;
+      const pi = gs.turn;
+      if (gs.players[pi].walls <= 0) return showToast('دیواری باقی نمانده!');
+      if (!canPlaceWall(gs, wr, wc, o)) return showToast('اینجا نمی‌توانید دیوار بگذارید');
+      if (gameMode === 'online' && socket) {
+        socket.emit('place_wall', { roomId, r: wr, c: wc, o });
+      } else {
+        gs.walls.push({ r: wr, c: wc, o, by: pi });
+        gs.players[pi].walls--;
+        movesHistory.push({ text: coordName(wr, wc) + o, p: pi });
+        wallMode = null;
+        endTurn();
+      }
+    }
+
+    function updateWallPreviewEl() {
+      const wl = document.getElementById('wallLayer');
+      const old = wl.querySelector('.wall-bar.preview');
+      if (old) old.remove();
+      if (!dragWall || dragWall.r === null || dragWall.c === null) return;
+
+      const size = wl.getBoundingClientRect().width || 300;
+      const gap = 6;
+      const cellSize = (size - gap * 8) / 9;
+
+      const bar = document.createElement('div');
+      bar.className = 'wall-bar preview' + (gs.turn === 1 ? ' red' : '') + (dragWall.valid ? '' : ' invalid');
+      if (dragWall.o === 'h') {
+        bar.style.left = (dragWall.c * (cellSize + gap)) + 'px';
+        bar.style.top = ((dragWall.r + 1) * cellSize + dragWall.r * gap - 1) + 'px';
+        bar.style.width = (cellSize * 2 + gap) + 'px';
+        bar.style.height = (gap + 2) + 'px';
+      } else {
+        bar.style.left = ((dragWall.c + 1) * cellSize + dragWall.c * gap - 1) + 'px';
+        bar.style.top = (dragWall.r * (cellSize + gap)) + 'px';
+        bar.style.width = (gap + 2) + 'px';
+        bar.style.height = (cellSize * 2 + gap) + 'px';
+      }
+      wl.appendChild(bar);
+    }
+
+    function calcWallFromPoint(clientX, clientY, o) {
+      const wl = document.getElementById('wallLayer');
+      const rect = wl.getBoundingClientRect();
+      const offsetY = 58; // خط‌چین بالاتر از انگشت نمایش داده شود
+      const x = clientX - rect.left;
+      const y = (clientY - offsetY) - rect.top;
+
+      if (x < -20 || x > rect.width + 20 || y < -20 || y > rect.height + 20) {
+        return { r: null, c: null, valid: false };
+      }
+
+      const gap = 6;
+      const cellSize = (rect.width - gap * 8) / 9;
+      const step = cellSize + gap;
+
+      let c = Math.round(x / step - 1);
+      let r = Math.round(y / step - 1);
+      c = Math.max(0, Math.min(7, c));
+      r = Math.max(0, Math.min(7, r));
+
+      return { r, c, valid: canPlaceWall(gs, r, c, o) };
+    }
+
+    function bindWallDrag(btnId, o) {
+      const btn = document.getElementById(btnId);
+      if (!btn) return;
+
+      btn.addEventListener('pointerdown', (e) => {
+        if (!gs || gs.winner !== null) return;
+        const isHumanTurn = (gameMode === 'local') || (gs.turn === myIndex);
+        if (!isHumanTurn) return;
+        if (gs.players[gs.turn].walls <= 0) return showToast('دیواری باقی نمانده!');
+
+        e.preventDefault();
+        btn.setPointerCapture(e.pointerId);
+        btn.classList.add('active');
+        wallMode = o;
+        dragWall = { o, ...calcWallFromPoint(e.clientX, e.clientY, o) };
+        updateWallPreviewEl();
+      });
+
+      btn.addEventListener('pointermove', (e) => {
+        if (!dragWall || dragWall.o !== o) return;
+        e.preventDefault();
+        const pos = calcWallFromPoint(e.clientX, e.clientY, o);
+        dragWall.r = pos.r; dragWall.c = pos.c; dragWall.valid = pos.valid;
+        updateWallPreviewEl();
+      });
+
+      const endDrag = () => {
+        if (!dragWall || dragWall.o !== o) return;
+        btn.classList.remove('active');
+        if (dragWall.r !== null && dragWall.c !== null && dragWall.valid) {
+          placeWallDirect(dragWall.r, dragWall.c, o);
+        } else {
+          wallMode = null;
+        }
+        dragWall = null;
+        updateWallPreviewEl();
+        render();
+      };
+
+      btn.addEventListener('pointerup', endDrag);
+      btn.addEventListener('pointercancel', endDrag);
+    }
+
+    bindWallDrag('btnWallH', 'h');
+    bindWallDrag('btnWallV', 'v');
 
     window.addEventListener('resize', () => { if (gs) render(); });
   </script>
