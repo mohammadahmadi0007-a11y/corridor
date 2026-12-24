@@ -19,7 +19,7 @@ const PUBLIC_URL = process.env.PUBLIC_URL || 'https://mohammad007.liara.run';
 
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const DB_FILE = path.join(DATA_DIR, 'players.json');
-const DB_SCHEMA_VERSION = 4; // ریست کامل دیتابیس برای ثبت تمیز M007 و شناسه‌های ۵ رقمی
+const DB_SCHEMA_VERSION = 4;
 
 const ONLINE_MATCH_COST = 15;
 const BASE_START_COINS = 100;
@@ -655,13 +655,6 @@ io.on('connection', (socket) => {
     pendingNameLocks.add(nameKey);
     pendingCodeLocks.add(cleanCode);
     try {
-      if (isNameTaken(nameKey, key)) {
-        return socket.emit('register_error', { msg: 'این نام کاربری قبلاً انتخاب شده است!' });
-      }
-      if (isCodeTaken(cleanCode, key)) {
-        return socket.emit('register_error', { msg: 'این شناسه کاربری قبلاً ثبت شده است! شناسه دیگری بزنید.' });
-      }
-
       if (!existing) {
         const rec = {
           userId: key,
@@ -755,9 +748,6 @@ io.on('connection', (socket) => {
     }
     pendingNameLocks.add(nameKey);
     try {
-      if (isNameTaken(nameKey, socket.userId)) {
-        return socket.emit('economy_error', { msg: 'این نام کاربری قبلاً انتخاب شده است!' });
-      }
       const p = getOrCreatePlayer(socket.userId);
       if (!p) return;
       const cost = p.renameCount === 0 ? RENAME_FIRST_COST : RENAME_NEXT_COST;
