@@ -9,13 +9,19 @@ const io = new Server(server, {
   cors: { origin: '*' }
 });
 
+app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
+
+const BALE_BOT_TOKEN = process.env.BALE_BOT_TOKEN || '';
+const BALE_PROVIDER_TOKEN = process.env.BALE_PROVIDER_TOKEN || '';
+const ONLINE_MIN_COINS = 20;
+const REFERRAL_REWARD = 30;
 
 const waitingPlayers = {};
 const rooms = {};
 const onlineUsers = new Map();
-// userId -> { userId, name, avatar, elo, wins, losses }
 const playersDB = new Map();
+const rewardedReferrals = new Set();
 
 function getOrCreatePlayer(userId, name, avatar) {
   if (!playersDB.has(userId)) {
@@ -107,15 +113,62 @@ function assignSides(p1, p2, preferredSide) {
   return Math.random() < 0.5 ? [p1, p2] : [p2, p1];
 }
 
+// Endpoint آماده‌سازی فاکتور بله (در صورت تنظیم توکن‌ها در لیارا)
+app.post('/api/bale/create-invoice', async (req, res) => {
+  try {
+    const { userId, packName, amountToman, coins, vipDays } = req.body || {};
+    if (!BALE_BOT_TOKEN || !BALE_PROVIDER_TOKEN) {
+      return res.status(503).json({
+        ok: false,
+        configured: false,
+        message: 'توکن کیف پول بله هنوز در لیارا تنظیم نشده است.'
+      });
+    }
+
+    const payload = {
+      userId,
+      packName,
+      coins,
+      vipDays: vipDays || 0,
+      ts: Date.now()
+    };
+
+    const rialAmount = Math.round((Number(amountToman) || 0) * 10);
+    const response = await fetch(`https://tapi.bale.ai/bot${BALE_BOT_TOKEN}/createInvoiceLink`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: packName || 'بسته سکه Quoridor Pro',
+        description: `خرید ${coins} سکه${vipDays ? ` + ${vipDays} روز VIP` : ''}`,
+        payload: JSON.stringify(payload),
+        provider_token: BALE_PROVIDER_TOKEN,
+        currency: 'IRR',
+        prices: [{ label: packName || 'بسته سکه', amount: rialAmount }]
+      })
+    });
+
+    const data = await response.json();
+    if (!data.ok || !data.result) {
+      return res.status(400).json({ ok: false, message: data.description || 'خطا در ساخت فاکتور بله' });
+    }
+    res.json({ ok: true, invoiceLink: data.result });
+  } catch (err) {
+    res.status(500).json({ ok: false, message: 'خطای ارتباط با سرور بله' });
+  }
+});
+
 io.on('connection', (socket) => {
   socket.userId = null;
   socket.playerName = 'Player';
   socket.avatarId = 0;
+  socket.coins = 100;
 
-  socket.on('auth', ({ userId, name, avatarId }) => {
+  socket.on('auth', ({ userId, name, avatarId, coins }) => {
     socket.userId = userId || socket.id;
     socket.playerName = name || 'Player';
     socket.avatarId = typeof avatarId === 'number' ? avatarId : 0;
+    if (typeof coins === 'number' && !Number.isNaN(coins)) socket.coins = coins;
+
     const pData = getOrCreatePlayer(socket.userId, socket.playerName, socket.avatarId);
     onlineUsers.set(socket.userId, socket);
     socket.emit('my_elo_update', { elo: pData.elo, wins: pData.wins, losses: pData.losses });
@@ -126,10 +179,18 @@ io.on('connection', (socket) => {
     socket.emit('leaderboard_data', getLeaderboardData());
   });
 
+  // جایزه ۳۰ سکه‌ای دعوت اعضا برای هر دو طرف
   socket.on('referral_joined', ({ inviterId, newUserId }) => {
-    if (!inviterId || inviterId === newUserId) return;
+    if (!inviterId || !newUserId || inviterId === newUserId) return;
+    const pairKey = `${inviterId}:${newUserId}`;
+    if (rewardedReferrals.has(pairKey)) return;
+    rewardedReferrals.add(pairKey);
+
     const inviterSocket = onlineUsers.get(inviterId);
-    if (inviterSocket) inviterSocket.emit('referral_reward', { amount: 50, from: newUserId });
+    if (inviterSocket) {
+      inviterSocket.coins = (inviterSocket.coins || 0) + REFERRAL_REWARD;
+      inviterSocket.emit('referral_reward', { amount: REFERRAL_REWARD, from: newUserId });
+    }
   });
 
   socket.on('friend_request', ({ toUserId, from }) => {
@@ -143,6 +204,10 @@ io.on('connection', (socket) => {
   });
 
   socket.on('invite_friend_game', ({ toUserId, from, timeMin, side }) => {
+    if ((socket.coins ?? 0) < ONLINE_MIN_COINS) {
+      socket.emit('invite_error', { msg: `برای بازی آنلاین حداقل ${ONLINE_MIN_COINS} سکه لازم است.` });
+      return;
+    }
     const target = onlineUsers.get(toUserId);
     if (target && target.connected) {
       target.emit('game_invite_received', { from, timeMin: timeMin || 4, side: side || 'random' });
@@ -156,6 +221,10 @@ io.on('connection', (socket) => {
     const p2 = socket;
     if (!p1 || !p1.connected) {
       socket.emit('invite_error', { msg: 'دوستت آفلاین شده است.' });
+      return;
+    }
+    if ((p1.coins ?? 0) < ONLINE_MIN_COINS || (p2.coins ?? 0) < ONLINE_MIN_COINS) {
+      socket.emit('invite_error', { msg: `هر دو بازیکن باید حداقل ${ONLINE_MIN_COINS} سکه داشته باشند.` });
       return;
     }
 
@@ -183,7 +252,13 @@ io.on('connection', (socket) => {
     redP.emit('match_found', { roomId, you: 1, state });
   });
 
-  socket.on('find_match', ({ timeMin = 4, side = 'random' } = {}) => {
+  socket.on('find_match', ({ timeMin = 4, side = 'random', coins } = {}) => {
+    if (typeof coins === 'number') socket.coins = coins;
+    if ((socket.coins ?? 0) < ONLINE_MIN_COINS) {
+      socket.emit('match_error', { msg: `برای بازی آنلاین حتماً باید حداقل ${ONLINE_MIN_COINS} سکه داشته باشید.` });
+      return;
+    }
+
     const tc = String(timeMin);
     const queued = waitingPlayers[tc];
 
