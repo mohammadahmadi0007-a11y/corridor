@@ -1047,28 +1047,18 @@
     async function requestBaleInvoice(kind, packKey) {
       if (!socket) return showToast('اتصال به سرور برقرار نیست.');
       try {
+        const chatId = baleUser?.id || (String(myPlayerId).startsWith('BALE_') ? String(myPlayerId).replace('BALE_', '') : '');
         const res = await fetch('/api/bale/create-invoice', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ userId: myPlayerId, kind, packKey })
+          body: JSON.stringify({ userId: myPlayerId, chatId, kind, packKey })
         });
         const data = await res.json();
-        if (!res.ok || !data.ok || !data.invoiceLink) {
-          showToast(data.message || 'امکان ساخت فاکتور کیف پول بله نیست.');
+        if (!res.ok || !data.ok) {
+          showToast(data.message || 'امکان ارسال فاکتور کیف پول بله نیست.');
           return;
         }
-        if (baleWebApp?.openInvoice) {
-          baleWebApp.openInvoice(data.invoiceLink, (status) => {
-            if (status === 'paid') showToast('پرداخت ثبت شد؛ در حال اعمال به حساب...');
-            else showToast('پرداخت انجام نشد یا لغو شد.');
-          });
-          return;
-        }
-        if (/^https?:\/\//i.test(data.invoiceLink)) {
-          window.open(data.invoiceLink, '_blank');
-        } else {
-          showToast('لطفاً بازی را از داخل چت ربات در بله باز کنید تا فاکتور باز شود.');
-        }
+        showToast('✅ فاکتور پرداخت به چت ربات ارسال شد! روی دکمه پرداخت بزنید.');
       } catch (e) {
         showToast('خطا در ارتباط با سرور پرداخت.');
       }
