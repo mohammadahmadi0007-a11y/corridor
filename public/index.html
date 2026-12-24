@@ -815,7 +815,6 @@
     }
     const baleUser = baleWebApp?.initDataUnsafe?.user || null;
 
-    // فقط اسمی که خود شخص انتخاب کرده استفاده می‌شود
     let playerName = localStorage.getItem('qp_uid') || '';
     let nameSet = localStorage.getItem('qp_name_set') === '1' && playerName.trim().length >= 2;
     let renameCount = parseInt(localStorage.getItem('qp_rename_cnt') || '0', 10);
@@ -1227,7 +1226,31 @@
     function getValidMoves(st, pi) { const p = st.players[pi], opp = st.players[1 - pi], out = []; [[-1,0],[1,0],[0,-1],[0,1]].forEach(([dr, dc]) => { const nr = p.r + dr, nc = p.c + dc; if (nr < 0 || nr > 8 || nc < 0 || nc > 8 || wallBlocks(st.walls, p.r, p.c, nr, nc)) return; if (nr === opp.r && nc === opp.c) { const jr = nr + dr, jc = nc + dc; if (jr >= 0 && jr <= 8 && jc >= 0 && jc <= 8 && !wallBlocks(st.walls, nr, nc, jr, jc)) out.push([jr, jc]); } else out.push([nr, nc]); }); return out; }
     function canPlaceWall(st, r, c, o) { if (r < 0 || r > 7 || c < 0 || c > 7) return false; for (const w of st.walls) { if (w.r === r && w.c === c) return false; if (o === 'h' && w.o === 'h' && w.r === r && Math.abs(w.c - c) === 1) return false; if (o === 'v' && w.o === 'v' && w.c === c && Math.abs(w.r - r) === 1) return false; } const tw = [...st.walls, { r, c, o }]; return shortestDist(tw, st.players[0].r, st.players[0].c, 0) < 999 && shortestDist(tw, st.players[1].r, st.players[1].c, 8) < 999; }
     function coordName(r, c) { return COL_LABELS[c] + (9 - r); }
-    function onCellClick(r, c) { if (!gs || gs.winner !== null) return; if (gameMode !== 'local' && gs.turn !== myIndex) return; if (wallMode || !getValidMoves(gs, gs.turn).some(([mr, mc]) => mr === r && mc === c)) return; if (gameMode === 'online' && socket) socket.emit('move', { roomId, r, c }); else { gs.players[gs.turn].r = r; gs.players[gs.turn].c = c; movesHistory.push({ text: coordName(r, c), p: gs.turn }); endTurn(); } }
+
+    // حرکت آنی (Optimistic UI) برای حذف تأخیر ۱ تا ۲ ثانیه‌ای در بازی آنلاین
+    function onCellClick(r, c) {
+      if (!gs || gs.winner !== null) return;
+      if (gameMode !== 'local' && gs.turn !== myIndex) return;
+      if (wallMode || !getValidMoves(gs, gs.turn).some(([mr, mc]) => mr === r && mc === c)) return;
+
+      const curTurn = gs.turn;
+      gs.players[curTurn].r = r;
+      gs.players[curTurn].c = c;
+      movesHistory.push({ text: coordName(r, c), p: curTurn });
+
+      if (gameMode === 'online' && socket) {
+        if (gs.players[curTurn].r === gs.players[curTurn].goal) {
+          gs.winner = curTurn;
+        } else {
+          gs.turn = 1 - curTurn;
+        }
+        render();
+        socket.emit('move', { roomId, r, c });
+      } else {
+        endTurn();
+      }
+    }
+
     function triggerWinWave(winnerIdx, onDone) { const p = gs.players[winnerIdx]; const cls = winnerIdx === 0 ? 'win-tile-blue' : 'win-tile-red'; let maxDelay = 0; document.querySelectorAll('#board .cell').forEach(cell => { const d = (Math.abs(+cell.dataset.r - p.r) + Math.abs(+cell.dataset.c - p.c)) * 65; if (d > maxDelay) maxDelay = d; setTimeout(() => cell.classList.add(cls), d); }); setTimeout(() => { if (onDone) onDone(); }, maxDelay + 450); }
     function endTurn() { const p = gs.players[gs.turn]; if (p.r === p.goal) { gs.winner = gs.turn; render(); triggerWinWave(gs.winner, () => showWin(gs.winner)); return; } gs.turn = 1 - gs.turn; render(); if (gameMode === 'bot' && gs.turn !== myIndex && gs.winner === null) setTimeout(botMove, 450); }
     function findBestWall(bi, hi, fullScan) { const b = gs.players[bi], h = gs.players[hi]; const hCur = shortestDist(gs.walls, h.r, h.c, h.goal); const bCur = shortestDist(gs.walls, b.r, b.c, b.goal); let bestWall = null, bestGain = -999; for (let r = fullScan ? 0 : Math.max(0, h.r - 2); r <= (fullScan ? 7 : Math.min(7, h.r + 1)); r++) { for (let c = fullScan ? 0 : Math.max(0, h.c - 2); c <= (fullScan ? 7 : Math.min(7, h.c + 2)); c++) { for (const o of ['h', 'v']) { if (!canPlaceWall(gs, r, c, o)) continue; const tw = [...gs.walls, { r, c, o }]; const gain = (shortestDist(tw, h.r, h.c, h.goal) - hCur) - (shortestDist(tw, b.r, b.c, b.goal) - bCur); if (gain > bestGain) { bestGain = gain; bestWall = { r, c, o, gain }; } } } } return bestWall; }
@@ -1261,17 +1284,23 @@
     }
 
     let dragWall = null;
+    // قرار دادن آنی دیوار (Optimistic UI)
     function placeWallDirect(wr, wc, o) {
       if (!gs || gs.winner !== null) return;
       if (gs.players[gs.turn].walls <= 0) { wallMode = null; return showToast('دیواری باقی نمانده!'); }
       if (!canPlaceWall(gs, wr, wc, o)) { wallMode = null; return showToast('اینجا نمی‌توانید دیوار بگذارید'); }
       wallMode = null;
+
+      const curTurn = gs.turn;
+      gs.walls.push({ r: wr, c: wc, o, by: curTurn });
+      gs.players[curTurn].walls--;
+      movesHistory.push({ text: coordName(wr, wc) + o, p: curTurn });
+
       if (gameMode === 'online' && socket) {
+        gs.turn = 1 - curTurn;
+        render();
         socket.emit('place_wall', { roomId, r: wr, c: wc, o });
       } else {
-        gs.walls.push({ r: wr, c: wc, o, by: gs.turn });
-        gs.players[gs.turn].walls--;
-        movesHistory.push({ text: coordName(wr, wc) + o, p: gs.turn });
         endTurn();
       }
     }
