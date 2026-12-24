@@ -18,7 +18,7 @@ const BALE_PROVIDER_TOKEN = process.env.BALE_PROVIDER_TOKEN || '';
 const BALE_BOT_USERNAME = (process.env.BALE_BOT_USERNAME || 'koridor_bazi_bot').replace(/^@/, '');
 const PUBLIC_URL = process.env.PUBLIC_URL || 'https://mohammad007.liara.run';
 
-const ONLINE_MIN_COINS = 20;
+const ONLINE_MIN_COINS = 30;
 const BASE_START_COINS = 100;
 const REFERRAL_REWARD = 30;
 const RENAME_FIRST_COST = 50;
@@ -32,16 +32,16 @@ const AVATAR_PRICES = {
 };
 
 const COIN_PACKS = {
-  200: { coins: 200, amountToman: 11000, vipDays: 0, name: 'بسته کوچک' },
-  300: { coins: 300, amountToman: 16000, vipDays: 3, name: 'بسته متوسط' },
-  400: { coins: 400, amountToman: 22000, vipDays: 7, name: 'بسته بزرگ' },
-  500: { coins: 500, amountToman: 28000, vipDays: 15, name: 'بسته خیلی بزرگ' },
-  600: { coins: 600, amountToman: 34000, vipDays: 20, name: 'بسته لاکچری' },
-  1000: { coins: 1000, amountToman: 50000, vipDays: 30, name: 'بسته سلاطین' }
+  200: { coins: 200, amountToman: 16000, vipDays: 0, name: 'بسته کوچک' },
+  300: { coins: 300, amountToman: 21000, vipDays: 3, name: 'بسته متوسط' },
+  400: { coins: 400, amountToman: 27000, vipDays: 7, name: 'بسته بزرگ' },
+  500: { coins: 500, amountToman: 33000, vipDays: 15, name: 'بسته خیلی بزرگ' },
+  600: { coins: 600, amountToman: 39000, vipDays: 20, name: 'بسته لاکچری' },
+  1000: { coins: 1000, amountToman: 55000, vipDays: 30, name: 'بسته سلاطین' }
 };
 
 const VIP_PLANS = {
-  30: { coins: 0, amountToman: 39000, vipDays: 30, name: 'اشتراک VIP ۳۰ روزه' }
+  30: { coins: 0, amountToman: 25000, vipDays: 30, name: 'اشتراک VIP ۳۰ روزه' }
 };
 
 const waitingPlayers = {};
@@ -269,13 +269,7 @@ app.post('/api/bale/create-invoice', async (req, res) => {
       });
     }
 
-    let spec = null;
-    if (kind === 'vip') {
-      spec = VIP_PLANS[String(packKey || '30')];
-    } else {
-      spec = COIN_PACKS[Number(packKey)];
-    }
-
+    const spec = kind === 'vip' ? VIP_PLANS[String(packKey || '30')] : COIN_PACKS[Number(packKey)];
     if (!spec) return res.status(400).json({ ok: false, message: 'بسته انتخاب‌شده معتبر نیست.' });
 
     const invoiceId = crypto.randomBytes(12).toString('hex');
