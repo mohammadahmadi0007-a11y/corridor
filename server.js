@@ -258,7 +258,9 @@ app.get('/api/bale/config', (req, res) => {
 
 app.post('/api/bale/create-invoice', async (req, res) => {
   try {
-    const { userId, kind, packKey } = req.body || {};
+    const { userId, chatId, kind, packKey } = req.body || {};
+    console.log('[INVOICE_REQ]', { userId, chatId, kind, packKey });
+
     if (!userId) return res.status(400).json({ ok: false, message: 'شناسه کاربر نامعتبر است.' });
 
     if (!BALE_BOT_TOKEN || !BALE_PROVIDER_TOKEN) {
@@ -271,6 +273,12 @@ app.post('/api/bale/create-invoice', async (req, res) => {
 
     const spec = kind === 'vip' ? VIP_PLANS[String(packKey || '30')] : COIN_PACKS[Number(packKey)];
     if (!spec) return res.status(400).json({ ok: false, message: 'بسته انتخاب‌شده معتبر نیست.' });
+
+    const targetChatId = chatId || (String(userId).startsWith('BALE_') ? String(userId).replace('BALE_', '') : '');
+    if (!targetChatId) {
+      console.log('[INVOICE_ERR] missing targetChatId for', userId);
+      return res.status(400).json({ ok: false, message: 'لطفاً بازی را از داخل ربات بله باز کنید تا فاکتور ارسال شود.' });
+    }
 
     const invoiceId = crypto.randomBytes(12).toString('hex');
     pendingInvoices.set(invoiceId, {
@@ -285,29 +293,35 @@ app.post('/api/bale/create-invoice', async (req, res) => {
     });
 
     const rialAmount = Math.round(spec.amountToman * 10);
-    const response = await fetch(`https://tapi.bale.ai/bot${BALE_BOT_TOKEN}/createInvoiceLink`, {
+    const payloadObj = {
+      chat_id: Number(targetChatId) || targetChatId,
+      title: spec.name,
+      description: spec.coins > 0
+        ? `خرید ${spec.coins} سکه${spec.vipDays ? ` + ${spec.vipDays} روز VIP` : ''}`
+        : `فعال‌سازی ${spec.name}`,
+      payload: JSON.stringify({ invoiceId }),
+      provider_token: BALE_PROVIDER_TOKEN,
+      currency: 'IRR',
+      prices: [{ label: spec.name, amount: rialAmount }]
+    };
+
+    const response = await fetch(`https://tapi.bale.ai/bot${BALE_BOT_TOKEN}/sendInvoice`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        title: spec.name,
-        description: spec.coins > 0
-          ? `خرید ${spec.coins} سکه${spec.vipDays ? ` + ${spec.vipDays} روز VIP` : ''}`
-          : `فعال‌سازی ${spec.name}`,
-        payload: JSON.stringify({ invoiceId }),
-        provider_token: BALE_PROVIDER_TOKEN,
-        currency: 'IRR',
-        prices: [{ label: spec.name, amount: rialAmount }]
-      })
+      body: JSON.stringify(payloadObj)
     });
 
     const data = await response.json();
-    if (!data.ok || !data.result) {
+    console.log('[INVOICE_BALE_RES]', JSON.stringify(data));
+
+    if (!data.ok) {
       pendingInvoices.delete(invoiceId);
-      return res.status(400).json({ ok: false, message: data.description || 'خطا در ساخت فاکتور بله.' });
+      return res.status(400).json({ ok: false, message: data.description || 'خطا در ارسال فاکتور بله.' });
     }
 
-    res.json({ ok: true, invoiceId, invoiceLink: data.result });
+    res.json({ ok: true, invoiceId, sentToChat: true, message: 'فاکتور پرداخت به چت ربات ارسال شد! آن را پرداخت کنید.' });
   } catch (err) {
+    console.error('[INVOICE_EXCEPTION]', err);
     res.status(500).json({ ok: false, message: 'خطای ارتباط با سرور بله.' });
   }
 });
@@ -315,6 +329,7 @@ app.post('/api/bale/create-invoice', async (req, res) => {
 app.post('/api/bale/webhook', async (req, res) => {
   try {
     const update = req.body || {};
+    console.log('[WEBHOOK]', JSON.stringify(update));
 
     if (update.pre_checkout_query && BALE_BOT_TOKEN) {
       let ok = false;
@@ -373,6 +388,7 @@ app.post('/api/bale/webhook', async (req, res) => {
 
     res.json({ ok: true });
   } catch (err) {
+    console.error('[WEBHOOK_EXCEPTION]', err);
     res.status(500).json({ ok: false });
   }
 });
