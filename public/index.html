@@ -46,20 +46,20 @@
       direction: ltr;
     }
     .th-left { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; cursor: pointer; }
-    .th-av-box { width: 48px; height: 48px; border-radius: 10px; border: 2px solid #d4af37; background-color: #090d1a; overflow: hidden; flex-shrink: 0; box-shadow: 0 0 10px rgba(212, 175, 55, 0.3); }
+    .th-av-box { width: 48px; height: 48px; border-radius: 10px; border: 2px solid #d4af37; background-color: #090d1a; overflow: hidden; flex-shrink: 0; }
     .th-av-box.av-sprite { border-radius: 10px; }
     .th-user-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
     .th-username { font-size: 13px; font-weight: 900; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 120px; }
     .th-xp-row { display: flex; align-items: center; position: relative; height: 22px; }
     .th-xp-star { width: 28px; height: 28px; position: relative; z-index: 2; flex-shrink: 0; margin-right: -10px; }
-    .th-xp-star svg { width: 100%; height: 100%; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.7)) drop-shadow(0 0 6px rgba(251, 191, 36, 0.55)); }
+    .th-xp-star svg { width: 100%; height: 100%; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.7)); }
     .th-xp-star span { position: absolute; top: 53%; left: 50%; transform: translate(-50%, -50%); font-size: 10px; font-weight: 900; color: #3b1d00; line-height: 1; }
     .th-xp-bar { width: 88px; height: 14px; background: #060b16; border: 1.5px solid #d4af37; border-radius: 99px; overflow: hidden; position: relative; display: flex; align-items: center; justify-content: center; }
     .th-xp-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0%; background: linear-gradient(90deg, #d97706 0%, #f59e0b 55%, #fde047 100%); transition: width 0.45s ease; }
     .th-xp-txt { position: relative; z-index: 2; font-size: 8.5px; font-weight: 900; color: #fff; text-shadow: 0 1px 2px #000; padding-left: 8px; }
 
     .th-vip-wrap { width: 56px; height: 52px; display: flex; align-items: center; justify-content: center; position: relative; cursor: pointer; flex-shrink: 0; }
-    .th-vip-wrap svg { width: 100%; height: 100%; filter: drop-shadow(0 3px 6px rgba(0,0,0,0.7)); }
+    .th-vip-wrap svg { width: 100%; height: 100%; }
     .th-vip-wrap.active svg { filter: drop-shadow(0 0 10px rgba(250, 204, 21, 0.75)); }
     .th-vip-txt { position: absolute; top: 47%; left: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; font-size: 8.5px; font-weight: 900; line-height: 1.15; color: #f1f5f9; pointer-events: none; }
     .th-vip-wrap.active .th-vip-txt { color: #fef08a; }
@@ -94,19 +94,57 @@
     .mode-btn .m-desc { font-size: 11px; color: var(--muted); margin-top: 2px; }
     .mode-btn .m-icon { font-size: 26px; }
     .req-badge { position: absolute; top: -6px; left: 12px; background: #ef4444; color: #fff; font-size: 10px; font-weight: 900; padding: 1px 7px; border-radius: 99px; display: none; }
-
     .home-sub-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
-    /* ========== FRIENDS & PRIVATE LOBBY ========== */
-    .friend-row {
-      background: #121a2e; border: 1px solid var(--border); border-radius: 14px;
-      padding: 10px 12px; display: flex; align-items: center; gap: 10px; margin-bottom: 8px;
+    /* ========== LEADERBOARD ROWS ========== */
+    .lb-row {
+      background: linear-gradient(90deg, rgba(16, 26, 48, 0.95), rgba(12, 18, 34, 0.95));
+      border: 1px solid rgba(59, 130, 246, 0.28);
+      border-radius: 14px;
+      padding: 9px 10px;
+      display: flex; align-items: center; gap: 8px;
+      margin-bottom: 8px;
+      direction: ltr;
     }
+    .lb-row.rank-1 { border-color: rgba(245, 197, 66, 0.75); background: linear-gradient(90deg, rgba(180, 83, 9, 0.28), rgba(15, 23, 42, 0.95)); }
+    .lb-row.rank-2 { border-color: rgba(203, 213, 225, 0.65); }
+    .lb-row.rank-3 { border-color: rgba(217, 119, 6, 0.55); }
+    .lb-rank { width: 24px; text-align: center; font-size: 14px; font-weight: 900; color: #cbd5e1; flex-shrink: 0; }
+    .lb-row.rank-1 .lb-rank { color: #fde047; font-size: 16px; }
+    .lb-row.rank-2 .lb-rank { color: #e2e8f0; }
+    .lb-row.rank-3 .lb-rank { color: #fbbf24; }
+    .lb-av { width: 38px; height: 38px; border-radius: 50%; border: 2px solid var(--blue-glow); flex-shrink: 0; }
+    .lb-row.rank-1 .lb-av { border-color: #fde047; }
+    .lb-name { flex: 1; font-size: 13px; font-weight: 900; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .lb-stats { display: flex; gap: 8px; text-align: center; font-size: 11px; font-weight: 800; }
+    .lb-stats small { display: block; font-size: 7.5px; color: #64748b; }
+    .lb-elo { padding-left: 8px; border-left: 1px solid rgba(148, 163, 184, 0.2); text-align: center; min-width: 48px; }
+    .lb-elo b { display: block; font-size: 15px; font-weight: 900; color: #fde047; }
+    .lb-elo small { font-size: 8px; color: #94a3b8; font-weight: 800; }
+
+    /* ========== CREATE LOBBY SHEET ========== */
+    .cl-sheet { width: 100%; max-width: 420px; background: #0d1424; border-top: 1.5px solid rgba(59, 130, 246, 0.35); border-radius: 26px 26px 0 0; padding: 20px 18px 26px; }
+    .cl-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+    .cl-title { font-size: 20px; font-weight: 900; color: #fff; }
+    .cl-label { font-size: 11px; font-weight: 800; color: #94a3b8; margin-bottom: 10px; }
+    .cl-tc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 18px; }
+    .cl-opt-btn { height: 46px; border-radius: 13px; background: #121a2e; border: 1.5px solid var(--border); color: #cbd5e1; font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; }
+    .cl-opt-btn.active { background: rgba(37, 99, 235, 0.22); border-color: var(--blue-glow); color: #fff; }
+    .cl-side-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 18px; }
+    .side-mini-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    .side-mini-dot.red { background: #ef4444; }
+    .side-mini-dot.blue { background: #3b82f6; }
+    .cl-private-card { background: linear-gradient(90deg, #1b0d17 0%, #161426 100%); border: 1px solid rgba(239, 68, 68, 0.25); border-radius: 16px; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; cursor: pointer; }
+    .cl-switch { width: 48px; height: 26px; border-radius: 99px; background: #334155; position: relative; transition: background 0.2s ease; flex-shrink: 0; }
+    .cl-switch::after { content: ''; position: absolute; top: 3px; right: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform 0.2s ease; }
+    .cl-switch.on { background: #2563eb; }
+    .cl-switch.on::after { transform: translateX(-22px); }
+    .cl-create-btn { width: 100%; height: 52px; border-radius: 16px; background: linear-gradient(90deg, #2563eb, #3b82f6); border: none; color: #fff; font-size: 15px; font-weight: 900; cursor: pointer; }
+
+    /* ========== FRIENDS LIST ========== */
+    .friend-row { background: #121a2e; border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
     .friend-av { width: 42px; height: 42px; border-radius: 50%; border: 2px solid var(--blue-glow); flex-shrink: 0; position: relative; }
-    .status-dot {
-      width: 11px; height: 11px; border-radius: 50%; border: 2px solid #0d1424;
-      position: absolute; bottom: -1px; right: -1px;
-    }
+    .status-dot { width: 11px; height: 11px; border-radius: 50%; border: 2px solid #0d1424; position: absolute; bottom: -1px; right: -1px; }
     .status-dot.online { background: #22c55e; box-shadow: 0 0 8px #22c55e; }
     .status-dot.offline { background: #64748b; }
     .friend-info { flex: 1; min-width: 0; }
@@ -179,10 +217,8 @@
     .lobby-slots { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
     .slot-card { flex: 1; min-height: 158px; border-radius: 18px; padding: 20px 10px 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 8px; background: #0d1424; border: 1.5px solid var(--border); }
     .slot-card.host-red { border-color: rgba(239,68,68,0.65); }
-    .slot-card.ready-blue { border-color: rgba(59,130,246,0.7); }
     .slot-orb { width: 48px; height: 48px; border-radius: 50%; margin-bottom: 4px; }
     .slot-orb.red { background: radial-gradient(circle at 35% 35%, #f87171, #ef4444 65%, #991b1b); }
-    .slot-orb.blue { background: radial-gradient(circle at 35% 35%, #60a5fa, #2563eb 65%, #1e40af); }
     .slot-spinner { width: 48px; height: 48px; border-radius: 50%; border: 2.5px solid rgba(59,130,246,0.18); border-top-color: #3b82f6; animation: spin 1s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
     .lobby-cancel { width: 100%; height: 50px; border-radius: 14px; background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.35); color: #fca5a5; font-size: 13px; font-weight: 900; cursor: pointer; }
@@ -193,7 +229,7 @@
     .setup-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
     .close-btn { width: 36px; height: 36px; border-radius: 50%; background: rgba(255,255,255,0.06); border: 1px solid var(--border); color: var(--text); font-size: 17px; cursor: pointer; }
     .side-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 22px; }
-    .side-card { background: #121a2e; border: 1.5px solid var(--border); border-radius: 18px; padding: 16px 14px; cursor: pointer; position: relative; }
+    .side-card { background: #121a2e; border: 1.5px solid var(--border); border-radius: 18px; padding: 16px 14px; cursor: pointer; }
     .side-card.sel-blue { border-color: var(--blue-glow); background: rgba(37,99,235,0.12); }
     .side-card.sel-red { border-color: var(--red-glow); background: rgba(239,68,68,0.12); }
     .side-dot { width: 38px; height: 38px; border-radius: 50%; margin-bottom: 14px; }
@@ -332,20 +368,13 @@
   <svg width="0" height="0" style="position:absolute;">
     <defs>
       <linearGradient id="puffyGold" x1="0%" y1="0%" x2="0%" y2="100%">
-        <stop offset="0%" stop-color="#fff59d"/>
-        <stop offset="35%" stop-color="#fde047"/>
-        <stop offset="75%" stop-color="#f59e0b"/>
-        <stop offset="100%" stop-color="#b45309"/>
+        <stop offset="0%" stop-color="#fff59d"/><stop offset="35%" stop-color="#fde047"/><stop offset="75%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#b45309"/>
       </linearGradient>
       <linearGradient id="vipSilverGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-        <stop offset="0%" stop-color="#e2e8f0"/>
-        <stop offset="50%" stop-color="#64748b"/>
-        <stop offset="100%" stop-color="#334155"/>
+        <stop offset="0%" stop-color="#e2e8f0"/><stop offset="50%" stop-color="#64748b"/><stop offset="100%" stop-color="#334155"/>
       </linearGradient>
       <linearGradient id="vipGoldGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-        <stop offset="0%" stop-color="#fef08a"/>
-        <stop offset="45%" stop-color="#f59e0b"/>
-        <stop offset="100%" stop-color="#78350f"/>
+        <stop offset="0%" stop-color="#fef08a"/><stop offset="45%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#78350f"/>
       </linearGradient>
     </defs>
   </svg>
@@ -401,15 +430,10 @@
             <div class="th-username" id="homeName">Player</div>
             <div class="th-xp-row">
               <div class="th-xp-star">
-                <svg viewBox="0 0 100 100">
-                  <path d="M50 7 C55 7, 61 24, 64 30 C71 31, 88 33, 91 39 C93 45, 80 57, 75 62 C76 69, 80 86, 75 90 C69 94, 55 83, 50 80 C45 83, 31 94, 25 90 C20 86, 24 69, 25 62 C20 57, 7 45, 9 39 C12 33, 29 31, 36 30 C39 24, 45 7, 50 7 Z" fill="url(#puffyGold)" stroke="#fff7ed" stroke-width="4" stroke-linejoin="round"/>
-                </svg>
+                <svg viewBox="0 0 100 100"><path d="M50 7 C55 7, 61 24, 64 30 C71 31, 88 33, 91 39 C93 45, 80 57, 75 62 C76 69, 80 86, 75 90 C69 94, 55 83, 50 80 C45 83, 31 94, 25 90 C20 86, 24 69, 25 62 C20 57, 7 45, 9 39 C12 33, 29 31, 36 30 C39 24, 45 7, 50 7 Z" fill="url(#puffyGold)" stroke="#fff7ed" stroke-width="4" stroke-linejoin="round"/></svg>
                 <span id="homeLevel">1</span>
               </div>
-              <div class="th-xp-bar">
-                <div class="th-xp-fill" id="homeXpFill"></div>
-                <span class="th-xp-txt" id="homeXpText">0/100</span>
-              </div>
+              <div class="th-xp-bar"><div class="th-xp-fill" id="homeXpFill"></div><span class="th-xp-txt" id="homeXpText">0/100</span></div>
             </div>
           </div>
         </div>
@@ -433,11 +457,7 @@
         </div>
 
         <div class="th-right">
-          <div class="th-pill" onclick="openCoinShop('coins')">
-            <span class="th-pill-icon">🪙</span>
-            <span class="th-pill-val" id="homeCoins">0</span>
-            <span class="th-pill-plus">+</span>
-          </div>
+          <div class="th-pill" onclick="openCoinShop('coins')"><span class="th-pill-icon">🪙</span><span class="th-pill-val" id="homeCoins">0</span><span class="th-pill-plus">+</span></div>
           <button class="th-shop-btn" onclick="openCoinShop('coins')">🛒 فروشگاه</button>
         </div>
       </div>
@@ -446,7 +466,7 @@
         <div class="hero-card">
           <div class="hero-pawns"><div class="hero-dot red"></div><div class="hero-dot blue"></div></div>
           <div style="font-size:21px;font-weight:900;">نبرد استراتژیک دیوارها</div>
-          <div class="sub">با هر برد XP بگیرید و سطح خود را بالا ببرید</div>
+          <div class="sub">با هر برد XP بگیرید و ELO خود را در جدول رتبه‌بندی بالا ببرید</div>
         </div>
 
         <button class="mode-btn primary" onclick="openScreen('setup')">
@@ -454,8 +474,8 @@
           <div class="m-icon">🤖</div>
         </button>
 
-        <button class="mode-btn" onclick="startOnline()">
-          <div><div class="m-title">بازی آنلاین رندوم</div><div class="m-desc">رقابت واقعی + ۳۵ سکه و ۴۰ XP</div></div>
+        <button class="mode-btn" onclick="openCreateLobbyModal()">
+          <div><div class="m-title">بازی آنلاین</div><div class="m-desc">انتخاب زمان، رنگ و اتاق خصوصی</div></div>
           <div class="m-icon">🌐</div>
         </button>
 
@@ -465,9 +485,9 @@
         </button>
 
         <div class="home-sub-row">
-          <button class="mode-btn" style="padding:12px;" onclick="openPrivateLobby()">
-            <div><div class="m-title" style="font-size:13px;">بازی اختصاصی</div><div class="m-desc">لابی دوستان</div></div>
-            <div class="m-icon" style="font-size:22px;">🎯</div>
+          <button class="mode-btn" style="padding:12px;" onclick="openLeaderboardModal()">
+            <div><div class="m-title" style="font-size:13px;">رتبه‌بندی</div><div class="m-desc">جدول برترین‌های ELO</div></div>
+            <div class="m-icon" style="font-size:22px;">🏆</div>
           </button>
 
           <button class="mode-btn" style="padding:12px;" onclick="openFriendsModal()">
@@ -481,7 +501,7 @@
 
     <!-- 2. OPEN LOBBY -->
     <div class="screen" id="screen-lobby">
-      <div class="lobby-top"><span>OPEN LOBBY</span><span style="color:#94a3b8;">3+1</span></div>
+      <div class="lobby-top"><span>OPEN LOBBY</span><span id="lobbyTimeControlLbl" style="color:#60a5fa;">4 MIN</span></div>
       <div class="lobby-center">
         <div class="lobby-slots">
           <div class="slot-card host-red">
@@ -541,7 +561,6 @@
         <button class="menu-link" onclick="openScreen('home')">‹ Menu</button>
         <div class="game-title" id="gameModeTitle">VS COMPUTER</div>
         <div class="game-top-actions">
-          <!-- Send Friend Request (Online only) -->
           <button class="icon-btn add-friend-btn" id="btnAddFriend" onclick="sendFriendRequestInGame()" title="ارسال درخواست دوستی" style="display:none;">➕</button>
           <button class="icon-btn" id="btnToggleChat" onclick="toggleOpponentChat()" title="خاموش/روشن چت حریف">🔊</button>
           <button class="icon-btn vip-chat-btn" onclick="openQuickChat()" title="چت آماده (VIP)">💬</button>
@@ -590,53 +609,80 @@
 
   </div>
 
-  <!-- ========== FRIENDS MODAL ========== -->
-  <div class="modal-bg" id="friendsModal" style="z-index:3300;">
-    <div class="av-modal-box">
+  <!-- ========== LEADERBOARD MODAL (SORTED BY ELO) ========== -->
+  <div class="modal-bg" id="leaderboardModal" style="z-index:3350;">
+    <div class="av-modal-box" style="max-height:90vh;">
       <div class="av-modal-head">
         <div>
-          <div style="font-size:17px;font-weight:900;">دوستان و درخواست‌ها</div>
-          <div style="font-size:11px;color:var(--muted);">در حین بازی آنلاین با ➕ درخواست دوستی بفرست</div>
+          <div style="font-size:19px;font-weight:900;color:var(--gold);">🏆 Leaderboard</div>
+          <div style="font-size:11px;color:var(--muted);" id="lbSubText">رتبه‌بندی بازیکنان بر اساس امتیاز ELO</div>
         </div>
-        <button class="close-btn" onclick="closeFriendsModal()">✕</button>
+        <button class="close-btn" onclick="closeLeaderboardModal()">✕</button>
       </div>
-
-      <div class="av-scroll" style="max-height:60vh;">
-        <div class="av-cat-title"><span>درخواست‌های دوستی دریافت‌شده</span></div>
-        <div id="friendRequestsList"></div>
-
-        <div class="av-cat-title" style="margin-top:14px;"><span>لیست دوستان من</span></div>
-        <div id="friendsListContainer"></div>
+      <div class="av-scroll" style="max-height:66vh;" id="leaderboardList">
+        <div style="text-align:center;color:var(--muted);padding:20px;font-size:13px;">در حال دریافت جدول رتبه‌بندی...</div>
       </div>
-
-      <button class="start-btn" style="width:100%;height:44px;font-size:14px;flex:none;" onclick="closeFriendsModal()">بستن</button>
+      <button class="start-btn" style="width:100%;height:44px;font-size:14px;flex:none;" onclick="closeLeaderboardModal()">بستن</button>
     </div>
   </div>
 
-  <!-- ========== PRIVATE LOBBY MODAL (INVITE ONLINE FRIENDS) ========== -->
-  <div class="modal-bg" id="privateLobbyModal" style="z-index:3300;">
+  <!-- ========== CREATE LOBBY MODAL ========== -->
+  <div class="modal-bg" id="createLobbyModal" style="z-index:3250;align-items:flex-end;padding:0;" onclick="if(event.target===this)closeCreateLobbyModal()">
+    <div class="cl-sheet">
+      <div class="cl-head"><div class="cl-title">CREATE LOBBY</div><button class="close-btn" onclick="closeCreateLobbyModal()">✕</button></div>
+      <div class="cl-label">TIME CONTROL</div>
+      <div class="cl-tc-grid">
+        <button class="cl-opt-btn" id="tc2" onclick="selectTimeControl(2)">۲ دقیقه</button>
+        <button class="cl-opt-btn active" id="tc4" onclick="selectTimeControl(4)">۴ دقیقه</button>
+        <button class="cl-opt-btn" id="tc6" onclick="selectTimeControl(6)">۶ دقیقه</button>
+        <button class="cl-opt-btn" id="tc8" onclick="selectTimeControl(8)">۸ دقیقه</button>
+      </div>
+      <div class="cl-label">PLAY AS</div>
+      <div class="cl-side-grid">
+        <button class="cl-opt-btn active" id="clSideRandom" onclick="selectOnlineSide('random')">رندوم</button>
+        <button class="cl-opt-btn" id="clSideRed" onclick="selectOnlineSide('red')"><span class="side-mini-dot red"></span>Red</button>
+        <button class="cl-opt-btn" id="clSideBlue" onclick="selectOnlineSide('blue')"><span class="side-mini-dot blue"></span>Blue</button>
+      </div>
+      <div class="cl-private-card" onclick="togglePrivateRoom()">
+        <div><div style="font-size:14px;font-weight:900;">Private room (اتاق خصوصی)</div><div style="font-size:11px;color:#94a3b8;">فقط با دعوت از لیست دوستان</div></div>
+        <div class="cl-switch" id="privateRoomSwitch"></div>
+      </div>
+      <button class="cl-create-btn" onclick="submitCreateLobby()">CREATE GAME</button>
+    </div>
+  </div>
+
+  <!-- ========== PRIVATE INVITE MODAL ========== -->
+  <div class="modal-bg" id="privateLobbyModal" style="z-index:3350;">
     <div class="av-modal-box">
       <div class="av-modal-head">
-        <div>
-          <div style="font-size:17px;font-weight:900;">🎯 بازی اختصاصی (لابی دوستان)</div>
-          <div style="font-size:11px;color:var(--muted);">نقطه سبز = آنلاین و آماده‌ی بازی</div>
-        </div>
+        <div><div style="font-size:17px;font-weight:900;">دعوت دوست به اتاق خصوصی</div><div style="font-size:11px;color:var(--muted);">زمان: <b id="privTimeBadge" style="color:var(--gold);">۴ دقیقه</b> • نقطه سبز = آنلاین</div></div>
         <button class="close-btn" onclick="closePrivateLobby()">✕</button>
       </div>
-
-      <div class="av-scroll" style="max-height:60vh;">
-        <div id="privateFriendsList"></div>
-      </div>
-
+      <div class="av-scroll" style="max-height:60vh;" id="privateFriendsList"></div>
       <button class="start-btn" style="width:100%;height:44px;font-size:14px;flex:none;" onclick="closePrivateLobby()">بستن</button>
     </div>
   </div>
 
-  <!-- ========== INCOMING GAME INVITE MODAL ========== -->
+  <!-- ========== FRIENDS MODAL ========== -->
+  <div class="modal-bg" id="friendsModal" style="z-index:3300;">
+    <div class="av-modal-box">
+      <div class="av-modal-head">
+        <div><div style="font-size:17px;font-weight:900;">دوستان و درخواست‌ها</div><div style="font-size:11px;color:var(--muted);">در حین بازی آنلاین با ➕ درخواست دوستی بفرست</div></div>
+        <button class="close-btn" onclick="closeFriendsModal()">✕</button>
+      </div>
+      <div class="av-scroll" style="max-height:60vh;">
+        <div class="av-cat-title"><span>درخواست‌های دوستی دریافت‌شده</span></div><div id="friendRequestsList"></div>
+        <div class="av-cat-title" style="margin-top:14px;"><span>لیست دوستان من</span></div><div id="friendsListContainer"></div>
+      </div>
+      <button class="start-btn" style="width:100%;height:44px;font-size:14px;flex:none;" onclick="closeFriendsModal()">بستن</button>
+    </div>
+  </div>
+
+  <!-- INCOMING GAME INVITE MODAL -->
   <div class="modal-bg" id="incomingInviteModal" style="z-index:4200;backdrop-filter:blur(6px);">
     <div class="confirm-box">
       <div class="confirm-av av-sprite" id="inviteFromAv"></div>
-      <div style="font-size:17px;font-weight:900;">دعوت به بازی اختصاصی! 🎯</div>
+      <div style="font-size:17px;font-weight:900;">دعوت به اتاق خصوصی!</div>
       <div id="inviteFromText" style="font-size:13px;color:var(--muted);margin-top:6px;">دوستت تو را به بازی دعوت کرده است</div>
       <div class="confirm-btns">
         <button class="btn-buy-yes" style="background:#16a34a;color:#fff;" onclick="acceptGameInvite()">✓ قبول و شروع</button>
@@ -648,21 +694,9 @@
   <!-- LOCAL 2P SETUP MODAL -->
   <div class="modal-bg" id="localSetupModal" style="z-index:3200;backdrop-filter:blur(6px);">
     <div class="av-modal-box">
-      <div class="av-modal-head">
-        <div>
-          <div style="font-size:17px;font-weight:900;">تنظیمات بازی ۲ نفره حضوری</div>
-          <div style="font-size:11px;color:var(--muted);">اسم و آواتار حریف (نفر دوم) را انتخاب کنید</div>
-        </div>
-        <button class="close-btn" onclick="closeLocalSetup()">✕</button>
-      </div>
-      <div class="section-box" style="margin-top:0;margin-bottom:10px;">
-        <h4 style="margin-bottom:4px;">نام حریف (مهره‌ی قرمز)</h4>
-        <div class="inp-row" style="margin-top:0;"><input id="localOppNameInp" type="text" maxlength="16" placeholder="مثلاً: Ali" /></div>
-      </div>
-      <div class="av-scroll" style="max-height:48vh;">
-        <div class="av-cat-title"><span>انتخاب آواتار حریف</span></div>
-        <div class="avatar-grid" id="localOppAvGrid"></div>
-      </div>
+      <div class="av-modal-head"><div><div style="font-size:17px;font-weight:900;">تنظیمات بازی ۲ نفره حضوری</div><div style="font-size:11px;color:var(--muted);">اسم و آواتار حریف (نفر دوم)</div></div><button class="close-btn" onclick="closeLocalSetup()">✕</button></div>
+      <div class="section-box" style="margin-top:0;margin-bottom:10px;"><h4 style="margin-bottom:4px;">نام حریف (مهره‌ی قرمز)</h4><div class="inp-row" style="margin-top:0;"><input id="localOppNameInp" type="text" maxlength="16" placeholder="مثلاً: Ali" /></div></div>
+      <div class="av-scroll" style="max-height:48vh;"><div class="av-cat-title"><span>انتخاب آواتار حریف</span></div><div class="avatar-grid" id="localOppAvGrid"></div></div>
       <button class="start-btn" style="width:100%;height:46px;font-size:15px;flex:none;" onclick="startLocal()">شروع بازی ۲ نفره ›</button>
     </div>
   </div>
@@ -677,33 +711,16 @@
         <button class="shop-tab-btn" onclick="closeCoinShop();openAvatarModal();">آواتار</button>
       </div>
       <div id="shopTabCoins" style="display:flex;flex-direction:column;flex:1;overflow:hidden;">
-        <div class="shop-banner">
-          با داشتن اشتراک <b style="color:#fde047;">VIP</b> در هر خرید <b style="color:#fde047;">۱۰٪ سکه اضافه</b> هدیه می‌گیرید.
-          <div style="font-size:12px;color:#fde047;margin-top:4px;">موجودی فعلی: 🪙 <span id="shopCoins">0</span></div>
-        </div>
+        <div class="shop-banner">با داشتن اشتراک <b style="color:#fde047;">VIP</b> در هر خرید <b style="color:#fde047;">۱۰٪ سکه اضافه</b> هدیه می‌گیرید.<div style="font-size:12px;color:#fde047;margin-top:4px;">موجودی: 🪙 <span id="shopCoins">0</span></div></div>
         <div class="shop-scroll">
           <div class="shop-grid-2">
-            <div class="sc-card" id="dailyFreeCard" onclick="claimDailyFree()">
-              <div class="sc-title">سکه رایگان</div><div class="sc-art-box"><div class="sc-emoji-art">🎁</div></div><div class="sc-price" id="dailyFreeTxt">رایگان</div>
-            </div>
-            <div class="sc-card" onclick="buyCoinPack(200, '۱۱,۰۰۰', 0)">
-              <div class="sc-title">بسته کوچک</div><div class="sc-art-box"><div class="sc-coin-val">🪙 200</div><div class="sc-emoji-art">🪙</div></div><div class="sc-price">۱۱,۰۰۰ تومان</div>
-            </div>
-            <div class="sc-card" onclick="buyCoinPack(300, '۱۶,۰۰۰', 3)">
-              <span class="sc-ribbon">+20%</span><div class="sc-title">بسته متوسط</div><div class="sc-art-box"><span class="sc-free-tag">رایگان</span><div class="sc-coin-val">🪙 300</div><div class="sc-vip-plus">+ ۳ روز VIP</div><div class="sc-emoji-art" style="font-size:32px;">💰</div></div><div class="sc-price">۱۶,۰۰۰ تومان</div>
-            </div>
-            <div class="sc-card" onclick="buyCoinPack(400, '۲۲,۰۰۰', 7)">
-              <span class="sc-ribbon">+30%</span><div class="sc-title">بسته بزرگ</div><div class="sc-art-box"><span class="sc-free-tag">رایگان</span><div class="sc-coin-val">🪙 400</div><div class="sc-vip-plus">+ ۷ روز VIP</div><div class="sc-emoji-art" style="font-size:32px;">🧰</div></div><div class="sc-price">۲۲,۰۰۰ تومان</div>
-            </div>
-            <div class="sc-card" onclick="buyCoinPack(500, '۲۸,۰۰۰', 15)">
-              <span class="sc-ribbon">+40%</span><div class="sc-title">بسته خیلی بزرگ</div><div class="sc-art-box"><span class="sc-free-tag">رایگان</span><div class="sc-coin-val">🪙 500</div><div class="sc-vip-plus">+ ۱۵ روز VIP</div><div class="sc-emoji-art" style="font-size:32px;">💰🧰</div></div><div class="sc-price">۲۸,۰۰۰ تومان</div>
-            </div>
-            <div class="sc-card" onclick="buyCoinPack(600, '۳۴,۰۰۰', 20)">
-              <span class="sc-ribbon">+50%</span><div class="sc-title">بسته لاکچری</div><div class="sc-art-box"><span class="sc-free-tag">رایگان</span><div class="sc-coin-val">🪙 600</div><div class="sc-vip-plus">+ ۲۰ روز VIP</div><div class="sc-emoji-art" style="font-size:32px;">👑🧰</div></div><div class="sc-price">۳۴,۰۰۰ تومان</div>
-            </div>
-            <div class="sc-card" style="grid-column: span 2;" onclick="buyCoinPack(1000, '۵۰,۰۰۰', 30)">
-              <span class="sc-ribbon">+60%</span><div class="sc-title">بسته سلاطین</div><div class="sc-art-box" style="height:98px;"><span class="sc-free-tag">رایگان</span><div class="sc-coin-val">🪙 1000</div><div class="sc-vip-plus">+ ۳۰ روز اشتراک VIP رایگان</div><div class="sc-emoji-art" style="font-size:34px;">🏆🧰</div></div><div class="sc-price">۵۰,۰۰۰ تومان</div>
-            </div>
+            <div class="sc-card" id="dailyFreeCard" onclick="claimDailyFree()"><div class="sc-title">سکه رایگان</div><div class="sc-art-box"><div class="sc-emoji-art">🎁</div></div><div class="sc-price" id="dailyFreeTxt">رایگان</div></div>
+            <div class="sc-card" onclick="buyCoinPack(200, '۱۱,۰۰۰', 0)"><div class="sc-title">بسته کوچک</div><div class="sc-art-box"><div class="sc-coin-val">🪙 200</div><div class="sc-emoji-art">🪙</div></div><div class="sc-price">۱۱,۰۰۰ تومان</div></div>
+            <div class="sc-card" onclick="buyCoinPack(300, '۱۶,۰۰۰', 3)"><span class="sc-ribbon">+20%</span><div class="sc-title">بسته متوسط</div><div class="sc-art-box"><span class="sc-free-tag">رایگان</span><div class="sc-coin-val">🪙 300</div><div class="sc-vip-plus">+ ۳ روز VIP</div><div class="sc-emoji-art" style="font-size:32px;">💰</div></div><div class="sc-price">۱۶,۰۰۰ تومان</div></div>
+            <div class="sc-card" onclick="buyCoinPack(400, '۲۲,۰۰۰', 7)"><span class="sc-ribbon">+30%</span><div class="sc-title">بسته بزرگ</div><div class="sc-art-box"><span class="sc-free-tag">رایگان</span><div class="sc-coin-val">🪙 400</div><div class="sc-vip-plus">+ ۷ روز VIP</div><div class="sc-emoji-art" style="font-size:32px;">🧰</div></div><div class="sc-price">۲۲,۰۰۰ تومان</div></div>
+            <div class="sc-card" onclick="buyCoinPack(500, '۲۸,۰۰۰', 15)"><span class="sc-ribbon">+40%</span><div class="sc-title">بسته خیلی بزرگ</div><div class="sc-art-box"><span class="sc-free-tag">رایگان</span><div class="sc-coin-val">🪙 500</div><div class="sc-vip-plus">+ ۱۵ روز VIP</div><div class="sc-emoji-art" style="font-size:32px;">💰🧰</div></div><div class="sc-price">۲۸,۰۰۰ تومان</div></div>
+            <div class="sc-card" onclick="buyCoinPack(600, '۳۴,۰۰۰', 20)"><span class="sc-ribbon">+50%</span><div class="sc-title">بسته لاکچری</div><div class="sc-art-box"><span class="sc-free-tag">رایگان</span><div class="sc-coin-val">🪙 600</div><div class="sc-vip-plus">+ ۲۰ روز VIP</div><div class="sc-emoji-art" style="font-size:32px;">👑🧰</div></div><div class="sc-price">۳۴,۰۰۰ تومان</div></div>
+            <div class="sc-card" style="grid-column: span 2;" onclick="buyCoinPack(1000, '۵۰,۰۰۰', 30)"><span class="sc-ribbon">+60%</span><div class="sc-title">بسته سلاطین</div><div class="sc-art-box" style="height:98px;"><span class="sc-free-tag">رایگان</span><div class="sc-coin-val">🪙 1000</div><div class="sc-vip-plus">+ ۳۰ روز اشتراک VIP رایگان</div><div class="sc-emoji-art" style="font-size:34px;">🏆🧰</div></div><div class="sc-price">۵۰,۰۰۰ تومان</div></div>
           </div>
         </div>
       </div>
@@ -725,12 +742,8 @@
   <!-- VIP QUICK CHAT MODAL -->
   <div class="modal-bg" id="quickChatModal" style="z-index:3400;align-items:flex-end;padding-bottom:24px;" onclick="if(event.target===this)closeQuickChat()">
     <div class="chat-sheet-box">
-      <div class="av-modal-head" style="margin-bottom:4px;">
-        <div style="display:flex;align-items:center;gap:6px;"><span class="vip-badge">VIP</span><b style="font-size:15px;">چت آماده و ایموجی</b></div>
-        <button class="close-btn" onclick="closeQuickChat()">✕</button>
-      </div>
-      <div class="emoji-row" id="emojiRow"></div>
-      <div class="phrase-grid" id="phraseGrid"></div>
+      <div class="av-modal-head" style="margin-bottom:4px;"><div style="display:flex;align-items:center;gap:6px;"><span class="vip-badge">VIP</span><b style="font-size:15px;">چت آماده و ایموجی</b></div><button class="close-btn" onclick="closeQuickChat()">✕</button></div>
+      <div class="emoji-row" id="emojiRow"></div><div class="phrase-grid" id="phraseGrid"></div>
     </div>
   </div>
 
@@ -756,7 +769,7 @@
             <div style="display:flex;align-items:center;gap:6px;"><b id="profName" style="font-size:15px;">Player</b><span class="vip-badge" id="profVipTag" style="display:none;">VIP</span></div>
             <div class="lvl-star lg"><svg viewBox="0 0 100 100"><path d="M50 7 C55 7, 61 24, 64 30 C71 31, 88 33, 91 39 C93 45, 80 57, 75 62 C76 69, 80 86, 75 90 C69 94, 55 83, 50 80 C45 83, 31 94, 25 90 C20 86, 24 69, 25 62 C20 57, 7 45, 9 39 C12 33, 29 31, 36 30 C39 24, 45 7, 50 7 Z" fill="url(#puffyGold)" stroke="#fff7ed" stroke-width="3.5" stroke-linejoin="round"/></svg><span id="profLevel">1</span></div>
           </div>
-          <div style="font-size:11px;color:var(--muted);">XP: <b id="profXpText">0 / 100</b></div>
+          <div style="font-size:11px;color:var(--muted);">XP: <b id="profXpText">0 / 100</b> • ELO: <b id="profElo" style="color:var(--gold);">1000</b></div>
           <div class="xp-bar-wrap"><div class="xp-bar-fill" id="profXpFill"></div></div>
         </div>
       </div>
@@ -765,10 +778,7 @@
         <div id="proRecordContent"><div class="stats-grid-4"><div class="sg-box"><b id="recTotal">0</b><small>کل بازی</small></div><div class="sg-box"><b id="recWins" style="color:#4ade80;">0</b><small>برد</small></div><div class="sg-box"><b id="recLosses" style="color:#f87171;">0</b><small>باخت</small></div><div class="sg-box"><b id="recWr">0%</b><small>نرخ برد</small></div></div></div>
         <div id="proRecordLocked" style="display:none;font-size:11px;color:var(--muted);margin-top:6px;">برای دیدن کارنامه حرفه‌ای، VIP را فعال کنید.</div>
       </div>
-      <div class="section-box">
-        <h4>تغییر نام کاربری (<span id="renameCostTxt" style="color:var(--gold);">۵۰ سکه</span>)</h4>
-        <div class="inp-row"><input id="renameInp" type="text" maxlength="16" placeholder="نام جدید..." /><button class="btn-sm gold" onclick="renamePlayer()">تغییر</button></div>
-      </div>
+      <div class="section-box"><h4>تغییر نام کاربری (<span id="renameCostTxt" style="color:var(--gold);">۵۰ سکه</span>)</h4><div class="inp-row"><input id="renameInp" type="text" maxlength="16" placeholder="نام جدید..." /><button class="btn-sm gold" onclick="renamePlayer()">تغییر</button></div></div>
       <div class="section-box" style="border-color:rgba(20,184,166,0.4);">
         <h4>🎁 دعوت دوستان با لینک (۵۰ سکه برای هر دو!)</h4>
         <div class="share-grid">
@@ -803,7 +813,7 @@
     </div>
   </div>
 
-  <!-- WIN MODAL (Post-game chat hidden in Local 2P & Bot) -->
+  <!-- WIN MODAL -->
   <div class="modal-bg" id="winModal" style="backdrop-filter:blur(6px);">
     <div class="go-card">
       <div style="font-size:11px;font-weight:800;color:#94a3b8;">GAME OVER</div>
@@ -814,20 +824,11 @@
         <div><div style="font-size:9px;color:#94a3b8;">WALLS</div><div id="goWalls" style="font-size:18px;font-weight:900;">0·0</div></div>
         <div><div style="font-size:9px;color:#94a3b8;">TURNS</div><div id="goTurns" style="font-size:18px;font-weight:900;">0/0</div></div>
       </div>
-
-      <!-- Only shown in Online matches -->
       <div class="post-chat-box" id="postChatBox" style="display:none;">
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
-          <span style="font-size:11px;font-weight:800;color:var(--gold);">چت آخر بازی با حریف</span>
-          <span class="vip-badge">VIP</span>
-        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;"><span style="font-size:11px;font-weight:800;color:var(--gold);">چت آخر بازی با حریف</span><span class="vip-badge">VIP</span></div>
         <div class="post-chat-log" id="postChatLog"><span style="color:#64748b;">پیامی ثبت نشده...</span></div>
-        <div class="inp-row" style="margin-top:0;">
-          <input id="postChatInp" type="text" placeholder="پیام به حریف..." style="padding:6px 8px;font-size:12px;" />
-          <button class="btn-sm gold" onclick="sendPostChat()">ارسال</button>
-        </div>
+        <div class="inp-row" style="margin-top:0;"><input id="postChatInp" type="text" placeholder="پیام به حریف..." style="padding:6px 8px;font-size:12px;" /><button class="btn-sm gold" onclick="sendPostChat()">ارسال</button></div>
       </div>
-
       <button class="go-play-btn" onclick="closeWin();restartCurrent();">↻ Play again</button>
       <button class="go-home-btn" onclick="closeWin();openScreen('home');">Home</button>
     </div>
@@ -870,6 +871,7 @@
     if (!ownedAvatars.includes(playerAvatarId)) playerAvatarId = 0;
     let level = parseInt(localStorage.getItem('qp_level') || '1', 10);
     let xp = parseInt(localStorage.getItem('qp_xp') || '0', 10);
+    let myElo = parseInt(localStorage.getItem('qp_elo') || '1000', 10);
     let myPlayerId = localStorage.getItem('qp_ref_code') || ('QP' + Math.floor(10000 + Math.random() * 89999));
     let refRewarded = localStorage.getItem('qp_ref_rewarded') === '1';
     let isVip = localStorage.getItem('qp_vip') === '1';
@@ -880,11 +882,14 @@
     let localOppName = localStorage.getItem('qp_local_opp_name') || 'Player 2';
     let localOppAvatarId = parseInt(localStorage.getItem('qp_local_opp_av') || '1', 10);
 
-    // Friends & Requests
     let friendsList = JSON.parse(localStorage.getItem('qp_friends') || '[]');
     let friendRequests = JSON.parse(localStorage.getItem('qp_friend_reqs') || '[]');
     let onlineUserIds = new Set();
     let pendingGameInvite = null;
+
+    let selectedTimeMin = 4;
+    let selectedOnlineSide = 'random';
+    let isPrivateRoom = false;
 
     localStorage.setItem('qp_ref_code', myPlayerId);
 
@@ -897,6 +902,7 @@
       localStorage.setItem('qp_av_id', String(playerAvatarId));
       localStorage.setItem('qp_level', String(level));
       localStorage.setItem('qp_xp', String(xp));
+      localStorage.setItem('qp_elo', String(myElo));
       localStorage.setItem('qp_ref_rewarded', refRewarded ? '1' : '0');
       localStorage.setItem('qp_vip', isVip ? '1' : '0');
       localStorage.setItem('qp_vip_days', String(vipDays));
@@ -920,6 +926,56 @@
     function showLevelUp(newLvl) { document.getElementById('luNum').textContent = newLvl; document.getElementById('levelUpOverlay').style.display = 'flex'; }
     function closeLevelUp() { document.getElementById('levelUpOverlay').style.display = 'none'; }
 
+    // ========== LEADERBOARD ==========
+    function openLeaderboardModal() {
+      document.getElementById('leaderboardModal').style.display = 'flex';
+      if (socket) socket.emit('get_leaderboard');
+      else renderLeaderboard([{ userId: myPlayerId, name: playerName || 'Player', avatar: playerAvatarId, elo: myElo, wins: stats.wins, losses: stats.losses }]);
+    }
+    function closeLeaderboardModal() { document.getElementById('leaderboardModal').style.display = 'none'; }
+    function renderLeaderboard(list) {
+      const box = document.getElementById('leaderboardList');
+      document.getElementById('lbSubText').textContent = `${list.length} بازیکن رتبه‌بندی‌شده بر اساس امتیاز ELO`;
+      if (!list || !list.length) {
+        box.innerHTML = `<div style="text-align:center;color:var(--muted);padding:20px;font-size:13px;">هنوز بازیکنی ثبت نشده است.</div>`;
+        return;
+      }
+      box.innerHTML = list.map((p, idx) => {
+        const rank = idx + 1;
+        const matches = (p.wins || 0) + (p.losses || 0);
+        const rCls = rank === 1 ? 'rank-1' : rank === 2 ? 'rank-2' : rank === 3 ? 'rank-3' : '';
+        return `
+          <div class="lb-row ${rCls}">
+            <div class="lb-rank">${rank}</div>
+            <div class="lb-av av-sprite" style="background-position:${spritePos(p.avatar || 0)}"></div>
+            <div class="lb-name">${p.name || 'Player'}</div>
+            <div class="lb-stats">
+              <div>${matches}<small>MATCHES</small></div>
+              <div style="color:#4ade80;">${p.wins || 0}<small>WINS</small></div>
+              <div style="color:#f87171;">${p.losses || 0}<small>LOSSES</small></div>
+            </div>
+            <div class="lb-elo"><b>${p.elo || 1000}</b><small>ELO</small></div>
+          </div>`;
+      }).join('');
+    }
+
+    // ========== CREATE LOBBY ==========
+    function openCreateLobbyModal() { document.getElementById('createLobbyModal').style.display = 'flex'; }
+    function closeCreateLobbyModal() { document.getElementById('createLobbyModal').style.display = 'none'; }
+    function selectTimeControl(min) { selectedTimeMin = min; [2, 4, 6, 8].forEach(m => document.getElementById('tc' + m)?.classList.toggle('active', m === min)); }
+    function selectOnlineSide(side) {
+      selectedOnlineSide = side;
+      document.getElementById('clSideRandom').classList.toggle('active', side === 'random');
+      document.getElementById('clSideRed').classList.toggle('active', side === 'red');
+      document.getElementById('clSideBlue').classList.toggle('active', side === 'blue');
+    }
+    function togglePrivateRoom() { isPrivateRoom = !isPrivateRoom; document.getElementById('privateRoomSwitch').classList.toggle('on', isPrivateRoom); }
+    function submitCreateLobby() {
+      closeCreateLobbyModal();
+      if (isPrivateRoom) { document.getElementById('privTimeBadge').textContent = `${selectedTimeMin} دقیقه`; openPrivateLobby(); }
+      else startOnline(selectedTimeMin, selectedOnlineSide);
+    }
+
     function getInviteLink() { return `${window.location.origin + window.location.pathname}?ref=${encodeURIComponent(myPlayerId)}`; }
     function shareInvite(platform) {
       const link = getInviteLink();
@@ -933,6 +989,8 @@
       const disp = playerName || 'Player';
       document.getElementById('homeName').textContent = disp;
       document.getElementById('profName').textContent = disp;
+      document.getElementById('profElo').textContent = myElo;
+      document.getElementById('vsYouElo').textContent = myElo;
       document.getElementById('homeCoins').textContent = coins;
       document.getElementById('modalCoins').textContent = coins;
       document.getElementById('shopCoins').textContent = coins;
@@ -984,118 +1042,75 @@
       applyAvatarToEl(document.getElementById('vsYouAvatar'), playerAvatarId);
     }
 
-    // ========== FRIENDS & PRIVATE LOBBY UI ==========
+    // ========== FRIENDS & PRIVATE INVITE ==========
     function renderFriendsModal() {
       const reqBox = document.getElementById('friendRequestsList');
-      if (friendRequests.length === 0) {
-        reqBox.innerHTML = `<div style="font-size:12px;color:var(--muted);text-align:center;padding:8px;">درخواستی وجود ندارد.</div>`;
-      } else {
-        reqBox.innerHTML = friendRequests.map(r => `
+      reqBox.innerHTML = friendRequests.length === 0
+        ? `<div style="font-size:12px;color:var(--muted);text-align:center;padding:8px;">درخواستی وجود ندارد.</div>`
+        : friendRequests.map(r => `
           <div class="friend-row">
             <div class="friend-av av-sprite" style="background-position:${spritePos(r.avatar || 0)}"></div>
             <div class="friend-info"><div class="friend-name">${r.name}</div><div class="friend-status-txt">درخواست دوستی داده است</div></div>
-            <button class="btn-acc" onclick="acceptFriendReq('${r.userId}')" title="قبول">✓</button>
-            <button class="btn-rej" onclick="rejectFriendReq('${r.userId}')" title="رد">✕</button>
-          </div>
-        `).join('');
-      }
+            <button class="btn-acc" onclick="acceptFriendReq('${r.userId}')">✓</button>
+            <button class="btn-rej" onclick="rejectFriendReq('${r.userId}')">✕</button>
+          </div>`).join('');
 
       const fBox = document.getElementById('friendsListContainer');
-      if (friendsList.length === 0) {
-        fBox.innerHTML = `<div style="font-size:12px;color:var(--muted);text-align:center;padding:8px;">هنوز دوستی اضافه نکرده‌اید.</div>`;
-      } else {
-        fBox.innerHTML = friendsList.map(f => {
+      fBox.innerHTML = friendsList.length === 0
+        ? `<div style="font-size:12px;color:var(--muted);text-align:center;padding:8px;">هنوز دوستی اضافه نکرده‌اید.</div>`
+        : friendsList.map(f => {
           const isOnline = onlineUserIds.has(f.userId);
-          return `
-            <div class="friend-row">
-              <div class="friend-av av-sprite" style="background-position:${spritePos(f.avatar || 0)}">
-                <span class="status-dot ${isOnline ? 'online' : 'offline'}"></span>
-              </div>
-              <div class="friend-info">
-                <div class="friend-name">${f.name}</div>
-                <div class="friend-status-txt" style="color:${isOnline ? '#4ade80' : '#94a3b8'};">${isOnline ? 'آنلاین' : 'آفلاین'}</div>
-              </div>
-            </div>`;
+          return `<div class="friend-row">
+            <div class="friend-av av-sprite" style="background-position:${spritePos(f.avatar || 0)}"><span class="status-dot ${isOnline ? 'online' : 'offline'}"></span></div>
+            <div class="friend-info"><div class="friend-name">${f.name}</div><div class="friend-status-txt" style="color:${isOnline ? '#4ade80' : '#94a3b8'};">${isOnline ? 'آنلاین' : 'آفلاین'}</div></div>
+          </div>`;
         }).join('');
-      }
     }
-
     function openFriendsModal() { renderFriendsModal(); document.getElementById('friendsModal').style.display = 'flex'; }
     function closeFriendsModal() { document.getElementById('friendsModal').style.display = 'none'; }
-
     function acceptFriendReq(userId) {
-      const req = friendRequests.find(r => r.userId === userId);
-      if (!req) return;
+      const req = friendRequests.find(r => r.userId === userId); if (!req) return;
       friendRequests = friendRequests.filter(r => r.userId !== userId);
       if (!friendsList.some(f => f.userId === userId)) friendsList.push(req);
       saveEconomy(); syncPlayerUI(); renderFriendsModal();
       if (socket) socket.emit('friend_accept', { toUserId: userId, by: { userId: myPlayerId, name: playerName || 'Player', avatar: playerAvatarId } });
       showToast(`${req.name} به لیست دوستانت اضافه شد 🤝`);
     }
-    function rejectFriendReq(userId) {
-      friendRequests = friendRequests.filter(r => r.userId !== userId);
-      saveEconomy(); syncPlayerUI(); renderFriendsModal();
-      showToast('درخواست دوستی رد شد');
-    }
-
+    function rejectFriendReq(userId) { friendRequests = friendRequests.filter(r => r.userId !== userId); saveEconomy(); syncPlayerUI(); renderFriendsModal(); showToast('درخواست رد شد'); }
     function sendFriendRequestInGame() {
       if (gameMode !== 'online' || !gs || !socket) return;
-      const opp = gs.players[1 - myIndex];
-      if (!opp || !opp.userId) return showToast('اطلاعات حریف در دسترس نیست');
+      const opp = gs.players[1 - myIndex]; if (!opp || !opp.userId) return;
       if (friendsList.some(f => f.userId === opp.userId)) return showToast('قبلاً با هم دوست هستید!');
-      socket.emit('friend_request', {
-        toUserId: opp.userId,
-        from: { userId: myPlayerId, name: playerName || 'Player', avatar: playerAvatarId }
-      });
+      socket.emit('friend_request', { toUserId: opp.userId, from: { userId: myPlayerId, name: playerName || 'Player', avatar: playerAvatarId } });
       showToast(`درخواست دوستی برای ${opp.name} ارسال شد ➕`);
     }
 
     function renderPrivateLobby() {
       const box = document.getElementById('privateFriendsList');
-      if (friendsList.length === 0) {
-        box.innerHTML = `<div style="font-size:12px;color:var(--muted);text-align:center;padding:18px;">لیست دوستانت خالی است. ابتدا در بازی آنلاین درخواست دوستی بفرست.</div>`;
-        return;
-      }
-      box.innerHTML = friendsList.map(f => {
-        const isOnline = onlineUserIds.has(f.userId);
-        return `
-          <div class="friend-row">
-            <div class="friend-av av-sprite" style="background-position:${spritePos(f.avatar || 0)}">
-              <span class="status-dot ${isOnline ? 'online' : 'offline'}"></span>
-            </div>
-            <div class="friend-info">
-              <div class="friend-name">${f.name}</div>
-              <div class="friend-status-txt" style="color:${isOnline ? '#4ade80' : '#94a3b8'};">${isOnline ? 'آنلاین - آماده‌ی بازی' : 'آفلاین'}</div>
-            </div>
-            <button class="btn-invite" ${isOnline ? '' : 'disabled'} onclick="inviteFriendToGame('${f.userId}', '${f.name}')">دعوت به بازی</button>
+      box.innerHTML = friendsList.length === 0
+        ? `<div style="font-size:12px;color:var(--muted);text-align:center;padding:18px;">لیست دوستانت خالی است.</div>`
+        : friendsList.map(f => {
+          const isOnline = onlineUserIds.has(f.userId);
+          return `<div class="friend-row">
+            <div class="friend-av av-sprite" style="background-position:${spritePos(f.avatar || 0)}"><span class="status-dot ${isOnline ? 'online' : 'offline'}"></span></div>
+            <div class="friend-info"><div class="friend-name">${f.name}</div><div class="friend-status-txt" style="color:${isOnline ? '#4ade80' : '#94a3b8'};">${isOnline ? 'آنلاین' : 'آفلاین'}</div></div>
+            <button class="btn-invite" ${isOnline ? '' : 'disabled'} onclick="inviteFriendToGame('${f.userId}', '${f.name}')">دعوت</button>
           </div>`;
-      }).join('');
+        }).join('');
     }
     function openPrivateLobby() { renderPrivateLobby(); document.getElementById('privateLobbyModal').style.display = 'flex'; }
     function closePrivateLobby() { document.getElementById('privateLobbyModal').style.display = 'none'; }
-
     function inviteFriendToGame(userId, name) {
-      if (!socket) return showToast('اتصال آنلاین برقرار نیست');
-      socket.emit('invite_friend_game', {
-        toUserId: userId,
-        from: { userId: myPlayerId, name: playerName || 'Player', avatar: playerAvatarId }
-      });
+      if (!socket) return;
+      socket.emit('invite_friend_game', { toUserId: userId, from: { userId: myPlayerId, name: playerName || 'Player', avatar: playerAvatarId }, timeMin: selectedTimeMin, side: selectedOnlineSide });
       showToast(`دعوت‌نامه بازی برای ${name} ارسال شد ⏳`);
     }
-
     function acceptGameInvite() {
       if (!pendingGameInvite || !socket) return;
-      socket.emit('accept_friend_game', {
-        inviterId: pendingGameInvite.userId,
-        accepter: { userId: myPlayerId, name: playerName || 'Player', avatar: playerAvatarId }
-      });
-      pendingGameInvite = null;
-      document.getElementById('incomingInviteModal').style.display = 'none';
+      socket.emit('accept_friend_game', { inviterId: pendingGameInvite.from.userId, accepter: { userId: myPlayerId, name: playerName || 'Player', avatar: playerAvatarId }, timeMin: pendingGameInvite.timeMin, side: pendingGameInvite.side });
+      pendingGameInvite = null; document.getElementById('incomingInviteModal').style.display = 'none';
     }
-    function rejectGameInvite() {
-      pendingGameInvite = null;
-      document.getElementById('incomingInviteModal').style.display = 'none';
-    }
+    function rejectGameInvite() { pendingGameInvite = null; document.getElementById('incomingInviteModal').style.display = 'none'; }
 
     // ========== SHOP / CHAT / PROFILE ==========
     function switchShopTab(tab) {
@@ -1222,6 +1237,13 @@
 
     if (socket) {
       socket.emit('auth', { userId: myPlayerId, name: playerName || 'Player', avatarId: playerAvatarId });
+      socket.on('my_elo_update', (d) => {
+        myElo = d.elo || myElo;
+        stats.wins = d.wins ?? stats.wins;
+        stats.losses = d.losses ?? stats.losses;
+        saveEconomy(); syncPlayerUI();
+      });
+      socket.on('leaderboard_data', (list) => renderLeaderboard(list));
       socket.on('online_users', (ids) => {
         onlineUserIds = new Set(ids);
         if (document.getElementById('friendsModal').style.display === 'flex') renderFriendsModal();
@@ -1242,10 +1264,10 @@
           showToast(`✅ ${friend.name} درخواست دوستی تو را قبول کرد!`);
         }
       });
-      socket.on('game_invite_received', ({ from }) => {
-        pendingGameInvite = from;
-        applyAvatarToEl(document.getElementById('inviteFromAv'), from.avatar || 0);
-        document.getElementById('inviteFromText').textContent = `${from.name} تو را به یک بازی اختصاصی دعوت کرده است`;
+      socket.on('game_invite_received', (data) => {
+        pendingGameInvite = data;
+        applyAvatarToEl(document.getElementById('inviteFromAv'), data.from.avatar || 0);
+        document.getElementById('inviteFromText').textContent = `${data.from.name} تو را به بازی (${data.timeMin || 4} دقیقه) دعوت کرده است`;
         document.getElementById('incomingInviteModal').style.display = 'flex';
       });
       socket.on('invite_error', ({ msg }) => showToast(msg));
@@ -1256,10 +1278,10 @@
         gs.players[0].color = 'blue'; gs.players[1].color = 'red';
         const opp = gs.players[1 - myIndex];
         setTimeout(() => {
-          document.getElementById('gameModeTitle').textContent = 'ONLINE MATCH';
+          document.getElementById('gameModeTitle').textContent = `ONLINE • ${d.state.timeMin || 4} MIN`;
           document.getElementById('btnAddFriend').style.display = 'inline-flex';
           openScreen('game'); render();
-          playVsCurtain(opp.name || 'Opponent', opp.avatar ?? 0, opp.elo || '1200', '—', playerName || 'Player', playerAvatarId);
+          playVsCurtain(opp.name || 'Opponent', opp.avatar ?? 0, opp.elo || '1000', '—', playerName || 'Player', playerAvatarId);
         }, 500);
       });
       socket.on('game_update', (st) => {
@@ -1289,11 +1311,13 @@
     }
     function stopLobbyTimer() { if (lobbyTimerId) { clearInterval(lobbyTimerId); lobbyTimerId = null; } }
     function formatTime(sec) { return `${Math.floor(sec/60)}:${sec%60 < 10 ? '0' : ''}${sec%60}`; }
-    function startOnline() {
+    function startOnline(timeMin = 4, side = 'random') {
       if (!socket) return showToast('سرور آنلاین در دسترس نیست.');
-      gameMode = 'online'; lobbySeconds = 0; openScreen('lobby'); stopLobbyTimer();
+      gameMode = 'online'; lobbySeconds = 0;
+      document.getElementById('lobbyTimeControlLbl').textContent = `${timeMin} MIN`;
+      openScreen('lobby'); stopLobbyTimer();
       lobbyTimerId = setInterval(() => { lobbySeconds++; document.getElementById('lobbyTimer').textContent = formatTime(lobbySeconds); }, 1000);
-      socket.emit('find_match');
+      socket.emit('find_match', { timeMin, side });
     }
     function cancelLobby() { stopLobbyTimer(); if (socket) socket.emit('cancel_match'); openScreen('home'); }
 
@@ -1337,7 +1361,7 @@
       openScreen('game'); render();
       playVsCurtain(localOppName, localOppAvatarId, '1000', '—', playerName || 'Player', playerAvatarId);
     }
-    function restartCurrent() { if (gameMode === 'bot') startBotGame(); else if (gameMode === 'local') openLocalSetup(); else startOnline(); }
+    function restartCurrent() { if (gameMode === 'bot') startBotGame(); else if (gameMode === 'local') openLocalSetup(); else openCreateLobbyModal(); }
 
     function wallBlocks(walls, r1, c1, r2, c2) {
       for (const w of walls) {
@@ -1432,11 +1456,6 @@
       const isBot = (gameMode === 'bot');
       const isMeWin = (wi === myIndex);
 
-      if (isOnline) {
-        if (isMeWin) stats.wins++; else stats.losses++;
-        saveEconomy();
-      }
-
       if (isOnline && isMeWin) {
         const baseReward = 35; const vipBonus = isVip ? Math.round(baseReward * 0.1) : 0;
         coins += baseReward + vipBonus; saveEconomy(); syncPlayerUI();
@@ -1448,9 +1467,7 @@
         addXp(botXp);
       } else { document.getElementById('winReward').textContent = ''; }
 
-      // Show post-game chat ONLY in Online mode
       document.getElementById('postChatBox').style.display = isOnline ? 'block' : 'none';
-
       document.getElementById('winTitle').textContent = wi === 0
         ? (gameMode === 'local' ? `${gs.players[0].name} wins` : 'Blue wins')
         : (gameMode === 'local' ? `${gs.players[1].name} wins` : 'Red wins');
