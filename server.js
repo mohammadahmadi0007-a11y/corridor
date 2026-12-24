@@ -11,9 +11,9 @@ const io = new Server(server, {
 
 app.use(express.static(path.join(__dirname, 'public')));
 
-let waitingPlayer = null;
+// Queue by time control: e.g. { '2': socket, '4': socket, ... }
+const waitingPlayers = {};
 const rooms = {};
-// userId -> socket
 const onlineUsers = new Map();
 
 function wallBlocks(walls, r1, c1, r2, c2) {
@@ -58,8 +58,13 @@ function canPlaceWall(st, r, c, o) {
 }
 
 function broadcastPresence() {
-  const ids = Array.from(onlineUsers.keys());
-  io.emit('online_users', ids);
+  io.emit('online_users', Array.from(onlineUsers.keys()));
+}
+
+function assignSides(p1, p2, preferredSide) {
+  if (preferredSide === 'blue') return [p1, p2];
+  if (preferredSide === 'red') return [p2, p1];
+  return Math.random() < 0.5 ? [p1, p2] : [p2, p1];
 }
 
 io.on('connection', (socket) => {
@@ -75,41 +80,34 @@ io.on('connection', (socket) => {
     broadcastPresence();
   });
 
-  // جایزه ۵۰ سکه‌ای دعوت خودکار از طریق لینک
   socket.on('referral_joined', ({ inviterId, newUserId }) => {
     if (!inviterId || inviterId === newUserId) return;
     const inviterSocket = onlineUsers.get(inviterId);
-    if (inviterSocket) {
-      inviterSocket.emit('referral_reward', { amount: 50, from: newUserId });
-    }
+    if (inviterSocket) inviterSocket.emit('referral_reward', { amount: 50, from: newUserId });
   });
 
-  // ========== سیستم دوستان ==========
+  // ========== FRIENDS ==========
   socket.on('friend_request', ({ toUserId, from }) => {
     const target = onlineUsers.get(toUserId);
-    if (target) {
-      target.emit('friend_request_received', { from });
-    }
+    if (target) target.emit('friend_request_received', { from });
   });
 
   socket.on('friend_accept', ({ toUserId, by }) => {
     const target = onlineUsers.get(toUserId);
-    if (target) {
-      target.emit('friend_accepted', { friend: by });
-    }
+    if (target) target.emit('friend_accepted', { friend: by });
   });
 
-  // ========== دعوت به بازی اختصاصی (لابی دوستان) ==========
-  socket.on('invite_friend_game', ({ toUserId, from }) => {
+  // ========== PRIVATE ROOM INVITE ==========
+  socket.on('invite_friend_game', ({ toUserId, from, timeMin, side }) => {
     const target = onlineUsers.get(toUserId);
     if (target && target.connected) {
-      target.emit('game_invite_received', { from });
+      target.emit('game_invite_received', { from, timeMin: timeMin || 4, side: side || 'random' });
     } else {
       socket.emit('invite_error', { msg: 'این دوست الان آنلاین نیست.' });
     }
   });
 
-  socket.on('accept_friend_game', ({ inviterId, accepter }) => {
+  socket.on('accept_friend_game', ({ inviterId, accepter, timeMin, side }) => {
     const p1 = onlineUsers.get(inviterId);
     const p2 = socket;
     if (!p1 || !p1.connected) {
@@ -117,57 +115,69 @@ io.on('connection', (socket) => {
       return;
     }
 
+    const [blueP, redP] = assignSides(p1, p2, side);
     const roomId = `priv_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
-    p1.join(roomId);
-    p2.join(roomId);
+    blueP.join(roomId);
+    redP.join(roomId);
 
+    const tc = parseInt(timeMin, 10) || 4;
     const state = {
       turn: 0,
       winner: null,
       walls: [],
+      timeMin: tc,
       players: [
-        { id: p1.id, userId: p1.userId, name: p1.playerName || 'Player 1', avatar: p1.avatarId || 0, r: 8, c: 4, walls: 10, goal: 0, color: 'blue', elo: 1200 },
-        { id: p2.id, userId: p2.userId, name: accepter?.name || p2.playerName || 'Player 2', avatar: accepter?.avatar ?? p2.avatarId ?? 0, r: 0, c: 4, walls: 10, goal: 8, color: 'red', elo: 1200 }
+        { id: blueP.id, userId: blueP.userId, name: blueP.playerName || 'Player 1', avatar: blueP.avatarId || 0, r: 8, c: 4, walls: 10, goal: 0, color: 'blue', elo: 1200 },
+        { id: redP.id, userId: redP.userId, name: (redP.id === p2.id && accepter?.name) ? accepter.name : (redP.playerName || 'Player 2'), avatar: (redP.id === p2.id && accepter?.avatar !== undefined) ? accepter.avatar : (redP.avatarId || 0), r: 0, c: 4, walls: 10, goal: 8, color: 'red', elo: 1200 }
       ]
     };
 
     rooms[roomId] = state;
-    p1.emit('match_found', { roomId, you: 0, state });
-    p2.emit('match_found', { roomId, you: 1, state });
+    blueP.emit('match_found', { roomId, you: 0, state });
+    redP.emit('match_found', { roomId, you: 1, state });
   });
 
-  // جستجوی حریف رندوم آنلاین
-  socket.on('find_match', () => {
-    if (waitingPlayer && waitingPlayer.id !== socket.id && waitingPlayer.connected) {
-      const p1 = waitingPlayer;
-      const p2 = socket;
-      waitingPlayer = null;
+  // ========== PUBLIC MATCHMAKING WITH TIME CONTROL ==========
+  socket.on('find_match', ({ timeMin = 4, side = 'random' } = {}) => {
+    const tc = String(timeMin);
+    const queued = waitingPlayers[tc];
 
+    if (queued && queued.id !== socket.id && queued.connected) {
+      const p1 = queued;
+      const p2 = socket;
+      delete waitingPlayers[tc];
+
+      const [blueP, redP] = assignSides(p1, p2, side);
       const roomId = `room_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
-      p1.join(roomId);
-      p2.join(roomId);
+      blueP.join(roomId);
+      redP.join(roomId);
 
       const state = {
         turn: 0,
         winner: null,
         walls: [],
+        timeMin: parseInt(tc, 10) || 4,
         players: [
-          { id: p1.id, userId: p1.userId, name: p1.playerName || 'Player 1', avatar: p1.avatarId || 0, r: 8, c: 4, walls: 10, goal: 0, color: 'blue', elo: 1200 },
-          { id: p2.id, userId: p2.userId, name: p2.playerName || 'Player 2', avatar: p2.avatarId || 0, r: 0, c: 4, walls: 10, goal: 8, color: 'red', elo: 1200 }
+          { id: blueP.id, userId: blueP.userId, name: blueP.playerName || 'Player 1', avatar: blueP.avatarId || 0, r: 8, c: 4, walls: 10, goal: 0, color: 'blue', elo: 1200 },
+          { id: redP.id, userId: redP.userId, name: redP.playerName || 'Player 2', avatar: redP.avatarId || 0, r: 0, c: 4, walls: 10, goal: 8, color: 'red', elo: 1200 }
         ]
       };
 
       rooms[roomId] = state;
-      p1.emit('match_found', { roomId, you: 0, state });
-      p2.emit('match_found', { roomId, you: 1, state });
+      blueP.emit('match_found', { roomId, you: 0, state });
+      redP.emit('match_found', { roomId, you: 1, state });
     } else {
-      waitingPlayer = socket;
+      // Remove from any other queue first
+      for (const k of Object.keys(waitingPlayers)) {
+        if (waitingPlayers[k]?.id === socket.id) delete waitingPlayers[k];
+      }
+      waitingPlayers[tc] = socket;
     }
   });
 
   socket.on('cancel_match', () => {
-    if (waitingPlayer && waitingPlayer.id === socket.id) {
-      waitingPlayer = null;
+    for (const k of Object.keys(waitingPlayers)) {
+      if (waitingPlayers[k]?.id === socket.id) delete waitingPlayers[k];
     }
   });
 
@@ -206,7 +216,9 @@ io.on('connection', (socket) => {
   });
 
   socket.on('disconnect', () => {
-    if (waitingPlayer && waitingPlayer.id === socket.id) waitingPlayer = null;
+    for (const k of Object.keys(waitingPlayers)) {
+      if (waitingPlayers[k]?.id === socket.id) delete waitingPlayers[k];
+    }
     if (socket.userId && onlineUsers.get(socket.userId)?.id === socket.id) {
       onlineUsers.delete(socket.userId);
       broadcastPresence();
