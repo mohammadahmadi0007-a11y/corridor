@@ -1,6 +1,7 @@
 const express = require('express');
 const http = require('http');
 const path = require('path');
+const crypto = require('crypto');
 const { Server } = require('socket.io');
 
 const app = express();
@@ -14,31 +15,118 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 const BALE_BOT_TOKEN = process.env.BALE_BOT_TOKEN || '';
 const BALE_PROVIDER_TOKEN = process.env.BALE_PROVIDER_TOKEN || '';
+const BALE_BOT_USERNAME = (process.env.BALE_BOT_USERNAME || 'koridor_bazi_bot').replace(/^@/, '');
+const PUBLIC_URL = process.env.PUBLIC_URL || 'https://mohammad007.liara.run';
+
 const ONLINE_MIN_COINS = 20;
+const BASE_START_COINS = 100;
 const REFERRAL_REWARD = 30;
+const RENAME_FIRST_COST = 50;
+const RENAME_NEXT_COST = 75;
+const DAILY_FREE_COINS = 10;
+const ONLINE_WIN_COINS = 35;
+
+const AVATAR_PRICES = {
+  0: 0, 1: 50, 2: 60, 3: 70, 4: 80, 5: 90, 6: 100, 7: 110, 8: 120, 9: 150,
+  10: 0, 11: 50, 12: 60, 13: 70, 14: 80, 15: 90, 16: 100, 17: 110, 18: 120, 19: 150
+};
+
+const COIN_PACKS = {
+  200: { coins: 200, amountToman: 11000, vipDays: 0, name: 'بسته کوچک' },
+  300: { coins: 300, amountToman: 16000, vipDays: 3, name: 'بسته متوسط' },
+  400: { coins: 400, amountToman: 22000, vipDays: 7, name: 'بسته بزرگ' },
+  500: { coins: 500, amountToman: 28000, vipDays: 15, name: 'بسته خیلی بزرگ' },
+  600: { coins: 600, amountToman: 34000, vipDays: 20, name: 'بسته لاکچری' },
+  1000: { coins: 1000, amountToman: 50000, vipDays: 30, name: 'بسته سلاطین' }
+};
+
+const VIP_PLANS = {
+  30: { coins: 0, amountToman: 39000, vipDays: 30, name: 'اشتراک VIP ۳۰ روزه' }
+};
 
 const waitingPlayers = {};
 const rooms = {};
 const onlineUsers = new Map();
 const playersDB = new Map();
 const rewardedReferrals = new Set();
+const pendingInvoices = new Map();
+
+function todayKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+}
+
+function isVipActive(p) {
+  return Boolean(p && p.vipUntil && p.vipUntil > Date.now());
+}
+
+function getVipRemainingDays(p) {
+  if (!isVipActive(p)) return 0;
+  return Math.ceil((p.vipUntil - Date.now()) / (1000 * 60 * 60 * 24));
+}
 
 function getOrCreatePlayer(userId, name, avatar) {
   if (!playersDB.has(userId)) {
     playersDB.set(userId, {
       userId,
       name: name || 'Player',
-      avatar: typeof avatar === 'number' ? avatar : 0,
+      avatar: typeof avatar === 'number' && AVATAR_PRICES[avatar] === 0 ? avatar : 0,
+      ownedAvatars: [0, 10],
+      coins: BASE_START_COINS,
+      vipUntil: 0,
+      renameCount: 0,
+      lastFreeDate: '',
+      referredBy: null,
       elo: 1000,
       wins: 0,
-      losses: 0
+      losses: 0,
+      xp: 0,
+      level: 1
     });
   } else {
     const p = playersDB.get(userId);
-    if (name) p.name = name;
-    if (typeof avatar === 'number') p.avatar = avatar;
+    if (name && typeof name === 'string') p.name = name.trim().slice(0, 16) || p.name;
   }
   return playersDB.get(userId);
+}
+
+function serializeEconomy(p) {
+  return {
+    userId: p.userId,
+    name: p.name,
+    avatar: p.avatar,
+    ownedAvatars: p.ownedAvatars,
+    coins: p.coins,
+    isVip: isVipActive(p),
+    vipDays: getVipRemainingDays(p),
+    renameCount: p.renameCount,
+    lastFreeDate: p.lastFreeDate,
+    elo: p.elo,
+    wins: p.wins,
+    losses: p.losses,
+    xp: p.xp,
+    level: p.level
+  };
+}
+
+function emitEconomy(socket, p) {
+  if (socket && p) socket.emit('economy_sync', serializeEconomy(p));
+}
+
+function xpNeededFor(lvl) {
+  return 100 + (lvl - 1) * 20;
+}
+
+function addServerXp(p, amount) {
+  if (!p || p.level >= 500) return false;
+  p.xp += amount;
+  let leveled = false;
+  while (p.level < 500 && p.xp >= xpNeededFor(p.level)) {
+    p.xp -= xpNeededFor(p.level);
+    p.level += 1;
+    leveled = true;
+  }
+  return leveled;
 }
 
 function updateEloRatings(winnerId, loserId) {
@@ -54,12 +142,30 @@ function updateEloRatings(winnerId, loserId) {
   l.elo = Math.max(100, Math.round(l.elo + K * (0 - expectedL)));
   w.wins += 1;
   l.losses += 1;
+
+  const winReward = ONLINE_WIN_COINS + (isVipActive(w) ? Math.round(ONLINE_WIN_COINS * 0.1) : 0);
+  w.coins += winReward;
+  addServerXp(w, 40);
+  addServerXp(l, 10);
+
+  const wSock = onlineUsers.get(winnerId);
+  const lSock = onlineUsers.get(loserId);
+  if (wSock) emitEconomy(wSock, w);
+  if (lSock) emitEconomy(lSock, l);
 }
 
 function getLeaderboardData() {
   return Array.from(playersDB.values())
     .sort((a, b) => b.elo - a.elo || b.wins - a.wins)
-    .slice(0, 50);
+    .slice(0, 50)
+    .map(p => ({
+      userId: p.userId,
+      name: p.name,
+      avatar: p.avatar,
+      elo: p.elo,
+      wins: p.wins,
+      losses: p.losses
+    }));
 }
 
 function wallBlocks(walls, r1, c1, r2, c2) {
@@ -113,65 +219,180 @@ function assignSides(p1, p2, preferredSide) {
   return Math.random() < 0.5 ? [p1, p2] : [p2, p1];
 }
 
-// Endpoint آماده‌سازی فاکتور بله (در صورت تنظیم توکن‌ها در لیارا)
+function applyVerifiedPayment(invoiceId) {
+  const inv = pendingInvoices.get(invoiceId);
+  if (!inv || inv.paid) return null;
+  inv.paid = true;
+
+  const p = getOrCreatePlayer(inv.userId);
+  const bonus = inv.kind === 'coins' && isVipActive(p) ? Math.round(inv.coins * 0.1) : 0;
+  const totalCoins = inv.coins + bonus;
+
+  p.coins += totalCoins;
+  if (inv.vipDays > 0) {
+    const baseTime = Math.max(Date.now(), p.vipUntil || 0);
+    p.vipUntil = baseTime + inv.vipDays * 24 * 60 * 60 * 1000;
+  }
+
+  const sock = onlineUsers.get(inv.userId);
+  if (sock) {
+    emitEconomy(sock, p);
+    sock.emit('bale_payment_confirmed', {
+      invoiceId,
+      coins: totalCoins,
+      vipDays: inv.vipDays,
+      packName: inv.packName
+    });
+  }
+  return serializeEconomy(p);
+}
+
+app.get('/api/bale/config', (req, res) => {
+  res.json({
+    ok: true,
+    botUsername: BALE_BOT_USERNAME,
+    publicUrl: PUBLIC_URL,
+    paymentConfigured: Boolean(BALE_BOT_TOKEN && BALE_PROVIDER_TOKEN)
+  });
+});
+
 app.post('/api/bale/create-invoice', async (req, res) => {
   try {
-    const { userId, packName, amountToman, coins, vipDays } = req.body || {};
+    const { userId, kind, packKey } = req.body || {};
+    if (!userId) return res.status(400).json({ ok: false, message: 'شناسه کاربر نامعتبر است.' });
+
     if (!BALE_BOT_TOKEN || !BALE_PROVIDER_TOKEN) {
       return res.status(503).json({
         ok: false,
         configured: false,
-        message: 'توکن کیف پول بله هنوز در لیارا تنظیم نشده است.'
+        message: 'پرداخت کیف پول بله فعال نیست. BALE_PROVIDER_TOKEN را در لیارا تنظیم کنید.'
       });
     }
 
-    const payload = {
-      userId,
-      packName,
-      coins,
-      vipDays: vipDays || 0,
-      ts: Date.now()
-    };
+    let spec = null;
+    if (kind === 'vip') {
+      spec = VIP_PLANS[String(packKey || '30')];
+    } else {
+      spec = COIN_PACKS[Number(packKey)];
+    }
 
-    const rialAmount = Math.round((Number(amountToman) || 0) * 10);
+    if (!spec) return res.status(400).json({ ok: false, message: 'بسته انتخاب‌شده معتبر نیست.' });
+
+    const invoiceId = crypto.randomBytes(12).toString('hex');
+    pendingInvoices.set(invoiceId, {
+      invoiceId,
+      userId: String(userId),
+      kind: kind === 'vip' ? 'vip' : 'coins',
+      coins: spec.coins,
+      vipDays: spec.vipDays,
+      packName: spec.name,
+      paid: false,
+      createdAt: Date.now()
+    });
+
+    const rialAmount = Math.round(spec.amountToman * 10);
     const response = await fetch(`https://tapi.bale.ai/bot${BALE_BOT_TOKEN}/createInvoiceLink`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        title: packName || 'بسته سکه Quoridor Pro',
-        description: `خرید ${coins} سکه${vipDays ? ` + ${vipDays} روز VIP` : ''}`,
-        payload: JSON.stringify(payload),
+        title: spec.name,
+        description: spec.coins > 0
+          ? `خرید ${spec.coins} سکه${spec.vipDays ? ` + ${spec.vipDays} روز VIP` : ''}`
+          : `فعال‌سازی ${spec.name}`,
+        payload: JSON.stringify({ invoiceId }),
         provider_token: BALE_PROVIDER_TOKEN,
         currency: 'IRR',
-        prices: [{ label: packName || 'بسته سکه', amount: rialAmount }]
+        prices: [{ label: spec.name, amount: rialAmount }]
       })
     });
 
     const data = await response.json();
     if (!data.ok || !data.result) {
-      return res.status(400).json({ ok: false, message: data.description || 'خطا در ساخت فاکتور بله' });
+      pendingInvoices.delete(invoiceId);
+      return res.status(400).json({ ok: false, message: data.description || 'خطا در ساخت فاکتور بله.' });
     }
-    res.json({ ok: true, invoiceLink: data.result });
+
+    res.json({ ok: true, invoiceId, invoiceLink: data.result });
   } catch (err) {
-    res.status(500).json({ ok: false, message: 'خطای ارتباط با سرور بله' });
+    res.status(500).json({ ok: false, message: 'خطای ارتباط با سرور بله.' });
+  }
+});
+
+app.post('/api/bale/webhook', async (req, res) => {
+  try {
+    const update = req.body || {};
+
+    if (update.pre_checkout_query && BALE_BOT_TOKEN) {
+      let ok = false;
+      try {
+        const parsed = JSON.parse(update.pre_checkout_query.invoice_payload || '{}');
+        const inv = pendingInvoices.get(parsed.invoiceId);
+        ok = Boolean(inv && !inv.paid);
+      } catch (e) {}
+      await fetch(`https://tapi.bale.ai/bot${BALE_BOT_TOKEN}/answerPreCheckoutQuery`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pre_checkout_query_id: update.pre_checkout_query.id, ok })
+      });
+      return res.json({ ok: true });
+    }
+
+    const msg = update.message;
+    if (msg && msg.successful_payment && BALE_BOT_TOKEN) {
+      let invoiceId = '';
+      try {
+        const parsed = JSON.parse(msg.successful_payment.invoice_payload || '{}');
+        invoiceId = parsed.invoiceId || '';
+      } catch (e) {}
+
+      const applied = applyVerifiedPayment(invoiceId);
+      await fetch(`https://tapi.bale.ai/bot${BALE_BOT_TOKEN}/sendMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          chat_id: msg.chat.id,
+          text: applied
+            ? '✅ پرداخت شما تأیید شد! سکه‌ها و اشتراک به حساب شما اضافه شدند.'
+            : '⚠️ پرداخت دریافت شد؛ در حال بررسی وضعیت فاکتور.'
+        })
+      });
+      return res.json({ ok: true });
+    }
+
+    if (msg && typeof msg.text === 'string' && msg.text.startsWith('/start') && BALE_BOT_TOKEN) {
+      const parts = msg.text.trim().split(/\s+/);
+      const refParam = parts[1] ? `?ref=${encodeURIComponent(parts[1])}` : '';
+      const webAppUrl = `${PUBLIC_URL}/${refParam}`;
+
+      await fetch(`https://tapi.bale.ai/bot${BALE_BOT_TOKEN}/sendMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          chat_id: msg.chat.id,
+          text: '🎮 به Quoridor Pro خوش آمدی! برای شروع بازی روی دکمه زیر بزن:',
+          reply_markup: {
+            inline_keyboard: [[{ text: '🚀 ورود به بازی', web_app: { url: webAppUrl } }]]
+          }
+        })
+      });
+    }
+
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ ok: false });
   }
 });
 
 io.on('connection', (socket) => {
   socket.userId = null;
-  socket.playerName = 'Player';
-  socket.avatarId = 0;
-  socket.coins = 100;
 
-  socket.on('auth', ({ userId, name, avatarId, coins }) => {
-    socket.userId = userId || socket.id;
-    socket.playerName = name || 'Player';
-    socket.avatarId = typeof avatarId === 'number' ? avatarId : 0;
-    if (typeof coins === 'number' && !Number.isNaN(coins)) socket.coins = coins;
-
-    const pData = getOrCreatePlayer(socket.userId, socket.playerName, socket.avatarId);
-    onlineUsers.set(socket.userId, socket);
-    socket.emit('my_elo_update', { elo: pData.elo, wins: pData.wins, losses: pData.losses });
+  socket.on('auth', ({ userId, name }) => {
+    const cleanId = String(userId || socket.id).slice(0, 64);
+    socket.userId = cleanId;
+    const p = getOrCreatePlayer(cleanId, name);
+    onlineUsers.set(cleanId, socket);
+    emitEconomy(socket, p);
+    socket.emit('my_elo_update', { elo: p.elo, wins: p.wins, losses: p.losses });
     broadcastPresence();
   });
 
@@ -179,17 +400,99 @@ io.on('connection', (socket) => {
     socket.emit('leaderboard_data', getLeaderboardData());
   });
 
-  // جایزه ۳۰ سکه‌ای دعوت اعضا برای هر دو طرف
+  socket.on('claim_daily_free', () => {
+    if (!socket.userId) return;
+    const p = getOrCreatePlayer(socket.userId);
+    const today = todayKey();
+    if (p.lastFreeDate === today) {
+      socket.emit('economy_error', { msg: 'سکه رایگان امروز قبلاً دریافت شده است.' });
+      return;
+    }
+    p.lastFreeDate = today;
+    p.coins += DAILY_FREE_COINS;
+    emitEconomy(socket, p);
+    socket.emit('economy_notice', { msg: `+${DAILY_FREE_COINS} سکه رایگان امروز اضافه شد! 🎁` });
+  });
+
+  socket.on('buy_avatar', ({ avatarId }) => {
+    if (!socket.userId) return;
+    const id = Number(avatarId);
+    if (!Object.prototype.hasOwnProperty.call(AVATAR_PRICES, id)) {
+      socket.emit('economy_error', { msg: 'آواتار نامعتبر است.' });
+      return;
+    }
+    const p = getOrCreatePlayer(socket.userId);
+    if (p.ownedAvatars.includes(id) || AVATAR_PRICES[id] === 0) {
+      if (!p.ownedAvatars.includes(id)) p.ownedAvatars.push(id);
+      p.avatar = id;
+      emitEconomy(socket, p);
+      socket.emit('economy_notice', { msg: 'آواتار فعال شد ✅' });
+      return;
+    }
+    const price = AVATAR_PRICES[id];
+    if (p.coins < price) {
+      socket.emit('economy_error', { msg: `سکه کافی نیست! (${price} سکه لازم است)` });
+      return;
+    }
+    p.coins -= price;
+    p.ownedAvatars.push(id);
+    p.avatar = id;
+    emitEconomy(socket, p);
+    socket.emit('economy_notice', { msg: 'آواتار خریداری و فعال شد 🎉' });
+  });
+
+  socket.on('rename_player', ({ name }) => {
+    if (!socket.userId) return;
+    const clean = String(name || '').trim().slice(0, 16);
+    if (clean.length < 2) {
+      socket.emit('economy_error', { msg: 'نام باید حداقل ۲ حرف باشد.' });
+      return;
+    }
+    const p = getOrCreatePlayer(socket.userId);
+    const cost = p.renameCount === 0 ? RENAME_FIRST_COST : RENAME_NEXT_COST;
+    if (p.coins < cost) {
+      socket.emit('economy_error', { msg: `سکه کافی نیست! (${cost} سکه لازم است)` });
+      return;
+    }
+    p.coins -= cost;
+    p.name = clean;
+    p.renameCount += 1;
+    emitEconomy(socket, p);
+    socket.emit('economy_notice', { msg: 'نام کاربری تغییر کرد ✅' });
+  });
+
+  socket.on('report_bot_win', ({ elo }) => {
+    if (!socket.userId) return;
+    const p = getOrCreatePlayer(socket.userId);
+    const botElo = Number(elo) || 1275;
+    const xpGain = botElo <= 950 ? 15 : botElo <= 1550 ? 25 : 35;
+    addServerXp(p, xpGain);
+    emitEconomy(socket, p);
+  });
+
   socket.on('referral_joined', ({ inviterId, newUserId }) => {
     if (!inviterId || !newUserId || inviterId === newUserId) return;
     const pairKey = `${inviterId}:${newUserId}`;
     if (rewardedReferrals.has(pairKey)) return;
-    rewardedReferrals.add(pairKey);
 
-    const inviterSocket = onlineUsers.get(inviterId);
-    if (inviterSocket) {
-      inviterSocket.coins = (inviterSocket.coins || 0) + REFERRAL_REWARD;
-      inviterSocket.emit('referral_reward', { amount: REFERRAL_REWARD, from: newUserId });
+    const inviter = playersDB.get(inviterId);
+    const invited = getOrCreatePlayer(newUserId);
+    if (!inviter || invited.referredBy) return;
+
+    rewardedReferrals.add(pairKey);
+    invited.referredBy = inviterId;
+    inviter.coins += REFERRAL_REWARD;
+    invited.coins += REFERRAL_REWARD;
+
+    const inviterSock = onlineUsers.get(inviterId);
+    const invitedSock = onlineUsers.get(newUserId);
+    if (inviterSock) {
+      emitEconomy(inviterSock, inviter);
+      inviterSock.emit('referral_reward', { amount: REFERRAL_REWARD, from: newUserId });
+    }
+    if (invitedSock) {
+      emitEconomy(invitedSock, invited);
+      invitedSock.emit('referral_reward', { amount: REFERRAL_REWARD, from: inviterId });
     }
   });
 
@@ -204,7 +507,8 @@ io.on('connection', (socket) => {
   });
 
   socket.on('invite_friend_game', ({ toUserId, from, timeMin, side }) => {
-    if ((socket.coins ?? 0) < ONLINE_MIN_COINS) {
+    const me = socket.userId ? getOrCreatePlayer(socket.userId) : null;
+    if (!me || me.coins < ONLINE_MIN_COINS) {
       socket.emit('invite_error', { msg: `برای بازی آنلاین حداقل ${ONLINE_MIN_COINS} سکه لازم است.` });
       return;
     }
@@ -216,14 +520,16 @@ io.on('connection', (socket) => {
     }
   });
 
-  socket.on('accept_friend_game', ({ inviterId, accepter, timeMin, side }) => {
+  socket.on('accept_friend_game', ({ inviterId, timeMin, side }) => {
     const p1 = onlineUsers.get(inviterId);
     const p2 = socket;
-    if (!p1 || !p1.connected) {
+    if (!p1 || !p1.connected || !p1.userId || !p2.userId) {
       socket.emit('invite_error', { msg: 'دوستت آفلاین شده است.' });
       return;
     }
-    if ((p1.coins ?? 0) < ONLINE_MIN_COINS || (p2.coins ?? 0) < ONLINE_MIN_COINS) {
+    const d1 = getOrCreatePlayer(p1.userId);
+    const d2 = getOrCreatePlayer(p2.userId);
+    if (d1.coins < ONLINE_MIN_COINS || d2.coins < ONLINE_MIN_COINS) {
       socket.emit('invite_error', { msg: `هر دو بازیکن باید حداقل ${ONLINE_MIN_COINS} سکه داشته باشند.` });
       return;
     }
@@ -233,8 +539,8 @@ io.on('connection', (socket) => {
     blueP.join(roomId);
     redP.join(roomId);
 
-    const bStats = getOrCreatePlayer(blueP.userId, blueP.playerName, blueP.avatarId);
-    const rStats = getOrCreatePlayer(redP.userId, redP.playerName, redP.avatarId);
+    const bStats = getOrCreatePlayer(blueP.userId);
+    const rStats = getOrCreatePlayer(redP.userId);
 
     const state = {
       turn: 0,
@@ -252,9 +558,9 @@ io.on('connection', (socket) => {
     redP.emit('match_found', { roomId, you: 1, state });
   });
 
-  socket.on('find_match', ({ timeMin = 4, side = 'random', coins } = {}) => {
-    if (typeof coins === 'number') socket.coins = coins;
-    if ((socket.coins ?? 0) < ONLINE_MIN_COINS) {
+  socket.on('find_match', ({ timeMin = 4, side = 'random' } = {}) => {
+    const me = socket.userId ? getOrCreatePlayer(socket.userId) : null;
+    if (!me || me.coins < ONLINE_MIN_COINS) {
       socket.emit('match_error', { msg: `برای بازی آنلاین حتماً باید حداقل ${ONLINE_MIN_COINS} سکه داشته باشید.` });
       return;
     }
@@ -262,7 +568,14 @@ io.on('connection', (socket) => {
     const tc = String(timeMin);
     const queued = waitingPlayers[tc];
 
-    if (queued && queued.id !== socket.id && queued.connected) {
+    if (queued && queued.id !== socket.id && queued.connected && queued.userId) {
+      const qData = getOrCreatePlayer(queued.userId);
+      if (qData.coins < ONLINE_MIN_COINS) {
+        delete waitingPlayers[tc];
+        waitingPlayers[tc] = socket;
+        return;
+      }
+
       const p1 = queued;
       const p2 = socket;
       delete waitingPlayers[tc];
@@ -272,8 +585,8 @@ io.on('connection', (socket) => {
       blueP.join(roomId);
       redP.join(roomId);
 
-      const bStats = getOrCreatePlayer(blueP.userId, blueP.playerName, blueP.avatarId);
-      const rStats = getOrCreatePlayer(redP.userId, redP.playerName, redP.avatarId);
+      const bStats = getOrCreatePlayer(blueP.userId);
+      const rStats = getOrCreatePlayer(redP.userId);
 
       const state = {
         turn: 0,
@@ -316,10 +629,10 @@ io.on('connection', (socket) => {
       const winnerP = st.players[st.winner];
       const loserP = st.players[1 - st.winner];
       updateEloRatings(winnerP.userId, loserP.userId);
-      const wSocket = onlineUsers.get(winnerP.userId);
-      const lSocket = onlineUsers.get(loserP.userId);
       const wData = playersDB.get(winnerP.userId);
       const lData = playersDB.get(loserP.userId);
+      const wSocket = onlineUsers.get(winnerP.userId);
+      const lSocket = onlineUsers.get(loserP.userId);
       if (wSocket && wData) wSocket.emit('my_elo_update', { elo: wData.elo, wins: wData.wins, losses: wData.losses });
       if (lSocket && lData) lSocket.emit('my_elo_update', { elo: lData.elo, wins: lData.wins, losses: lData.losses });
     } else {
