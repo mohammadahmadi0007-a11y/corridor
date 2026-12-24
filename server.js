@@ -11,10 +11,50 @@ const io = new Server(server, {
 
 app.use(express.static(path.join(__dirname, 'public')));
 
-// Queue by time control: e.g. { '2': socket, '4': socket, ... }
 const waitingPlayers = {};
 const rooms = {};
 const onlineUsers = new Map();
+// userId -> { userId, name, avatar, elo, wins, losses }
+const playersDB = new Map();
+
+function getOrCreatePlayer(userId, name, avatar) {
+  if (!playersDB.has(userId)) {
+    playersDB.set(userId, {
+      userId,
+      name: name || 'Player',
+      avatar: typeof avatar === 'number' ? avatar : 0,
+      elo: 1000,
+      wins: 0,
+      losses: 0
+    });
+  } else {
+    const p = playersDB.get(userId);
+    if (name) p.name = name;
+    if (typeof avatar === 'number') p.avatar = avatar;
+  }
+  return playersDB.get(userId);
+}
+
+function updateEloRatings(winnerId, loserId) {
+  const w = playersDB.get(winnerId);
+  const l = playersDB.get(loserId);
+  if (!w || !l) return;
+
+  const K = 32;
+  const expectedW = 1 / (1 + Math.pow(10, (l.elo - w.elo) / 400));
+  const expectedL = 1 - expectedW;
+
+  w.elo = Math.max(100, Math.round(w.elo + K * (1 - expectedW)));
+  l.elo = Math.max(100, Math.round(l.elo + K * (0 - expectedL)));
+  w.wins += 1;
+  l.losses += 1;
+}
+
+function getLeaderboardData() {
+  return Array.from(playersDB.values())
+    .sort((a, b) => b.elo - a.elo || b.wins - a.wins)
+    .slice(0, 50);
+}
 
 function wallBlocks(walls, r1, c1, r2, c2) {
   for (const w of walls) {
@@ -76,8 +116,14 @@ io.on('connection', (socket) => {
     socket.userId = userId || socket.id;
     socket.playerName = name || 'Player';
     socket.avatarId = typeof avatarId === 'number' ? avatarId : 0;
+    const pData = getOrCreatePlayer(socket.userId, socket.playerName, socket.avatarId);
     onlineUsers.set(socket.userId, socket);
+    socket.emit('my_elo_update', { elo: pData.elo, wins: pData.wins, losses: pData.losses });
     broadcastPresence();
+  });
+
+  socket.on('get_leaderboard', () => {
+    socket.emit('leaderboard_data', getLeaderboardData());
   });
 
   socket.on('referral_joined', ({ inviterId, newUserId }) => {
@@ -86,7 +132,6 @@ io.on('connection', (socket) => {
     if (inviterSocket) inviterSocket.emit('referral_reward', { amount: 50, from: newUserId });
   });
 
-  // ========== FRIENDS ==========
   socket.on('friend_request', ({ toUserId, from }) => {
     const target = onlineUsers.get(toUserId);
     if (target) target.emit('friend_request_received', { from });
@@ -97,7 +142,6 @@ io.on('connection', (socket) => {
     if (target) target.emit('friend_accepted', { friend: by });
   });
 
-  // ========== PRIVATE ROOM INVITE ==========
   socket.on('invite_friend_game', ({ toUserId, from, timeMin, side }) => {
     const target = onlineUsers.get(toUserId);
     if (target && target.connected) {
@@ -120,15 +164,17 @@ io.on('connection', (socket) => {
     blueP.join(roomId);
     redP.join(roomId);
 
-    const tc = parseInt(timeMin, 10) || 4;
+    const bStats = getOrCreatePlayer(blueP.userId, blueP.playerName, blueP.avatarId);
+    const rStats = getOrCreatePlayer(redP.userId, redP.playerName, redP.avatarId);
+
     const state = {
       turn: 0,
       winner: null,
       walls: [],
-      timeMin: tc,
+      timeMin: parseInt(timeMin, 10) || 4,
       players: [
-        { id: blueP.id, userId: blueP.userId, name: blueP.playerName || 'Player 1', avatar: blueP.avatarId || 0, r: 8, c: 4, walls: 10, goal: 0, color: 'blue', elo: 1200 },
-        { id: redP.id, userId: redP.userId, name: (redP.id === p2.id && accepter?.name) ? accepter.name : (redP.playerName || 'Player 2'), avatar: (redP.id === p2.id && accepter?.avatar !== undefined) ? accepter.avatar : (redP.avatarId || 0), r: 0, c: 4, walls: 10, goal: 8, color: 'red', elo: 1200 }
+        { id: blueP.id, userId: blueP.userId, name: bStats.name, avatar: bStats.avatar, r: 8, c: 4, walls: 10, goal: 0, color: 'blue', elo: bStats.elo },
+        { id: redP.id, userId: redP.userId, name: rStats.name, avatar: rStats.avatar, r: 0, c: 4, walls: 10, goal: 8, color: 'red', elo: rStats.elo }
       ]
     };
 
@@ -137,7 +183,6 @@ io.on('connection', (socket) => {
     redP.emit('match_found', { roomId, you: 1, state });
   });
 
-  // ========== PUBLIC MATCHMAKING WITH TIME CONTROL ==========
   socket.on('find_match', ({ timeMin = 4, side = 'random' } = {}) => {
     const tc = String(timeMin);
     const queued = waitingPlayers[tc];
@@ -152,14 +197,17 @@ io.on('connection', (socket) => {
       blueP.join(roomId);
       redP.join(roomId);
 
+      const bStats = getOrCreatePlayer(blueP.userId, blueP.playerName, blueP.avatarId);
+      const rStats = getOrCreatePlayer(redP.userId, redP.playerName, redP.avatarId);
+
       const state = {
         turn: 0,
         winner: null,
         walls: [],
         timeMin: parseInt(tc, 10) || 4,
         players: [
-          { id: blueP.id, userId: blueP.userId, name: blueP.playerName || 'Player 1', avatar: blueP.avatarId || 0, r: 8, c: 4, walls: 10, goal: 0, color: 'blue', elo: 1200 },
-          { id: redP.id, userId: redP.userId, name: redP.playerName || 'Player 2', avatar: redP.avatarId || 0, r: 0, c: 4, walls: 10, goal: 8, color: 'red', elo: 1200 }
+          { id: blueP.id, userId: blueP.userId, name: bStats.name, avatar: bStats.avatar, r: 8, c: 4, walls: 10, goal: 0, color: 'blue', elo: bStats.elo },
+          { id: redP.id, userId: redP.userId, name: rStats.name, avatar: rStats.avatar, r: 0, c: 4, walls: 10, goal: 8, color: 'red', elo: rStats.elo }
         ]
       };
 
@@ -167,7 +215,6 @@ io.on('connection', (socket) => {
       blueP.emit('match_found', { roomId, you: 0, state });
       redP.emit('match_found', { roomId, you: 1, state });
     } else {
-      // Remove from any other queue first
       for (const k of Object.keys(waitingPlayers)) {
         if (waitingPlayers[k]?.id === socket.id) delete waitingPlayers[k];
       }
@@ -189,8 +236,20 @@ io.on('connection', (socket) => {
 
     p.r = r;
     p.c = c;
-    if (p.r === p.goal) st.winner = st.turn;
-    else st.turn = 1 - st.turn;
+    if (p.r === p.goal) {
+      st.winner = st.turn;
+      const winnerP = st.players[st.winner];
+      const loserP = st.players[1 - st.winner];
+      updateEloRatings(winnerP.userId, loserP.userId);
+      const wSocket = onlineUsers.get(winnerP.userId);
+      const lSocket = onlineUsers.get(loserP.userId);
+      const wData = playersDB.get(winnerP.userId);
+      const lData = playersDB.get(loserP.userId);
+      if (wSocket && wData) wSocket.emit('my_elo_update', { elo: wData.elo, wins: wData.wins, losses: wData.losses });
+      if (lSocket && lData) lSocket.emit('my_elo_update', { elo: lData.elo, wins: lData.wins, losses: lData.losses });
+    } else {
+      st.turn = 1 - st.turn;
+    }
     io.to(roomId).emit('game_update', st);
   });
 
