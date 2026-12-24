@@ -167,9 +167,9 @@
     .daily-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 14px 0; direction: ltr; }
     .daily-day { background: #121a2e; border: 1.5px solid rgba(168, 85, 247, 0.35); border-radius: 14px; padding: 9px 3px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px; }
     .daily-day.today { border-color: #e879f9; background: rgba(168, 85, 247, 0.16); box-shadow: 0 0 10px rgba(232, 121, 249, 0.45); }
-    .daily-day.claimed { opacity: 0.55; border-color: #22c55e; }
+    .daily-day.claimed { opacity: 0.65; border-color: #22c55e; }
     .daily-day small { font-size: 9px; color: var(--muted); font-weight: 800; }
-    .daily-day b { font-size: 9.5px; color: #fde047; font-weight: 900; line-height: 1.2; }
+    .daily-day b { font-size: 9px; color: #fde047; font-weight: 900; line-height: 1.25; }
 
     .prof-card { width: 100%; max-width: 380px; max-height: 90dvh; overflow-y: auto; background: #0d1424; border: 1.5px solid var(--border); border-radius: 24px; padding: 18px 16px; }
     .prof-top { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
@@ -344,6 +344,7 @@
     .go-home-btn { width: 100%; height: 44px; border-radius: 14px; background: rgba(255,255,255,0.04); border: 1px solid rgba(148,163,184,0.22); color: #e2e8f0; font-size: 14px; font-weight: 700; cursor: pointer; }
     .post-chat-box { margin: 10px 0 14px; background: #090e1a; border: 1px solid rgba(245, 197, 66, 0.35); border-radius: 14px; padding: 8px; text-align: right; }
     .post-chat-log { max-height: 75px; overflow-y: auto; font-size: 11px; color: #e2e8f0; margin-bottom: 6px; }
+    .post-chat-timer { font-size: 11px; font-weight: 900; color: #fde047; direction: ltr; }
 
     .toast { position: fixed; top: 18px; left: 50%; transform: translateX(-50%); background: #131c31; border: 1.5px solid var(--blue-glow); color: #fff; padding: 10px 18px; border-radius: 16px; font-size: 12.5px; font-weight: 800; z-index: 6000; display: none; text-align: center; max-width: 92%; box-shadow: 0 8px 28px rgba(0,0,0,0.75); }
     .modal-bg { display: none; position: fixed; inset: 0; background: rgba(4,7,16,0.84); z-index: 3000; align-items: center; justify-content: center; padding: 10px; }
@@ -455,7 +456,7 @@
       <div class="board-container"><div class="board-with-rows"><div class="row-coords"><span>9</span><span>8</span><span>7</span><span>6</span><span>5</span><span>4</span><span>3</span><span>2</span><span>1</span></div><div class="board-frame" id="board"><div class="wall-layer" id="wallLayer"></div></div></div><div class="col-coords"><span>i</span><span>h</span><span>g</span><span>f</span><span>e</span><span>d</span><span>c</span><span>b</span><span>a</span></div></div>
       <div class="wall-controls"><button class="orient-btn" id="btnWallH"><span class="bar-h"></span></button><div class="walls-center"><div style="font-size:10px;color:var(--muted);font-weight:800;">WALLS</div><div class="w-num" id="myWallsBig">10</div></div><button class="orient-btn" id="btnWallV"><span class="bar-v"></span></button></div>
       <div class="players-stack">
-        <div class="p-card" id="cardTop"><span class="p-turn-tag" id="tagTop" style="display:none;color:#f87171;">THINKING...</span><div class="p-avatar red" id="avatarTop">🤖</div><div class="p-info"><div class="p-name" id="nameTop">Computer</div><div class="p-code-mini" id="codeTop" onclick="copyText(this.textContent)"></div><div class="wall-bars" id="barsTop"></div></div><div class="chat-bubble" id="bubbleTop"></div></div>
+        <div class="p-card" id="cardTop"><span class="p-turn-tag" id="tagTop" style="display:none;color:#f87171;">THINKING...</span><div class="p-avatar red" id="avatarTop">🤖</div><div class="p-info"><div class="p-name"><span id="nameTop">Computer</span> <span class="vip-badge" id="topVipTag" style="display:none;">VIP</span></div><div class="p-code-mini" id="codeTop" onclick="copyText(this.textContent)"></div><div class="wall-bars" id="barsTop"></div></div><div class="chat-bubble" id="bubbleTop"></div></div>
         <div class="p-card" id="cardBot"><span class="p-turn-tag" id="tagBot" style="color:#60a5fa;">YOUR TURN</span><div class="p-avatar blue" id="avatarBot"></div><div class="p-info"><div class="p-name"><span id="nameBot">Player</span> <span class="vip-badge" id="botVipTag" style="display:none;">VIP</span></div><div class="p-code-mini" id="codeBot" onclick="copyText(this.textContent)"></div><div class="wall-bars" id="barsBot"></div></div><div class="chat-bubble" id="bubbleBot"></div></div>
       </div>
       <div class="moves-bar"><span style="font-size:10px;font-weight:900;color:var(--muted);">MOVES</span><div class="moves-list" id="movesList"><span style="color:#64748b;">No moves yet.</span></div><span style="font-size:12px;color:var(--muted);font-weight:800;" id="movesCount">0</span></div>
@@ -519,7 +520,7 @@
 
   <div class="modal-bg" id="avatarModal"><div class="av-modal-box"><div class="av-modal-head"><div style="font-size:17px;font-weight:900;">فروشگاه آواتار • 🪙 <span id="modalCoins">100</span></div><button class="close-btn" onclick="closeAvatarModal()">✕</button></div><div class="av-scroll"><div class="av-cat-title"><span>پسرانه</span></div><div class="avatar-grid" id="boysGrid"></div><div class="av-cat-title" style="margin-top:14px;"><span>دخترانه</span></div><div class="avatar-grid" id="girlsGrid"></div></div><button class="start-btn" style="width:100%;height:44px;font-size:14px;flex:none;" onclick="closeAvatarModal()">بستن</button></div></div>
   <div class="modal-bg" id="buyConfirmModal" style="z-index:3500;"><div class="confirm-box"><div class="confirm-av av-sprite" id="confirmAvPreview"></div><div id="confirmAvText" style="font-size:12px;color:var(--muted);"></div><div class="confirm-btns"><button class="btn-buy-yes" onclick="confirmBuyAvatar()">بله</button><button class="btn-buy-no" onclick="closeBuyConfirm()">انصراف</button></div></div></div>
-  <div class="modal-bg" id="winModal"><div class="go-card"><div id="winTitle" style="font-size:26px;font-weight:900;">Blue wins</div><div id="winReward" style="font-size:12px;color:var(--gold);font-weight:800;margin-top:6px;"></div><div class="go-stats"><div><small>MOVES</small><div id="goMoves" style="font-size:18px;font-weight:900;">0</div></div><div><small>WALLS</small><div id="goWalls" style="font-size:18px;font-weight:900;">0·0</div></div><div><small>TURNS</small><div id="goTurns" style="font-size:18px;font-weight:900;">0/0</div></div></div><div class="post-chat-box" id="postChatBox" style="display:none;"><div class="post-chat-log" id="postChatLog"></div><div class="inp-row" style="margin-top:0;"><input id="postChatInp" type="text" placeholder="پیام..." /><button class="btn-sm gold" onclick="sendPostChat()">ارسال</button></div></div><button class="go-play-btn" onclick="closeWin();restartCurrent();">↻ Play again</button><button class="go-home-btn" onclick="closeWin();openScreen('home');">Home</button></div></div>
+  <div class="modal-bg" id="winModal"><div class="go-card"><div id="winTitle" style="font-size:26px;font-weight:900;">Blue wins</div><div id="winReward" style="font-size:12px;color:var(--gold);font-weight:800;margin-top:6px;"></div><div class="go-stats"><div><small>MOVES</small><div id="goMoves" style="font-size:18px;font-weight:900;">0</div></div><div><small>WALLS</small><div id="goWalls" style="font-size:18px;font-weight:900;">0·0</div></div><div><small>TURNS</small><div id="goTurns" style="font-size:18px;font-weight:900;">0/0</div></div></div><div class="post-chat-box" id="postChatBox" style="display:none;"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;"><span style="font-size:11px;font-weight:800;color:var(--gold);">چت آخر بازی با حریف</span><span class="post-chat-timer" id="postChatTimer">01:30</span></div><div class="post-chat-log" id="postChatLog"></div><div class="inp-row" style="margin-top:0;"><input id="postChatInp" type="text" placeholder="پیام..." /><button class="btn-sm gold" onclick="sendPostChat()">ارسال</button></div></div><button class="go-play-btn" onclick="stopPostChatTimer();closeWin();restartCurrent();">↻ Play again</button><button class="go-home-btn" onclick="stopPostChatTimer();closeWin();openScreen('home');">Home</button></div></div>
 
   <script>
     const ONLINE_MATCH_COST = 15, BASE_START_COINS = 100, REFERRAL_REWARD = 30;
@@ -532,7 +533,7 @@
       { day:2, labelFa:'روز ۲', labelEn:'Day 2', rewardFa:'۱۰ 🪙', rewardEn:'10 🪙', coins:10, vipDays:0 },
       { day:3, labelFa:'روز ۳', labelEn:'Day 3', rewardFa:'۱۵ 🪙', rewardEn:'15 🪙', coins:15, vipDays:0 },
       { day:4, labelFa:'روز ۴', labelEn:'Day 4', rewardFa:'۲۰ 🪙', rewardEn:'20 🪙', coins:20, vipDays:0 },
-      { day:5, labelFa:'روز ۵', labelEn:'Day 5', rewardFa:'VIP + ۲۵🪙', rewardEn:'VIP + 25🪙', coins:25, vipDays:1 }
+      { day:5, labelFa:'روز ۵', labelEn:'Day 5', rewardFa:'۱ روز VIP + ۳۰🪙', rewardEn:'1d VIP + 30🪙', coins:30, vipDays:1 }
     ];
     const AVATARS = [
       {id:0,r:0,c:0,g:'boy',price:0},{id:1,r:0,c:1,g:'boy',price:50},{id:2,r:0,c:2,g:'boy',price:60},{id:3,r:0,c:3,g:'boy',price:70},{id:4,r:0,c:4,g:'boy',price:80},
@@ -675,7 +676,7 @@
       grid.innerHTML = DAILY_REWARDS.map((item, i) => {
         let cls = '';
         if (!claimedToday && i === activeIdx) cls = 'today';
-        else if (i < activeIdx || (claimedToday && i === activeIdx)) cls = 'claimed';
+        else if (i < activeIdx) cls = 'claimed';
         return `<div class="daily-day ${cls}"><small>${lang==='en'?item.labelEn:item.labelFa}</small><span style="font-size:17px;">${item.vipDays?'👑':'🪙'}</span><b>${lang==='en'?item.rewardEn:item.rewardFa}</b></div>`;
       }).join('');
       const btn = document.getElementById('claimDailyStreakBtn'); btn.disabled = claimedToday; btn.style.opacity = claimedToday ? '0.6' : '1';
@@ -689,7 +690,7 @@
       if (item.coins > 0) coins += item.coins; if (item.vipDays > 0) { isVip = true; vipDays += item.vipDays; }
       dailyStreakIdx = (dailyStreakIdx + 1) % DAILY_REWARDS.length; lastDailyClaimDate = todayKey();
       saveEconomy(); syncPlayerUI(); renderDailyModal(); playSfx('win');
-      showToast(item.vipDays > 0 ? `🎉 +${item.vipDays} روز VIP و +${item.coins} سکه!` : `🎉 +${item.coins} سکه!`, '#fde047', 4500);
+      showToast(item.vipDays > 0 ? `🎉 +${item.vipDays} روز اشتراک VIP و +${item.coins} سکه!` : `🎉 +${item.coins} سکه!`, '#fde047', 4500);
     }
 
     function hasEnoughOnlineCoins() { if (coins < ONLINE_MATCH_COST) { playSfx('error'); showToast(`حداقل ${ONLINE_MATCH_COST} سکه لازم است!`, '#fde047', 4500); openCoinShop('coins'); return false; } return true; }
@@ -794,24 +795,41 @@
     function sendPostChat(){if(!isVip)return showToast('مخصوص VIP','#fde047',3500);const inp=document.getElementById('postChatInp'),txt=inp.value.trim();if(!txt)return;inp.value='';appendPostChat(playerName||'شما',txt);if(gameMode==='online'&&socket&&roomId)socket.emit('post_chat',{roomId,name:playerName||'حریف',msg:txt});}
     function appendPostChat(s,m){const l=document.getElementById('postChatLog');l.innerHTML+=`<div><b>${s}:</b> ${m}</div>`;l.scrollTop=l.scrollHeight;}
 
-    let pendingRegisterName = '';
-    let registerTimeout = null;
-
-    function finishLocalRegistration(cleanName, code) {
-      clearTimeout(registerTimeout);
-      pendingRegisterName = '';
-      playerName = cleanName;
-      nameSet = true;
-      if (code && /^[A-Z]\d{5}$/.test(code)) myPublicCode = code;
-      else if (!/^[A-Z]\d{5}$/.test(myPublicCode || '')) myPublicCode = 'A' + String(Math.floor(10000 + Math.random() * 90000));
-      saveEconomy();
-      syncPlayerUI();
-      const modal = document.getElementById('welcomeModal');
-      if (modal) modal.style.display = 'none';
-      const btn = document.getElementById('welcomeSubmitBtn');
-      if (btn) { btn.disabled = false; btn.textContent = 'تأیید و ورود'; }
+    let postChatInterval = null;
+    function startPostChatTimer() {
+      stopPostChatTimer();
+      let rem = 90;
+      const el = document.getElementById('postChatTimer');
+      const paint = () => {
+        const m = String(Math.floor(rem / 60)).padStart(2, '0');
+        const s = String(rem % 60).padStart(2, '0');
+        if (el) el.textContent = `${m}:${s}`;
+      };
+      paint();
+      postChatInterval = setInterval(() => {
+        rem -= 1;
+        paint();
+        if (rem <= 0) {
+          stopPostChatTimer();
+          closeWin();
+          openScreen('home');
+        }
+      }, 1000);
+    }
+    function stopPostChatTimer() {
+      if (postChatInterval) { clearInterval(postChatInterval); postChatInterval = null; }
     }
 
+    let pendingRegisterName = '';
+    let registerTimeout = null;
+    function finishLocalRegistration(cleanName, code) {
+      clearTimeout(registerTimeout); pendingRegisterName = ''; playerName = cleanName; nameSet = true;
+      if (code && /^[A-Z]\d{5}$/.test(code)) myPublicCode = code;
+      else if (!/^[A-Z]\d{5}$/.test(myPublicCode || '')) myPublicCode = 'A' + String(Math.floor(10000 + Math.random() * 90000));
+      saveEconomy(); syncPlayerUI();
+      const modal = document.getElementById('welcomeModal'); if (modal) modal.style.display = 'none';
+      const btn = document.getElementById('welcomeSubmitBtn'); if (btn) { btn.disabled = false; btn.textContent = 'تأیید و ورود'; }
+    }
     function saveInitialName() {
       const v = document.getElementById('welcomeNameInp').value.trim();
       const btn = document.getElementById('welcomeSubmitBtn');
@@ -822,10 +840,7 @@
       else socket?.connect?.();
       clearTimeout(registerTimeout);
       registerTimeout = setTimeout(() => {
-        if (pendingRegisterName === v && !nameSet) {
-          finishLocalRegistration(v, myPublicCode);
-          showToast(`وارد شدی! شناسه موقت: ${myPublicCode}`, '#fde047', 4500);
-        }
+        if (pendingRegisterName === v && !nameSet) { finishLocalRegistration(v, myPublicCode); showToast(`وارد شدی! شناسه موقت: ${myPublicCode}`, '#fde047', 4500); }
       }, 2500);
     }
 
@@ -857,15 +872,10 @@
       });
       socket.on('register_error',({msg})=>{
         clearTimeout(registerTimeout); pendingRegisterName='';
-        const btn=document.getElementById('welcomeSubmitBtn');
-        if(btn){btn.disabled=false;btn.textContent='تأیید و ورود';}
-        document.getElementById('welcomeModal').style.display='flex';
-        playSfx('error'); showToast(msg||'این نام کاربری تکراری است.','#fde047',4500);
+        const btn=document.getElementById('welcomeSubmitBtn'); if(btn){btn.disabled=false;btn.textContent='تأیید و ورود';}
+        document.getElementById('welcomeModal').style.display='flex'; playSfx('error'); showToast(msg||'این نام کاربری تکراری است.','#fde047',4500);
       });
-      socket.on('register_ok',d=>{
-        finishLocalRegistration(d.name||pendingRegisterName,d.publicCode);
-        showToast(`خوش آمدی! شناسه شما: ${myPublicCode}`,'#fde047',4500);
-      });
+      socket.on('register_ok',d=>{ finishLocalRegistration(d.name||pendingRegisterName,d.publicCode); showToast(`خوش آمدی! شناسه شما: ${myPublicCode}`,'#fde047',4500); });
       socket.on('economy_sync',d=>{if(d.name){playerName=d.name;nameSet=true;}if(d.publicCode){myPublicCode=d.publicCode;localStorage.setItem('qp_public_code',myPublicCode);}playerAvatarId=d.avatar??0;ownedAvatars=d.ownedAvatars||[0,10];coins=d.coins??coins;isVip=Boolean(d.isVip);vipDays=d.vipDays??0;giftsReceived=d.giftsReceived||giftsReceived;renameCount=d.renameCount??renameCount;myElo=d.elo||myElo;stats={wins:d.wins??stats.wins,losses:d.losses??stats.losses};level=d.level||level;xp=d.xp??xp;saveEconomy();syncPlayerUI();checkBalePaymentConfig();});
       socket.on('vip_gift_received',g=>{playSfx('win');showToast(`🎁 ${g.fromName||g.fromCode} (${g.fromCode||''}) برای شما ${g.vipDays} روز VIP هدیه داد!`,'#fde047',6500);});
       socket.on('opponent_left_bot_takeover',({message})=>{playSfx('error');showToast(message||'حریف بازیو ترک کرد','#fde047',5500);});
@@ -902,7 +912,7 @@
     function cancelLobby(){stopLobbyTimer();socket?.emit('cancel_match');openScreen('home');}
 
     function playVsCurtain(oppText,oppAv,oppElo,oppWr,youText,youAv,onDone){const vs=document.getElementById('screen-vs');document.getElementById('vsOppName').textContent=oppText;applyAvatarToEl(document.getElementById('vsOppAvatar'),oppAv);document.getElementById('vsOppElo').textContent=oppElo||'—';document.getElementById('vsOppWr').textContent=oppWr||'—';document.getElementById('vsYouName').textContent=youText;document.getElementById('vsYouLvl').textContent=level;applyAvatarToEl(document.getElementById('vsYouAvatar'),youAv);vs.classList.remove('in','out');vs.classList.add('active');requestAnimationFrame(()=>requestAnimationFrame(()=>vs.classList.add('in')));setTimeout(()=>{vs.classList.remove('in');vs.classList.add('out');setTimeout(()=>{vs.classList.remove('active','out');onDone?.();},680);},2000);}
-    function newState(){const t=getBotTier(botElo),nm=playerName||'Player',oppNm=gameMode==='bot'?`Bot (${t.label})`:(localOppName||'Player 2'),oppAv=gameMode==='bot'?'bot':localOppAvatarId;return{turn:0,winner:null,walls:[],players:[{name:userSide==='blue'||gameMode!=='bot'?nm:oppNm,publicCode:userSide==='blue'||gameMode!=='bot'?myPublicCode:'BOT',avatar:userSide==='blue'||gameMode!=='bot'?playerAvatarId:oppAv,r:8,c:4,walls:10,goal:0,color:'blue'},{name:gameMode==='bot'?(userSide==='blue'?oppNm:nm):oppNm,publicCode:gameMode==='bot'?(userSide==='blue'?'BOT':myPublicCode):'LOCAL',avatar:gameMode==='bot'?(userSide==='blue'?oppAv:playerAvatarId):oppAv,r:0,c:4,walls:10,goal:8,color:'red'}]};}
+    function newState(){const t=getBotTier(botElo),nm=playerName||'Player',oppNm=gameMode==='bot'?`Bot (${t.label})`:(localOppName||'Player 2'),oppAv=gameMode==='bot'?'bot':localOppAvatarId;return{turn:0,winner:null,walls:[],players:[{name:userSide==='blue'||gameMode!=='bot'?nm:oppNm,publicCode:userSide==='blue'||gameMode!=='bot'?myPublicCode:'BOT',avatar:userSide==='blue'||gameMode!=='bot'?playerAvatarId:oppAv,r:8,c:4,walls:10,goal:0,color:'blue',isVip:userSide==='blue'||gameMode!=='bot'?isVip:false},{name:gameMode==='bot'?(userSide==='blue'?oppNm:nm):oppNm,publicCode:gameMode==='bot'?(userSide==='blue'?'BOT':myPublicCode):'LOCAL',avatar:gameMode==='bot'?(userSide==='blue'?oppAv:playerAvatarId):oppAv,r:0,c:4,walls:10,goal:8,color:'red',isVip:gameMode==='bot'?(userSide==='blue'?false:isVip):false}]};}
     function startBotGame(){gameMode='bot';myIndex=userSide==='blue'?0:1;gs=newState();movesHistory=[];wallMode=null;dragWall=null;document.getElementById('gameModeTitle').textContent=`VS BOT (${getBotTier(botElo).label})`;document.getElementById('btnAddFriend').style.display='none';openScreen('game');render();playVsCurtain(`Bot (${getBotTier(botElo).label})`,'bot',botElo,'—',playerName||'Player',playerAvatarId,()=>{if(gs.turn!==myIndex)setTimeout(botMove,450);});}
     function startLocal(){const v=document.getElementById('localOppNameInp').value.trim();if(v)localOppName=v;saveEconomy();closeLocalSetup();gameMode='local';myIndex=0;gs=newState();movesHistory=[];wallMode=null;dragWall=null;document.getElementById('gameModeTitle').textContent='LOCAL 2P';document.getElementById('btnAddFriend').style.display='none';openScreen('game');render();playVsCurtain(localOppName,localOppAvatarId,'1000','—',playerName||'Player',playerAvatarId);}
     function restartCurrent(){if(gameMode==='bot')startBotGame();else if(gameMode==='local')openLocalSetup();else openCreateLobbyModal();}
@@ -954,27 +964,31 @@
       document.getElementById('winTitle').textContent=lastUpdateMeta.winnerIsBot?'Bot wins':(wi===0?'Blue wins':'Red wins');
       document.getElementById('goMoves').textContent=movesHistory.length;document.getElementById('goWalls').textContent=`${10-gs.players[0].walls}·${10-gs.players[1].walls}`;document.getElementById('goTurns').textContent=`${movesHistory.filter(m=>m.p===0).length}/${movesHistory.filter(m=>m.p===1).length}`;
       document.getElementById('winModal').style.display='flex';
+      if (isOnline) startPostChatTimer();
     }
-    function closeWin(){document.getElementById('winModal').style.display='none';}
+    function closeWin(){stopPostChatTimer();document.getElementById('winModal').style.display='none';}
 
     function renderTicks(id,count,cls){let h='';for(let i=0;i<10;i++)h+=`<span class="w-tick ${i<count?cls:''}"></span>`;document.getElementById(id).innerHTML=h+`<span class="w-count-txt">${count} walls</span>`;}
     function render(){
       if(!gs)return;
+      const p0 = gs.players[0], p1 = gs.players[1];
       document.getElementById('myWallsBig').textContent=gs.players[myIndex].walls;
-      document.getElementById('nameTop').textContent=gs.players[1].name;
-      document.getElementById('nameBot').textContent=gs.players[0].name;
-      document.getElementById('codeTop').textContent=gs.players[1].publicCode||'';
-      document.getElementById('codeBot').textContent=gs.players[0].publicCode||'';
-      applyAvatarToEl(document.getElementById('avatarTop'),gs.players[1].avatar);
-      applyAvatarToEl(document.getElementById('avatarBot'),gs.players[0].avatar);
-      renderTicks('barsTop',gs.players[1].walls,'on-red');
-      renderTicks('barsBot',gs.players[0].walls,'on-blue');
+      document.getElementById('nameTop').textContent=p1.name;
+      document.getElementById('nameBot').textContent=p0.name;
+      document.getElementById('codeTop').textContent=p1.publicCode||'';
+      document.getElementById('codeBot').textContent=p0.publicCode||'';
+      document.getElementById('topVipTag').style.display = p1.isVip ? 'inline-block' : 'none';
+      document.getElementById('botVipTag').style.display = p0.isVip ? 'inline-block' : 'none';
+      applyAvatarToEl(document.getElementById('avatarTop'),p1.avatar);
+      applyAvatarToEl(document.getElementById('avatarBot'),p0.avatar);
+      renderTicks('barsTop',p1.walls,'on-red');
+      renderTicks('barsBot',p0.walls,'on-blue');
       document.getElementById('cardTop').classList.toggle('active-red',gs.turn===1);
       document.getElementById('cardBot').classList.toggle('active-blue',gs.turn===0);
       document.getElementById('tagTop').style.display=gs.turn===1?'block':'none';
       document.getElementById('tagBot').style.display=gs.turn===0?'block':'none';
       const board=document.getElementById('board');board.querySelectorAll('.cell').forEach(e=>e.remove());const vm=(gs.winner===null&&(gameMode==='local'||gs.turn===myIndex)&&!wallMode)?getValidMoves(gs,gs.turn):[];
-      for(let r=0;r<9;r++)for(let c=0;c<9;c++){const cell=document.createElement('div');cell.className='cell';cell.dataset.r=r;cell.dataset.c=c;if(r===0)cell.classList.add('row-top');if(r===8)cell.classList.add('row-bot');if(vm.some(([mr,mc])=>mr===r&&mc===c)){cell.classList.add('valid-move');if(gs.turn===1)cell.classList.add('red-turn');}cell.onclick=()=>onCellClick(r,c);if(gs.players[0].r===r&&gs.players[0].c===c){const p=document.createElement('div');p.className='pawn blue';cell.appendChild(p);}else if(gs.players[1].r===r&&gs.players[1].c===c){const p=document.createElement('div');p.className='pawn red';cell.appendChild(p);}board.appendChild(cell);}
+      for(let r=0;r<9;r++)for(let c=0;c<9;c++){const cell=document.createElement('div');cell.className='cell';cell.dataset.r=r;cell.dataset.c=c;if(r===0)cell.classList.add('row-top');if(r===8)cell.classList.add('row-bot');if(vm.some(([mr,mc])=>mr===r&&mc===c)){cell.classList.add('valid-move');if(gs.turn===1)cell.classList.add('red-turn');}cell.onclick=()=>onCellClick(r,c);if(p0.r===r&&p0.c===c){const p=document.createElement('div');p.className='pawn blue';cell.appendChild(p);}else if(p1.r===r&&p1.c===c){const p=document.createElement('div');p.className='pawn red';cell.appendChild(p);}board.appendChild(cell);}
       const wl=document.getElementById('wallLayer');wl.innerHTML='';const size=wl.getBoundingClientRect().width||300,gap=6,cellSize=(size-gap*8)/9;
       gs.walls.forEach(w=>{const bar=document.createElement('div');bar.className='wall-bar '+(w.by===1?'red':'blue');if(w.o==='h'){bar.style.left=(w.c*(cellSize+gap))+'px';bar.style.top=((w.r+1)*cellSize+w.r*gap+0.5)+'px';bar.style.width=(cellSize*2+gap)+'px';bar.style.height=(gap-1)+'px';}else{bar.style.left=((w.c+1)*cellSize+w.c*gap+0.5)+'px';bar.style.top=(w.r*(cellSize+gap))+'px';bar.style.width=(gap-1)+'px';bar.style.height=(cellSize*2+gap)+'px';}wl.appendChild(bar);});
       const ml=document.getElementById('movesList');ml.innerHTML=movesHistory.length?movesHistory.map(m=>`<span class="${m.p===0?'mv-b':'mv-r'}">${m.text}</span>`).join(''):'<span style="color:#64748b;">No moves yet.</span>';document.getElementById('movesCount').textContent=movesHistory.length;
