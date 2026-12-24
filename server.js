@@ -45,10 +45,18 @@ const VIP_PLANS = {
 
 const waitingPlayers = {};
 const rooms = {};
+const socketToRoom = new Map();
 const onlineUsers = new Map();
 const playersDB = new Map();
 const rewardedReferrals = new Set();
 const pendingInvoices = new Map();
+
+function normalizeUserId(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  if (/^\d+$/.test(s)) return `BALE_${s}`;
+  return s.slice(0, 64);
+}
 
 function isVipActive(p) {
   return Boolean(p && p.vipUntil && p.vipUntil > Date.now());
@@ -60,14 +68,16 @@ function getVipRemainingDays(p) {
 }
 
 function getOrCreatePlayer(userId, name, avatar) {
-  if (!playersDB.has(userId)) {
-    playersDB.set(userId, {
-      userId,
+  const key = normalizeUserId(userId);
+  if (!playersDB.has(key)) {
+    playersDB.set(key, {
+      userId: key,
       name: (name && typeof name === 'string' && name.trim()) ? name.trim().slice(0, 16) : '',
       avatar: typeof avatar === 'number' && AVATAR_PRICES[avatar] === 0 ? avatar : 0,
       ownedAvatars: [0, 10],
       coins: BASE_START_COINS,
       vipUntil: 0,
+      giftsReceived: [],
       renameCount: 0,
       referredBy: null,
       elo: 1000,
@@ -77,12 +87,12 @@ function getOrCreatePlayer(userId, name, avatar) {
       level: 1
     });
   } else {
-    const p = playersDB.get(userId);
+    const p = playersDB.get(key);
     if (name && typeof name === 'string' && name.trim()) {
       p.name = name.trim().slice(0, 16);
     }
   }
-  return playersDB.get(userId);
+  return playersDB.get(key);
 }
 
 function serializeEconomy(p) {
@@ -94,6 +104,7 @@ function serializeEconomy(p) {
     coins: p.coins,
     isVip: isVipActive(p),
     vipDays: getVipRemainingDays(p),
+    giftsReceived: (p.giftsReceived || []).slice(-10),
     renameCount: p.renameCount,
     elo: p.elo,
     wins: p.wins,
@@ -123,29 +134,61 @@ function addServerXp(p, amount) {
   return leveled;
 }
 
-function updateEloRatings(winnerId, loserId) {
-  const w = playersDB.get(winnerId);
-  const l = playersDB.get(loserId);
-  if (!w || !l) return;
+function updateEloRatings(winnerSlot, room) {
+  const winnerP = room.state.players[winnerSlot];
+  const loserP = room.state.players[1 - winnerSlot];
+  const winnerIsBot = Boolean(winnerP.isBot);
+  const loserIsBot = Boolean(loserP.isBot);
 
-  const K = 32;
-  const expectedW = 1 / (1 + Math.pow(10, (l.elo - w.elo) / 400));
-  const expectedL = 1 - expectedW;
+  if (winnerIsBot) {
+    if (!loserIsBot && loserP.userId) {
+      const l = playersDB.get(loserP.userId);
+      if (l) {
+        l.losses += 1;
+        addServerXp(l, 5);
+        const lSock = onlineUsers.get(loserP.userId);
+        if (lSock) {
+          emitEconomy(lSock, l);
+          lSock.emit('my_elo_update', { elo: l.elo, wins: l.wins, losses: l.losses });
+        }
+      }
+    }
+    return { rewardCoins: 0, winnerIsBot: true };
+  }
 
-  w.elo = Math.max(100, Math.round(w.elo + K * (1 - expectedW)));
-  l.elo = Math.max(100, Math.round(l.elo + K * (0 - expectedL)));
-  w.wins += 1;
-  l.losses += 1;
+  const w = playersDB.get(winnerP.userId);
+  if (!w) return { rewardCoins: 0, winnerIsBot: false };
 
   const winReward = ONLINE_WIN_COINS + (isVipActive(w) ? Math.round(ONLINE_WIN_COINS * 0.1) : 0);
   w.coins += winReward;
+  w.wins += 1;
   addServerXp(w, 40);
-  addServerXp(l, 10);
 
-  const wSock = onlineUsers.get(winnerId);
-  const lSock = onlineUsers.get(loserId);
-  if (wSock) emitEconomy(wSock, w);
-  if (lSock) emitEconomy(lSock, l);
+  if (!loserIsBot && loserP.userId) {
+    const l = playersDB.get(loserP.userId);
+    if (l) {
+      const K = 32;
+      const expectedW = 1 / (1 + Math.pow(10, (l.elo - w.elo) / 400));
+      const expectedL = 1 - expectedW;
+      w.elo = Math.max(100, Math.round(w.elo + K * (1 - expectedW)));
+      l.elo = Math.max(100, Math.round(l.elo + K * (0 - expectedL)));
+      l.losses += 1;
+      addServerXp(l, 10);
+      const lSock = onlineUsers.get(loserP.userId);
+      if (lSock) {
+        emitEconomy(lSock, l);
+        lSock.emit('my_elo_update', { elo: l.elo, wins: l.wins, losses: l.losses });
+      }
+    }
+  }
+
+  const wSock = onlineUsers.get(winnerP.userId);
+  if (wSock) {
+    emitEconomy(wSock, w);
+    wSock.emit('my_elo_update', { elo: w.elo, wins: w.wins, losses: w.losses });
+  }
+
+  return { rewardCoins: winReward, winnerIsBot: false };
 }
 
 function getLeaderboardData() {
@@ -192,6 +235,23 @@ function shortestDist(walls, sr, sc, goalRow) {
   return 999;
 }
 
+function getValidMoves(st, pi) {
+  const p = st.players[pi];
+  const opp = st.players[1 - pi];
+  const out = [];
+  [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(([dr, dc]) => {
+    const nr = p.r + dr, nc = p.c + dc;
+    if (nr < 0 || nr > 8 || nc < 0 || nc > 8 || wallBlocks(st.walls, p.r, p.c, nr, nc)) return;
+    if (nr === opp.r && nc === opp.c) {
+      const jr = nr + dr, jc = nc + dc;
+      if (jr >= 0 && jr <= 8 && jc >= 0 && jc <= 8 && !wallBlocks(st.walls, nr, nc, jr, jc)) out.push([jr, jc]);
+    } else {
+      out.push([nr, nc]);
+    }
+  });
+  return out;
+}
+
 function canPlaceWall(st, r, c, o) {
   if (r < 0 || r > 7 || c < 0 || c > 7) return false;
   for (const w of st.walls) {
@@ -202,6 +262,76 @@ function canPlaceWall(st, r, c, o) {
   const tw = [...st.walls, { r, c, o }];
   return shortestDist(tw, st.players[0].r, st.players[0].c, 0) < 999 &&
          shortestDist(tw, st.players[1].r, st.players[1].c, 8) < 999;
+}
+
+function runMidBotTurn(roomId) {
+  const room = rooms[roomId];
+  if (!room || room.finished) return;
+  const st = room.state;
+  if (st.winner !== null) return;
+  const bi = st.turn;
+  const botPlayer = st.players[bi];
+  if (!botPlayer || !botPlayer.isBot) return;
+
+  const hi = 1 - bi;
+  const human = st.players[hi];
+  const moves = getValidMoves(st, bi);
+
+  let placedWall = false;
+  if (botPlayer.walls > 0 && Math.random() < 0.45) {
+    const hCur = shortestDist(st.walls, human.r, human.c, human.goal);
+    const bCur = shortestDist(st.walls, botPlayer.r, botPlayer.c, botPlayer.goal);
+    let best = null;
+    let bestGain = 0;
+    for (let r = Math.max(0, human.r - 2); r <= Math.min(7, human.r + 1); r++) {
+      for (let c = Math.max(0, human.c - 2); c <= Math.min(7, human.c + 2); c++) {
+        for (const o of ['h', 'v']) {
+          if (!canPlaceWall(st, r, c, o)) continue;
+          const tw = [...st.walls, { r, c, o }];
+          const gain = (shortestDist(tw, human.r, human.c, human.goal) - hCur) -
+                       (shortestDist(tw, botPlayer.r, botPlayer.c, botPlayer.goal) - bCur);
+          if (gain > bestGain) {
+            bestGain = gain;
+            best = { r, c, o };
+          }
+        }
+      }
+    }
+    if (best) {
+      st.walls.push({ r: best.r, c: best.c, o: best.o, by: bi });
+      botPlayer.walls--;
+      st.turn = 1 - bi;
+      placedWall = true;
+    }
+  }
+
+  if (!placedWall && moves.length) {
+    moves.sort((a, z) => shortestDist(st.walls, a[0], a[1], botPlayer.goal) - shortestDist(st.walls, z[0], z[1], botPlayer.goal));
+    botPlayer.r = moves[0][0];
+    botPlayer.c = moves[0][1];
+    if (botPlayer.r === botPlayer.goal) {
+      st.winner = bi;
+      room.finished = true;
+      updateEloRatings(bi, room);
+    } else {
+      st.turn = 1 - bi;
+    }
+  }
+
+  io.to(roomId).emit('game_update', {
+    ...st,
+    rewardCoins: 0,
+    winnerIsBot: st.winner === bi
+  });
+}
+
+function scheduleBotIfNeeded(roomId) {
+  const room = rooms[roomId];
+  if (!room || room.finished || !room.botTakeover) return;
+  if (room.state.winner !== null) return;
+  if (room.state.players[room.state.turn]?.isBot) {
+    setTimeout(() => runMidBotTurn(roomId), 550);
+  }
 }
 
 function broadcastPresence() {
@@ -218,6 +348,31 @@ function applyVerifiedPayment(invoiceId) {
   const inv = pendingInvoices.get(invoiceId);
   if (!inv || inv.paid) return null;
   inv.paid = true;
+
+  if (inv.kind === 'vip_gift') {
+    const recipient = getOrCreatePlayer(inv.recipientUserId);
+    const baseTime = Math.max(Date.now(), recipient.vipUntil || 0);
+    recipient.vipUntil = baseTime + inv.vipDays * 24 * 60 * 60 * 1000;
+    const giftRecord = {
+      fromUserId: inv.userId,
+      fromName: inv.senderName || inv.userId,
+      vipDays: inv.vipDays,
+      at: Date.now()
+    };
+    recipient.giftsReceived.push(giftRecord);
+
+    const recSock = onlineUsers.get(recipient.userId);
+    if (recSock) {
+      emitEconomy(recSock, recipient);
+      recSock.emit('vip_gift_received', giftRecord);
+    }
+
+    const sender = playersDB.get(inv.userId);
+    const senderSock = onlineUsers.get(inv.userId);
+    if (sender && senderSock) emitEconomy(senderSock, sender);
+
+    return { gift: true, recipientUserId: recipient.userId };
+  }
 
   const p = getOrCreatePlayer(inv.userId);
   const bonus = inv.kind === 'coins' && isVipActive(p) ? Math.round(inv.coins * 0.1) : 0;
@@ -253,9 +408,7 @@ app.get('/api/bale/config', (req, res) => {
 
 app.post('/api/bale/create-invoice', async (req, res) => {
   try {
-    const { userId, chatId, kind, packKey } = req.body || {};
-    console.log('[INVOICE_REQ]', { userId, chatId, kind, packKey });
-
+    const { userId, chatId, kind, packKey, recipientUserId } = req.body || {};
     if (!userId) return res.status(400).json({ ok: false, message: 'شناسه کاربر نامعتبر است.' });
 
     if (!BALE_BOT_TOKEN || !BALE_PROVIDER_TOKEN) {
@@ -266,23 +419,33 @@ app.post('/api/bale/create-invoice', async (req, res) => {
       });
     }
 
-    const spec = kind === 'vip' ? VIP_PLANS[String(packKey || '30')] : COIN_PACKS[Number(packKey)];
+    const isGift = kind === 'vip_gift';
+    const recipientKey = isGift ? normalizeUserId(recipientUserId) : '';
+    if (isGift && !recipientKey) {
+      return res.status(400).json({ ok: false, message: 'شناسه عددی مقصد را وارد کنید.' });
+    }
+
+    const spec = (kind === 'vip' || isGift)
+      ? VIP_PLANS[String(packKey || '30')]
+      : COIN_PACKS[Number(packKey)];
     if (!spec) return res.status(400).json({ ok: false, message: 'بسته انتخاب‌شده معتبر نیست.' });
 
     const targetChatId = chatId || (String(userId).startsWith('BALE_') ? String(userId).replace('BALE_', '') : '');
     if (!targetChatId) {
-      console.log('[INVOICE_ERR] missing targetChatId for', userId);
       return res.status(400).json({ ok: false, message: 'لطفاً بازی را از داخل ربات بله باز کنید تا فاکتور ارسال شود.' });
     }
 
+    const sender = getOrCreatePlayer(userId);
     const invoiceId = crypto.randomBytes(12).toString('hex');
     pendingInvoices.set(invoiceId, {
       invoiceId,
-      userId: String(userId),
-      kind: kind === 'vip' ? 'vip' : 'coins',
-      coins: spec.coins,
+      userId: normalizeUserId(userId),
+      senderName: sender.name || normalizeUserId(userId),
+      recipientUserId: recipientKey,
+      kind: isGift ? 'vip_gift' : (kind === 'vip' ? 'vip' : 'coins'),
+      coins: isGift ? 0 : spec.coins,
       vipDays: spec.vipDays,
-      packName: spec.name,
+      packName: isGift ? `هدیه ${spec.name} به ${recipientKey}` : spec.name,
       paid: false,
       createdAt: Date.now()
     });
@@ -290,14 +453,14 @@ app.post('/api/bale/create-invoice', async (req, res) => {
     const rialAmount = Math.round(spec.amountToman * 10);
     const payloadObj = {
       chat_id: Number(targetChatId) || targetChatId,
-      title: spec.name,
-      description: spec.coins > 0
-        ? `خرید ${spec.coins} سکه${spec.vipDays ? ` + ${spec.vipDays} روز VIP` : ''}`
-        : `فعال‌سازی ${spec.name}`,
+      title: isGift ? `هدیه VIP به ${recipientKey}` : spec.name,
+      description: isGift
+        ? `ارسال ${spec.vipDays} روز اشتراک VIP برای کاربر ${recipientKey}`
+        : (spec.coins > 0 ? `خرید ${spec.coins} سکه${spec.vipDays ? ` + ${spec.vipDays} روز VIP` : ''}` : `فعال‌سازی ${spec.name}`),
       payload: JSON.stringify({ invoiceId }),
       provider_token: BALE_PROVIDER_TOKEN,
       currency: 'IRR',
-      prices: [{ label: spec.name, amount: rialAmount }]
+      prices: [{ label: isGift ? `هدیه VIP (${recipientKey})` : spec.name, amount: rialAmount }]
     };
 
     const response = await fetch(`https://tapi.bale.ai/bot${BALE_BOT_TOKEN}/sendInvoice`, {
@@ -307,8 +470,6 @@ app.post('/api/bale/create-invoice', async (req, res) => {
     });
 
     const data = await response.json();
-    console.log('[INVOICE_BALE_RES]', JSON.stringify(data));
-
     if (!data.ok) {
       pendingInvoices.delete(invoiceId);
       return res.status(400).json({ ok: false, message: data.description || 'خطا در ارسال فاکتور بله.' });
@@ -348,14 +509,30 @@ app.post('/api/bale/webhook', async (req, res) => {
         invoiceId = parsed.invoiceId || '';
       } catch (e) {}
 
+      const inv = pendingInvoices.get(invoiceId);
       const applied = applyVerifiedPayment(invoiceId);
+
+      if (inv && inv.kind === 'vip_gift' && String(inv.recipientUserId).startsWith('BALE_')) {
+        const recChatId = String(inv.recipientUserId).replace('BALE_', '');
+        await fetch(`https://tapi.bale.ai/bot${BALE_BOT_TOKEN}/sendMessage`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            chat_id: Number(recChatId) || recChatId,
+            text: `🎁 ${inv.senderName || inv.userId} برای شما ${inv.vipDays} روز اشتراک VIP هدیه فرستاد!`
+          })
+        });
+      }
+
       await fetch(`https://tapi.bale.ai/bot${BALE_BOT_TOKEN}/sendMessage`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           chat_id: msg.chat.id,
           text: applied
-            ? '✅ پرداخت شما تأیید شد! سکه‌ها و اشتراک به حساب شما اضافه شدند.'
+            ? (inv?.kind === 'vip_gift'
+              ? `✅ هدیه VIP با موفقیت برای ${inv.recipientUserId} فعال شد!`
+              : '✅ پرداخت شما تأیید شد! سکه‌ها و اشتراک به حساب شما اضافه شدند.')
             : '⚠️ پرداخت دریافت شد؛ در حال بررسی وضعیت فاکتور.'
         })
       });
@@ -391,7 +568,7 @@ io.on('connection', (socket) => {
   socket.userId = null;
 
   socket.on('auth', ({ userId, name }) => {
-    const cleanId = String(userId || socket.id).slice(0, 64);
+    const cleanId = normalizeUserId(userId || socket.id);
     socket.userId = cleanId;
     const p = getOrCreatePlayer(cleanId, name);
     onlineUsers.set(cleanId, socket);
@@ -465,38 +642,40 @@ io.on('connection', (socket) => {
   });
 
   socket.on('referral_joined', ({ inviterId, newUserId }) => {
-    if (!inviterId || !newUserId || inviterId === newUserId) return;
-    const pairKey = `${inviterId}:${newUserId}`;
+    const invKey = normalizeUserId(inviterId);
+    const newKey = normalizeUserId(newUserId);
+    if (!invKey || !newKey || invKey === newKey) return;
+    const pairKey = `${invKey}:${newKey}`;
     if (rewardedReferrals.has(pairKey)) return;
 
-    const inviter = playersDB.get(inviterId);
-    const invited = getOrCreatePlayer(newUserId);
+    const inviter = playersDB.get(invKey);
+    const invited = getOrCreatePlayer(newKey);
     if (!inviter || invited.referredBy) return;
 
     rewardedReferrals.add(pairKey);
-    invited.referredBy = inviterId;
+    invited.referredBy = invKey;
     inviter.coins += REFERRAL_REWARD;
     invited.coins += REFERRAL_REWARD;
 
-    const inviterSock = onlineUsers.get(inviterId);
-    const invitedSock = onlineUsers.get(newUserId);
+    const inviterSock = onlineUsers.get(invKey);
+    const invitedSock = onlineUsers.get(newKey);
     if (inviterSock) {
       emitEconomy(inviterSock, inviter);
-      inviterSock.emit('referral_reward', { amount: REFERRAL_REWARD, from: newUserId });
+      inviterSock.emit('referral_reward', { amount: REFERRAL_REWARD, from: newKey });
     }
     if (invitedSock) {
       emitEconomy(invitedSock, invited);
-      invitedSock.emit('referral_reward', { amount: REFERRAL_REWARD, from: inviterId });
+      invitedSock.emit('referral_reward', { amount: REFERRAL_REWARD, from: invKey });
     }
   });
 
   socket.on('friend_request', ({ toUserId, from }) => {
-    const target = onlineUsers.get(toUserId);
+    const target = onlineUsers.get(normalizeUserId(toUserId));
     if (target) target.emit('friend_request_received', { from });
   });
 
   socket.on('friend_accept', ({ toUserId, by }) => {
-    const target = onlineUsers.get(toUserId);
+    const target = onlineUsers.get(normalizeUserId(toUserId));
     if (target) target.emit('friend_accepted', { friend: by });
   });
 
@@ -506,7 +685,7 @@ io.on('connection', (socket) => {
       socket.emit('invite_error', { msg: `برای بازی آنلاین ${ONLINE_MATCH_COST} سکه لازم است.` });
       return;
     }
-    const target = onlineUsers.get(toUserId);
+    const target = onlineUsers.get(normalizeUserId(toUserId));
     if (target && target.connected) {
       target.emit('game_invite_received', { from, side: side || 'random' });
     } else {
@@ -514,8 +693,43 @@ io.on('connection', (socket) => {
     }
   });
 
+  function createMatchRoom(p1, p2, side, prefix) {
+    const d1 = getOrCreatePlayer(p1.userId);
+    const d2 = getOrCreatePlayer(p2.userId);
+    d1.coins -= ONLINE_MATCH_COST;
+    d2.coins -= ONLINE_MATCH_COST;
+    emitEconomy(p1, d1);
+    emitEconomy(p2, d2);
+
+    const [blueP, redP] = assignSides(p1, p2, side);
+    const roomId = `${prefix}_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+    blueP.join(roomId);
+    redP.join(roomId);
+
+    socketToRoom.set(blueP.id, roomId);
+    socketToRoom.set(redP.id, roomId);
+
+    const bStats = getOrCreatePlayer(blueP.userId);
+    const rStats = getOrCreatePlayer(redP.userId);
+
+    const state = {
+      turn: 0,
+      winner: null,
+      walls: [],
+      botTakeover: false,
+      players: [
+        { id: blueP.id, userId: blueP.userId, name: bStats.name || 'Player', avatar: bStats.avatar, r: 8, c: 4, walls: 10, goal: 0, color: 'blue', elo: bStats.elo, isBot: false },
+        { id: redP.id, userId: redP.userId, name: rStats.name || 'Player', avatar: rStats.avatar, r: 0, c: 4, walls: 10, goal: 8, color: 'red', elo: rStats.elo, isBot: false }
+      ]
+    };
+
+    rooms[roomId] = { id: roomId, finished: false, botTakeover: false, state };
+    blueP.emit('match_found', { roomId, you: 0, state });
+    redP.emit('match_found', { roomId, you: 1, state });
+  }
+
   socket.on('accept_friend_game', ({ inviterId, side }) => {
-    const p1 = onlineUsers.get(inviterId);
+    const p1 = onlineUsers.get(normalizeUserId(inviterId));
     const p2 = socket;
     if (!p1 || !p1.connected || !p1.userId || !p2.userId) {
       socket.emit('invite_error', { msg: 'دوستت آفلاین شده است.' });
@@ -527,34 +741,7 @@ io.on('connection', (socket) => {
       socket.emit('invite_error', { msg: `هر دو بازیکن باید حداقل ${ONLINE_MATCH_COST} سکه داشته باشند.` });
       return;
     }
-
-    // کسر هزینه ورود هر دست بازی (۱۵ سکه)
-    d1.coins -= ONLINE_MATCH_COST;
-    d2.coins -= ONLINE_MATCH_COST;
-    emitEconomy(p1, d1);
-    emitEconomy(p2, d2);
-
-    const [blueP, redP] = assignSides(p1, p2, side);
-    const roomId = `priv_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
-    blueP.join(roomId);
-    redP.join(roomId);
-
-    const bStats = getOrCreatePlayer(blueP.userId);
-    const rStats = getOrCreatePlayer(redP.userId);
-
-    const state = {
-      turn: 0,
-      winner: null,
-      walls: [],
-      players: [
-        { id: blueP.id, userId: blueP.userId, name: bStats.name || 'Player', avatar: bStats.avatar, r: 8, c: 4, walls: 10, goal: 0, color: 'blue', elo: bStats.elo },
-        { id: redP.id, userId: redP.userId, name: rStats.name || 'Player', avatar: rStats.avatar, r: 0, c: 4, walls: 10, goal: 8, color: 'red', elo: rStats.elo }
-      ]
-    };
-
-    rooms[roomId] = state;
-    blueP.emit('match_found', { roomId, you: 0, state });
-    redP.emit('match_found', { roomId, you: 1, state });
+    createMatchRoom(p1, p2, side, 'priv');
   });
 
   socket.on('find_match', ({ side = 'random' } = {}) => {
@@ -574,38 +761,8 @@ io.on('connection', (socket) => {
         waitingPlayers[tc] = socket;
         return;
       }
-
-      const p1 = queued;
-      const p2 = socket;
       delete waitingPlayers[tc];
-
-      // کسر هزینه ورود هر دست بازی (۱۵ سکه)
-      qData.coins -= ONLINE_MATCH_COST;
-      me.coins -= ONLINE_MATCH_COST;
-      emitEconomy(p1, qData);
-      emitEconomy(p2, me);
-
-      const [blueP, redP] = assignSides(p1, p2, side);
-      const roomId = `room_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
-      blueP.join(roomId);
-      redP.join(roomId);
-
-      const bStats = getOrCreatePlayer(blueP.userId);
-      const rStats = getOrCreatePlayer(redP.userId);
-
-      const state = {
-        turn: 0,
-        winner: null,
-        walls: [],
-        players: [
-          { id: blueP.id, userId: blueP.userId, name: bStats.name || 'Player', avatar: bStats.avatar, r: 8, c: 4, walls: 10, goal: 0, color: 'blue', elo: bStats.elo },
-          { id: redP.id, userId: redP.userId, name: rStats.name || 'Player', avatar: rStats.avatar, r: 0, c: 4, walls: 10, goal: 8, color: 'red', elo: rStats.elo }
-        ]
-      };
-
-      rooms[roomId] = state;
-      blueP.emit('match_found', { roomId, you: 0, state });
-      redP.emit('match_found', { roomId, you: 1, state });
+      createMatchRoom(queued, socket, side, 'room');
     } else {
       for (const k of Object.keys(waitingPlayers)) {
         if (waitingPlayers[k]?.id === socket.id) delete waitingPlayers[k];
@@ -620,42 +777,52 @@ io.on('connection', (socket) => {
     }
   });
 
+  socket.on('leave_match', ({ roomId }) => {
+    handlePlayerExitRoom(socket, roomId);
+  });
+
   socket.on('move', ({ roomId, r, c }) => {
-    const st = rooms[roomId];
-    if (!st || st.winner !== null) return;
+    const room = rooms[roomId];
+    if (!room || room.finished) return;
+    const st = room.state;
+    if (st.winner !== null) return;
     const p = st.players[st.turn];
-    if (p.id !== socket.id) return;
+    if (p.id !== socket.id || p.isBot) return;
 
     p.r = r;
     p.c = c;
+    let rewardCoins = 0;
+    let winnerIsBot = false;
+
     if (p.r === p.goal) {
       st.winner = st.turn;
-      const winnerP = st.players[st.winner];
-      const loserP = st.players[1 - st.winner];
-      updateEloRatings(winnerP.userId, loserP.userId);
-      const wData = playersDB.get(winnerP.userId);
-      const lData = playersDB.get(loserP.userId);
-      const wSocket = onlineUsers.get(winnerP.userId);
-      const lSocket = onlineUsers.get(loserP.userId);
-      if (wSocket && wData) wSocket.emit('my_elo_update', { elo: wData.elo, wins: wData.wins, losses: wData.losses });
-      if (lSocket && lData) lSocket.emit('my_elo_update', { elo: lData.elo, wins: lData.wins, losses: lData.losses });
+      room.finished = true;
+      const res = updateEloRatings(st.winner, room);
+      rewardCoins = res.rewardCoins;
+      winnerIsBot = res.winnerIsBot;
     } else {
       st.turn = 1 - st.turn;
     }
-    io.to(roomId).emit('game_update', st);
+
+    io.to(roomId).emit('game_update', { ...st, rewardCoins, winnerIsBot });
+    scheduleBotIfNeeded(roomId);
   });
 
   socket.on('place_wall', ({ roomId, r, c, o }) => {
-    const st = rooms[roomId];
-    if (!st || st.winner !== null) return;
+    const room = rooms[roomId];
+    if (!room || room.finished) return;
+    const st = room.state;
+    if (st.winner !== null) return;
     const p = st.players[st.turn];
-    if (p.id !== socket.id || p.walls <= 0) return;
+    if (p.id !== socket.id || p.isBot || p.walls <= 0) return;
     if (!canPlaceWall(st, r, c, o)) return;
 
     st.walls.push({ r, c, o, by: st.turn });
     p.walls--;
     st.turn = 1 - st.turn;
-    io.to(roomId).emit('game_update', st);
+
+    io.to(roomId).emit('game_update', { ...st, rewardCoins: 0, winnerIsBot: false });
+    scheduleBotIfNeeded(roomId);
   });
 
   socket.on('quick_chat', ({ roomId, msg, isEmoji }) => {
@@ -666,10 +833,46 @@ io.on('connection', (socket) => {
     socket.to(roomId).emit('post_chat', { name, msg });
   });
 
+  function handlePlayerExitRoom(sock, explicitRoomId) {
+    const rId = explicitRoomId || socketToRoom.get(sock.id);
+    socketToRoom.delete(sock.id);
+    if (!rId) return;
+    const room = rooms[rId];
+    if (!room || room.finished) return;
+
+    const st = room.state;
+    const leavingSlot = st.players.findIndex(p => p.id === sock.id);
+    if (leavingSlot === -1) return;
+
+    const remainingSlot = 1 - leavingSlot;
+    const remainingPlayer = st.players[remainingSlot];
+    if (!remainingPlayer || remainingPlayer.isBot) {
+      room.finished = true;
+      return;
+    }
+
+    st.players[leavingSlot].isBot = true;
+    st.players[leavingSlot].name = 'ربات متوسط 🤖';
+    st.players[leavingSlot].avatar = 'bot';
+    st.botTakeover = true;
+    room.botTakeover = true;
+
+    const remSock = onlineUsers.get(remainingPlayer.userId);
+    if (remSock) {
+      remSock.emit('opponent_left_bot_takeover', {
+        message: 'حریف بازیو ترک کرد — ادامه بازی با ربات متوسط 🤖'
+      });
+      remSock.emit('game_update', { ...st, rewardCoins: 0, winnerIsBot: false });
+    }
+
+    scheduleBotIfNeeded(rId);
+  }
+
   socket.on('disconnect', () => {
     for (const k of Object.keys(waitingPlayers)) {
       if (waitingPlayers[k]?.id === socket.id) delete waitingPlayers[k];
     }
+    handlePlayerExitRoom(socket);
     if (socket.userId && onlineUsers.get(socket.userId)?.id === socket.id) {
       onlineUsers.delete(socket.userId);
       broadcastPresence();
