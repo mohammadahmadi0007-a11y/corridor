@@ -19,7 +19,7 @@ const PUBLIC_URL = process.env.PUBLIC_URL || 'https://mohammad007.liara.run';
 
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const DB_FILE = path.join(DATA_DIR, 'players.json');
-const DB_SCHEMA_VERSION = 2;
+const DB_SCHEMA_VERSION = 3; // ریست کامل برای ثبت شناسه دستی ۵ رقمی
 
 const ONLINE_MATCH_COST = 15;
 const BASE_START_COINS = 100;
@@ -53,23 +53,37 @@ const onlineUsers = new Map();
 const playersDB = new Map();
 const codeToUserId = new Map();
 const usedNames = new Set();
+const pendingNameLocks = new Set();
+const pendingCodeLocks = new Set();
 const rewardedReferrals = new Set();
 const pendingInvoices = new Map();
 
-const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+function isValidPublicCode(code) {
+  return /^[A-Z]\d{5}$/.test(String(code || '').trim().toUpperCase());
+}
 
-function generateUniqueACode() {
-  for (let i = 0; i < 2000; i++) {
-    const letter = LETTERS[Math.floor(Math.random() * LETTERS.length)];
-    const digits = String(Math.floor(10000 + Math.random() * 90000));
-    const code = `${letter}${digits}`;
-    if (!codeToUserId.has(code)) return code;
+function isCodeTaken(code, excludeUserKey = '') {
+  const c = String(code || '').trim().toUpperCase();
+  if (!c) return false;
+  if (pendingCodeLocks.has(c)) return true;
+  if (codeToUserId.has(c) && codeToUserId.get(c) !== excludeUserKey) return true;
+  for (const [k, p] of playersDB.entries()) {
+    if (k !== excludeUserKey && p.publicCode === c) return true;
   }
-  return `A${Date.now().toString().slice(-5)}`;
+  return false;
 }
 
 function normalizeNameKey(name) {
-  return String(name || '').trim().toLowerCase();
+  return String(name || '').replace(/\s+/g, ' ').trim().toLowerCase();
+}
+
+function isNameTaken(nameKey, excludeUserKey = '') {
+  if (!nameKey) return false;
+  if (pendingNameLocks.has(nameKey)) return true;
+  for (const [k, p] of playersDB.entries()) {
+    if (k !== excludeUserKey && normalizeNameKey(p.name) === nameKey) return true;
+  }
+  return false;
 }
 
 function normalizeUserId(raw) {
@@ -85,12 +99,14 @@ function normalizeUserId(raw) {
 function saveDB() {
   try {
     fs.mkdirSync(DATA_DIR, { recursive: true });
+    const tmpFile = `${DB_FILE}.tmp`;
     const payload = {
       version: DB_SCHEMA_VERSION,
       players: Array.from(playersDB.entries()),
       referrals: Array.from(rewardedReferrals)
     };
-    fs.writeFileSync(DB_FILE, JSON.stringify(payload, null, 2), 'utf8');
+    fs.writeFileSync(tmpFile, JSON.stringify(payload, null, 2), 'utf8');
+    fs.renameSync(tmpFile, DB_FILE);
   } catch (e) {
     console.error('[DB_SAVE_ERR]', e.message);
   }
@@ -104,18 +120,16 @@ function loadDB() {
     }
     const raw = JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
     if (raw.version !== DB_SCHEMA_VERSION) {
-      try { fs.copyFileSync(DB_FILE, `${DB_FILE}.bak_${Date.now()}`); } catch (_) {}
+      try { fs.copyFileSync(DB_FILE, `${DB_FILE}.bak_v${raw.version || 0}_${Date.now()}`); } catch (_) {}
       saveDB();
       return;
     }
     if (Array.isArray(raw.players)) {
       for (const [k, p] of raw.players) {
-        if (!/^[A-Z]\d{5}$/.test(p.publicCode || '')) {
-          p.publicCode = generateUniqueACode();
-        }
         playersDB.set(k, p);
-        codeToUserId.set(p.publicCode, k);
-        if (p.name) usedNames.add(normalizeNameKey(p.name));
+        if (p.publicCode) codeToUserId.set(p.publicCode, k);
+        const nk = normalizeNameKey(p.name);
+        if (nk) usedNames.add(nk);
       }
     }
     if (Array.isArray(raw.referrals)) {
@@ -136,42 +150,10 @@ function getVipRemainingDays(p) {
   return Math.ceil((p.vipUntil - Date.now()) / (1000 * 60 * 60 * 24));
 }
 
-function getOrCreatePlayer(userId, name, avatar) {
+function getOrCreatePlayer(userId) {
   const key = normalizeUserId(userId);
-  if (!playersDB.has(key)) {
-    const code = generateUniqueACode();
-    codeToUserId.set(code, key);
-    const cleanName = (name && typeof name === 'string' && name.trim()) ? name.trim().slice(0, 16) : '';
-    if (cleanName) usedNames.add(normalizeNameKey(cleanName));
-    const rec = {
-      userId: key,
-      publicCode: code,
-      name: cleanName,
-      avatar: typeof avatar === 'number' && AVATAR_PRICES[avatar] === 0 ? avatar : 0,
-      ownedAvatars: [0, 10],
-      coins: BASE_START_COINS,
-      vipUntil: 0,
-      giftsReceived: [],
-      renameCount: 0,
-      referredBy: null,
-      elo: 1000,
-      wins: 0,
-      losses: 0,
-      xp: 0,
-      level: 1
-    };
-    playersDB.set(key, rec);
-    saveDB();
-    return rec;
-  }
-
-  const p = playersDB.get(key);
-  if (!/^[A-Z]\d{5}$/.test(p.publicCode || '')) {
-    p.publicCode = generateUniqueACode();
-    codeToUserId.set(p.publicCode, key);
-    saveDB();
-  }
-  return p;
+  if (!playersDB.has(key)) return null;
+  return playersDB.get(key);
 }
 
 function serializeEconomy(p) {
@@ -286,7 +268,7 @@ function updateEloRatings(winnerSlot, room) {
 
 function getLeaderboardData() {
   return Array.from(playersDB.values())
-    .filter(p => p.name && p.name.trim().length > 0)
+    .filter(p => p.name && p.name.trim().length > 0 && p.publicCode)
     .sort((a, b) => b.elo - a.elo || b.wins - a.wins)
     .slice(0, 50)
     .map(p => ({
@@ -463,7 +445,8 @@ function applyVerifiedPayment(invoiceId) {
     return { gift: true, recipientUserId: recipient.userId, recipientCode: recipient.publicCode };
   }
 
-  const p = getOrCreatePlayer(inv.userId);
+  const p = playersDB.get(inv.userId);
+  if (!p) return null;
   const bonus = inv.kind === 'coins' && isVipActive(p) ? Math.round(inv.coins * 0.1) : 0;
   const totalCoins = inv.coins + bonus;
   p.coins += totalCoins;
@@ -498,6 +481,9 @@ app.post('/api/bale/create-invoice', async (req, res) => {
       return res.status(503).json({ ok: false, configured: false, message: 'پرداخت کیف پول بله فعال نیست. BALE_PROVIDER_TOKEN را در لیارا تنظیم کنید.' });
     }
 
+    const sender = getOrCreatePlayer(userId);
+    if (!sender) return res.status(404).json({ ok: false, message: 'ابتدا ثبت‌نام خود را تکمیل کنید.' });
+
     const isGift = kind === 'vip_gift';
     const recipientKey = isGift ? normalizeUserId(recipientUserId) : '';
     const recipient = isGift ? playersDB.get(recipientKey) : null;
@@ -511,9 +497,7 @@ app.post('/api/bale/create-invoice', async (req, res) => {
     const targetChatId = chatId || (String(userId).startsWith('BALE_') ? String(userId).replace('BALE_', '') : '');
     if (!targetChatId) return res.status(400).json({ ok: false, message: 'لطفاً بازی را از داخل ربات بله باز کنید تا فاکتور ارسال شود.' });
 
-    const sender = getOrCreatePlayer(userId);
     const invoiceId = crypto.randomBytes(12).toString('hex');
-
     pendingInvoices.set(invoiceId, {
       invoiceId,
       userId: sender.userId,
@@ -639,39 +623,98 @@ app.post('/api/bale/webhook', async (req, res) => {
 io.on('connection', (socket) => {
   socket.userId = null;
 
-  socket.on('register_player', ({ userId, name }) => {
-    const cleanName = String(name || '').trim().slice(0, 16);
+  socket.on('register_player', ({ userId, name, publicCode }) => {
+    const cleanName = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 16);
+    const cleanCode = String(publicCode || '').trim().toUpperCase();
+    const key = normalizeUserId(userId || socket.id);
+
     if (cleanName.length < 2) {
       return socket.emit('register_error', { msg: 'نام کاربری باید حداقل ۲ حرف باشد.' });
     }
-    const nameKey = normalizeNameKey(cleanName);
-    const key = normalizeUserId(userId || socket.id);
-    const existing = playersDB.get(key);
+    if (!isValidPublicCode(cleanCode)) {
+      return socket.emit('register_error', { msg: 'شناسه باید یک حرف انگلیسی بزرگ و ۵ رقم باشد (مثلاً A12345).' });
+    }
 
-    for (const [k, p] of playersDB.entries()) {
-      if (k !== key && normalizeNameKey(p.name) === nameKey) {
+    const existing = playersDB.get(key);
+    // شناسه کاربری پس از ثبت اولیه به هیچ عنوان قابل تغییر نیست
+    if (existing && existing.publicCode && existing.publicCode !== cleanCode) {
+      return socket.emit('register_error', { msg: `شناسه کاربری شما (${existing.publicCode}) ثابت است و قابل تغییر نیست.` });
+    }
+
+    const nameKey = normalizeNameKey(cleanName);
+    if (isNameTaken(nameKey, key)) {
+      return socket.emit('register_error', { msg: 'این نام کاربری قبلاً انتخاب شده است!' });
+    }
+    if (isCodeTaken(cleanCode, key)) {
+      return socket.emit('register_error', { msg: 'این شناسه کاربری قبلاً ثبت شده است! شناسه دیگری بزنید.' });
+    }
+
+    pendingNameLocks.add(nameKey);
+    pendingCodeLocks.add(cleanCode);
+    try {
+      if (isNameTaken(nameKey, key)) {
         return socket.emit('register_error', { msg: 'این نام کاربری قبلاً انتخاب شده است!' });
       }
-    }
+      if (isCodeTaken(cleanCode, key)) {
+        return socket.emit('register_error', { msg: 'این شناسه کاربری قبلاً ثبت شده است! شناسه دیگری بزنید.' });
+      }
 
-    const p = getOrCreatePlayer(key, cleanName);
-    if (existing?.name && normalizeNameKey(existing.name) !== nameKey) {
-      usedNames.delete(normalizeNameKey(existing.name));
+      if (!existing) {
+        const rec = {
+          userId: key,
+          publicCode: cleanCode,
+          name: cleanName,
+          avatar: 0,
+          ownedAvatars: [0, 10],
+          coins: BASE_START_COINS,
+          vipUntil: 0,
+          giftsReceived: [],
+          renameCount: 0,
+          referredBy: null,
+          elo: 1000,
+          wins: 0,
+          losses: 0,
+          xp: 0,
+          level: 1
+        };
+        playersDB.set(key, rec);
+        codeToUserId.set(cleanCode, key);
+        usedNames.add(nameKey);
+        saveDB();
+        socket.userId = key;
+        onlineUsers.set(key, socket);
+        socket.emit('register_ok', serializeEconomy(rec));
+        socket.emit('my_elo_update', { elo: rec.elo, wins: rec.wins, losses: rec.losses });
+        broadcastPresence();
+      } else {
+        if (existing.name && normalizeNameKey(existing.name) !== nameKey) {
+          usedNames.delete(normalizeNameKey(existing.name));
+        }
+        existing.name = cleanName;
+        if (!existing.publicCode) {
+          existing.publicCode = cleanCode;
+          codeToUserId.set(cleanCode, key);
+        }
+        usedNames.add(nameKey);
+        saveDB();
+        socket.userId = key;
+        onlineUsers.set(key, socket);
+        socket.emit('register_ok', serializeEconomy(existing));
+        socket.emit('my_elo_update', { elo: existing.elo, wins: existing.wins, losses: existing.losses });
+        broadcastPresence();
+      }
+    } finally {
+      pendingNameLocks.delete(nameKey);
+      pendingCodeLocks.delete(cleanCode);
     }
-    p.name = cleanName;
-    usedNames.add(nameKey);
-    saveDB();
-
-    socket.userId = p.userId;
-    onlineUsers.set(p.userId, socket);
-    socket.emit('register_ok', serializeEconomy(p));
-    socket.emit('my_elo_update', { elo: p.elo, wins: p.wins, losses: p.losses });
-    broadcastPresence();
   });
 
-  socket.on('auth', ({ userId, name }) => {
+  socket.on('auth', ({ userId }) => {
     const key = normalizeUserId(userId || socket.id);
-    const p = getOrCreatePlayer(key);
+    const p = playersDB.get(key);
+    if (!p || !p.publicCode || !p.name) {
+      return socket.emit('require_registration');
+    }
     socket.userId = p.userId;
     onlineUsers.set(p.userId, socket);
     emitEconomy(socket, p);
@@ -687,6 +730,7 @@ io.on('connection', (socket) => {
     const id = Number(avatarId);
     if (!Object.prototype.hasOwnProperty.call(AVATAR_PRICES, id)) return socket.emit('economy_error', { msg: 'آواتار نامعتبر است.' });
     const p = getOrCreatePlayer(socket.userId);
+    if (!p) return;
     if (p.ownedAvatars.includes(id) || AVATAR_PRICES[id] === 0) {
       if (!p.ownedAvatars.includes(id)) p.ownedAvatars.push(id);
       p.avatar = id; saveDB(); emitEconomy(socket, p);
@@ -700,27 +744,35 @@ io.on('connection', (socket) => {
 
   socket.on('rename_player', ({ name }) => {
     if (!socket.userId) return;
-    const clean = String(name || '').trim().slice(0, 16);
+    const clean = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 16);
     if (clean.length < 2) return socket.emit('economy_error', { msg: 'نام باید حداقل ۲ حرف باشد.' });
     const nameKey = normalizeNameKey(clean);
-    for (const [k, pl] of playersDB.entries()) {
-      if (k !== socket.userId && normalizeNameKey(pl.name) === nameKey) {
+    if (isNameTaken(nameKey, socket.userId)) {
+      return socket.emit('economy_error', { msg: 'این نام کاربری قبلاً انتخاب شده است!' });
+    }
+    pendingNameLocks.add(nameKey);
+    try {
+      if (isNameTaken(nameKey, socket.userId)) {
         return socket.emit('economy_error', { msg: 'این نام کاربری قبلاً انتخاب شده است!' });
       }
+      const p = getOrCreatePlayer(socket.userId);
+      if (!p) return;
+      const cost = p.renameCount === 0 ? RENAME_FIRST_COST : RENAME_NEXT_COST;
+      if (p.coins < cost) return socket.emit('economy_error', { msg: `سکه کافی نیست! (${cost} سکه لازم است)` });
+      if (p.name) usedNames.delete(normalizeNameKey(p.name));
+      p.coins -= cost; p.name = clean; p.renameCount += 1;
+      usedNames.add(nameKey);
+      saveDB(); emitEconomy(socket, p);
+      socket.emit('economy_notice', { msg: 'نام کاربری تغییر کرد ✅' });
+    } finally {
+      pendingNameLocks.delete(nameKey);
     }
-    const p = getOrCreatePlayer(socket.userId);
-    const cost = p.renameCount === 0 ? RENAME_FIRST_COST : RENAME_NEXT_COST;
-    if (p.coins < cost) return socket.emit('economy_error', { msg: `سکه کافی نیست! (${cost} سکه لازم است)` });
-    if (p.name) usedNames.delete(normalizeNameKey(p.name));
-    p.coins -= cost; p.name = clean; p.renameCount += 1;
-    usedNames.add(nameKey);
-    saveDB(); emitEconomy(socket, p);
-    socket.emit('economy_notice', { msg: 'نام کاربری تغییر کرد ✅' });
   });
 
   socket.on('report_bot_win', ({ elo }) => {
     if (!socket.userId) return;
     const p = getOrCreatePlayer(socket.userId);
+    if (!p) return;
     const botElo = Number(elo) || 1275;
     addServerXp(p, botElo <= 950 ? 15 : botElo <= 1550 ? 25 : 35);
     saveDB(); emitEconomy(socket, p);
@@ -733,8 +785,8 @@ io.on('connection', (socket) => {
     const pairKey = `${invKey}:${newKey}`;
     if (rewardedReferrals.has(pairKey)) return;
     const inviter = playersDB.get(invKey);
-    const invited = getOrCreatePlayer(newKey);
-    if (!inviter || invited.referredBy) return;
+    const invited = playersDB.get(newKey);
+    if (!inviter || !invited || invited.referredBy) return;
     rewardedReferrals.add(pairKey);
     invited.referredBy = invKey;
     inviter.coins += REFERRAL_REWARD;
@@ -767,6 +819,7 @@ io.on('connection', (socket) => {
   function createMatchRoom(p1, p2, side, prefix) {
     const d1 = getOrCreatePlayer(p1.userId);
     const d2 = getOrCreatePlayer(p2.userId);
+    if (!d1 || !d2) return;
     d1.coins -= ONLINE_MATCH_COST; d2.coins -= ONLINE_MATCH_COST;
     saveDB();
     emitEconomy(p1, d1); emitEconomy(p2, d2);
@@ -796,7 +849,7 @@ io.on('connection', (socket) => {
     const p2 = socket;
     if (!p1 || !p1.connected || !p1.userId || !p2.userId) return socket.emit('invite_error', { msg: 'دوستت آفلاین شده است.' });
     const d1 = getOrCreatePlayer(p1.userId); const d2 = getOrCreatePlayer(p2.userId);
-    if (d1.coins < ONLINE_MATCH_COST || d2.coins < ONLINE_MATCH_COST) return socket.emit('invite_error', { msg: `هر دو بازیکن باید حداقل ${ONLINE_MATCH_COST} سکه داشته باشند.` });
+    if (!d1 || !d2 || d1.coins < ONLINE_MATCH_COST || d2.coins < ONLINE_MATCH_COST) return socket.emit('invite_error', { msg: `هر دو بازیکن باید حداقل ${ONLINE_MATCH_COST} سکه داشته باشند.` });
     createMatchRoom(p1, p2, side, 'priv');
   });
 
@@ -807,7 +860,7 @@ io.on('connection', (socket) => {
     const queued = waitingPlayers[tc];
     if (queued && queued.id !== socket.id && queued.connected && queued.userId) {
       const qData = getOrCreatePlayer(queued.userId);
-      if (qData.coins < ONLINE_MATCH_COST) { delete waitingPlayers[tc]; waitingPlayers[tc] = socket; return; }
+      if (!qData || qData.coins < ONLINE_MATCH_COST) { delete waitingPlayers[tc]; waitingPlayers[tc] = socket; return; }
       delete waitingPlayers[tc];
       createMatchRoom(queued, socket, side, 'room');
     } else {
@@ -872,6 +925,7 @@ io.on('connection', (socket) => {
     st.players[leavingSlot].name = 'ربات متوسط 🤖';
     st.players[leavingSlot].avatar = 'bot';
     st.botTakeover = true; room.botTakeover = true;
+    refreshRoomPlayersVip(room);
     const remSock = onlineUsers.get(remainingPlayer.userId);
     if (remSock) {
       remSock.emit('opponent_left_bot_takeover', { message: 'حریف بازیو ترک کرد — ادامه بازی با ربات متوسط 🤖' });
@@ -891,4 +945,4 @@ io.on('connection', (socket) => {
 });
 
 const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => console.log(`Quoridor Pro running on port ${PORT}`));
+server.listen(PORT, () => console.log(`Quoridor Pro v3 running on port ${PORT}`));
