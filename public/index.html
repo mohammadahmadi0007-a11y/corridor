@@ -812,7 +812,7 @@
       else { const idNum = typeof avVal === 'number' ? avVal : parseInt(avVal, 10) || 0; el.textContent = ''; el.classList.add('av-sprite'); el.style.backgroundImage = "url('/avatars.png?v=2')"; el.style.backgroundPosition = spritePos(idNum); }
     }
 
-    const baleWebApp = window.Telegram?.WebApp || null;
+    const baleWebApp = window.Bale?.WebApp || window.Telegram?.WebApp || null;
     if (baleWebApp) {
       try { baleWebApp.ready(); baleWebApp.expand(); } catch (e) {}
     }
@@ -828,7 +828,12 @@
     let level = parseInt(localStorage.getItem('qp_level') || '1', 10);
     let xp = parseInt(localStorage.getItem('qp_xp') || '0', 10);
     let myElo = parseInt(localStorage.getItem('qp_elo') || '1000', 10);
-    let myPlayerId = localStorage.getItem('qp_ref_code') || (baleUser?.id ? `BALE_${baleUser.id}` : ('QP' + Math.floor(10000 + Math.random() * 89999)));
+
+    // اولویت اول همیشه با آیدی واقعی بله است
+    let myPlayerId = baleUser?.id
+      ? `BALE_${baleUser.id}`
+      : (localStorage.getItem('qp_ref_code') || ('QP' + Math.floor(10000 + Math.random() * 89999)));
+
     let isVip = localStorage.getItem('qp_vip') === '1';
     let vipDays = parseInt(localStorage.getItem('qp_vip_days') || '0', 10);
     let chatMuted = localStorage.getItem('qp_chat_muted') === '1';
