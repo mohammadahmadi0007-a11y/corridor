@@ -19,7 +19,7 @@ const PUBLIC_URL = process.env.PUBLIC_URL || 'https://mohammad007.liara.run';
 
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const DB_FILE = path.join(DATA_DIR, 'players.json');
-const DB_SCHEMA_VERSION = 3; // ریست کامل برای ثبت شناسه دستی ۵ رقمی
+const DB_SCHEMA_VERSION = 4; // ریست کامل دیتابیس برای ثبت تمیز M007 و شناسه‌های ۵ رقمی
 
 const ONLINE_MATCH_COST = 15;
 const BASE_START_COINS = 100;
@@ -121,6 +121,10 @@ function loadDB() {
     const raw = JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
     if (raw.version !== DB_SCHEMA_VERSION) {
       try { fs.copyFileSync(DB_FILE, `${DB_FILE}.bak_v${raw.version || 0}_${Date.now()}`); } catch (_) {}
+      playersDB.clear();
+      codeToUserId.clear();
+      usedNames.clear();
+      rewardedReferrals.clear();
       saveDB();
       return;
     }
@@ -636,7 +640,6 @@ io.on('connection', (socket) => {
     }
 
     const existing = playersDB.get(key);
-    // شناسه کاربری پس از ثبت اولیه به هیچ عنوان قابل تغییر نیست
     if (existing && existing.publicCode && existing.publicCode !== cleanCode) {
       return socket.emit('register_error', { msg: `شناسه کاربری شما (${existing.publicCode}) ثابت است و قابل تغییر نیست.` });
     }
@@ -945,4 +948,4 @@ io.on('connection', (socket) => {
 });
 
 const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => console.log(`Quoridor Pro v3 running on port ${PORT}`));
+server.listen(PORT, () => console.log(`Quoridor Pro v4 running on port ${PORT}`));
