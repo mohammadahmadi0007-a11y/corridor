@@ -104,7 +104,6 @@ function loadDB() {
     }
     const raw = JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
     if (raw.version !== DB_SCHEMA_VERSION) {
-      // ریست کامل کاربران قدیمی برای شروع تمیز با شناسه ۵ رقمی یکتا
       try { fs.copyFileSync(DB_FILE, `${DB_FILE}.bak_${Date.now()}`); } catch (_) {}
       saveDB();
       return;
@@ -197,6 +196,18 @@ function serializeEconomy(p) {
 
 function emitEconomy(socket, p) {
   if (socket && p) socket.emit('economy_sync', serializeEconomy(p));
+}
+
+function refreshRoomPlayersVip(room) {
+  if (!room || !room.state || !Array.isArray(room.state.players)) return;
+  for (const pl of room.state.players) {
+    if (pl.isBot || !pl.userId) {
+      pl.isVip = false;
+      continue;
+    }
+    const dbPlayer = playersDB.get(pl.userId);
+    pl.isVip = isVipActive(dbPlayer);
+  }
 }
 
 function xpNeededFor(lvl) {
@@ -398,6 +409,7 @@ function runMidBotTurn(roomId) {
     }
   }
 
+  refreshRoomPlayersVip(room);
   io.to(roomId).emit('game_update', { ...st, rewardCoins: 0, winnerIsBot: st.winner === bi });
 }
 
@@ -770,8 +782,8 @@ io.on('connection', (socket) => {
     const state = {
       turn: 0, winner: null, walls: [], botTakeover: false,
       players: [
-        { id: blueP.id, userId: blueP.userId, publicCode: bStats.publicCode, name: bStats.name || 'Player', avatar: bStats.avatar, r: 8, c: 4, walls: 10, goal: 0, color: 'blue', elo: bStats.elo, isBot: false },
-        { id: redP.id, userId: redP.userId, publicCode: rStats.publicCode, name: rStats.name || 'Player', avatar: rStats.avatar, r: 0, c: 4, walls: 10, goal: 8, color: 'red', elo: rStats.elo, isBot: false }
+        { id: blueP.id, userId: blueP.userId, publicCode: bStats.publicCode, name: bStats.name || 'Player', avatar: bStats.avatar, r: 8, c: 4, walls: 10, goal: 0, color: 'blue', elo: bStats.elo, isBot: false, isVip: isVipActive(bStats) },
+        { id: redP.id, userId: redP.userId, publicCode: rStats.publicCode, name: rStats.name || 'Player', avatar: rStats.avatar, r: 0, c: 4, walls: 10, goal: 8, color: 'red', elo: rStats.elo, isBot: false, isVip: isVipActive(rStats) }
       ]
     };
     rooms[roomId] = { id: roomId, finished: false, botTakeover: false, state };
@@ -821,6 +833,7 @@ io.on('connection', (socket) => {
       const res = updateEloRatings(st.winner, room);
       rewardCoins = res.rewardCoins; winnerIsBot = res.winnerIsBot;
     } else st.turn = 1 - st.turn;
+    refreshRoomPlayersVip(room);
     io.to(roomId).emit('game_update', { ...st, rewardCoins, winnerIsBot });
     scheduleBotIfNeeded(roomId);
   });
@@ -835,6 +848,7 @@ io.on('connection', (socket) => {
     if (!canPlaceWall(st, r, c, o)) return;
     st.walls.push({ r, c, o, by: st.turn });
     p.walls--; st.turn = 1 - st.turn;
+    refreshRoomPlayersVip(room);
     io.to(roomId).emit('game_update', { ...st, rewardCoins: 0, winnerIsBot: false });
     scheduleBotIfNeeded(roomId);
   });
@@ -854,6 +868,7 @@ io.on('connection', (socket) => {
     const remainingPlayer = st.players[1 - leavingSlot];
     if (!remainingPlayer || remainingPlayer.isBot) { room.finished = true; return; }
     st.players[leavingSlot].isBot = true;
+    st.players[leavingSlot].isVip = false;
     st.players[leavingSlot].name = 'ربات متوسط 🤖';
     st.players[leavingSlot].avatar = 'bot';
     st.botTakeover = true; room.botTakeover = true;
