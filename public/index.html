@@ -193,7 +193,6 @@
     .lu-star-big svg { width: 100%; height: 100%; }
     .lu-star-big span { position: absolute; font-size: 38px; font-weight: 900; color: #3b1d00; top: 53%; left: 50%; transform: translate(-50%, -50%); }
     .lu-title { font-size: 32px; font-weight: 900; color: #fde047; margin-top: 12px; }
-    .lu-sub { font-size: 14px; color: #f8fafc; margin-top: 6px; font-weight: 700; }
 
     #screen-lobby { background: radial-gradient(circle at 15% 50%, rgba(239,68,68,0.14) 0%, transparent 45%), radial-gradient(circle at 85% 50%, rgba(37,99,235,0.14) 0%, transparent 45%), var(--bg); padding: 18px 18px 26px; justify-content: space-between; direction: ltr; }
     .lobby-top { display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 900; color: #e2e8f0; }
@@ -399,7 +398,7 @@
           <div class="title" id="heroTitle">نبرد دیوارها</div>
           <div class="sub" id="heroSub">ورودی ۱۵ سکه • ۳۰ هدیه دعوت</div>
         </div>
-        <button class="mode-btn neon-blue" onclick="openScreen('setup')"><div><div class="m-title" id="botBtnTitle">بازی با کامپیوتر (آفلاین)</div><div class="m-desc" id="botBtnDesc">تمرین بدون سکه + دریافت XP</div></div><div class="m-icon">🤖</div></button>
+        <button class="mode-btn neon-blue" onclick="openScreen('setup')"><div><div class="m-title" id="botBtnTitle">بازی با کامپیوتر (آفلاین)</div><div class="m-desc" id="botBtnDesc">ربات بالانس‌شده + دریافت XP</div></div><div class="m-icon">🤖</div></button>
         <button class="mode-btn neon-red" onclick="tryOpenCreateLobby()"><div><div class="m-title" id="onlineBtnTitle">بازی آنلاین</div><div class="m-desc" id="onlineBtnDesc">۱۵ سکه • تصادفی👸🤴 • انتخاب رنگ و اتاق خصوصی</div></div><div class="m-icon">🌐</div></button>
         <button class="mode-btn neon-green" onclick="openLocalSetup()"><div><div class="m-title" id="localBtnTitle">۲ نفره حضوری</div><div class="m-desc" id="localBtnDesc">انتخاب اسم و آواتار هر دو بازیکن</div></div><div class="m-icon">👥</div></button>
         <div class="circle-tabs-grid">
@@ -463,18 +462,16 @@
     </div>
   </div>
 
-  <!-- مودال ثبت نام کاربری یکتا (اجباری برای ورود) -->
   <div class="modal-bg" id="welcomeModal" style="z-index:4500;backdrop-filter:blur(8px);">
     <div class="confirm-box">
       <div style="font-size:36px;">🎮</div>
       <div style="font-size:18px;font-weight:900;">انتخاب نام کاربری یکتا</div>
       <div style="font-size:11.5px;color:var(--muted);margin-top:6px;">بعد از ثبت، شناسه ۵ رقمی اختصاصی (مثل A49870) به شما داده می‌شود.</div>
       <input id="welcomeNameInp" type="text" maxlength="16" placeholder="نام کاربری غیرتکراری..." style="width:100%;background:#090e1a;border:1px solid var(--border);border-radius:12px;padding:10px;color:#fff;font-size:14px;text-align:center;margin:12px 0;" />
-      <button class="btn-buy-yes" style="width:100%;flex:none;" onclick="saveInitialName()">تأیید و ورود</button>
+      <button class="btn-buy-yes" id="welcomeSubmitBtn" style="width:100%;flex:none;" onclick="saveInitialName()">تأیید و ورود</button>
     </div>
   </div>
 
-  <!-- مودال هدیه VIP -->
   <div class="modal-bg" id="giftVipModal" style="z-index:3380;" onclick="if(event.target===this)closeGiftVipModal()">
     <div class="gift-box">
       <div class="av-modal-head"><div><div style="font-size:18px;font-weight:900;color:#fde047;">🎁 هدیه VIP به بازیکن</div><div style="font-size:11px;color:var(--muted);">شناسه مقصد (مثل A49870) را وارد کن</div></div><button class="close-btn" onclick="closeGiftVipModal()">✕</button></div>
@@ -555,7 +552,6 @@
     if (baleWebApp) { try { baleWebApp.ready(); baleWebApp.expand(); baleWebApp.setHeaderColor?.('#0b132b'); baleWebApp.setBackgroundColor?.('#080d1a'); } catch (e) {} }
     const baleUser = baleWebApp?.initDataUnsafe?.user || null;
 
-    // ریست تنظیمات کلاینت در نسخه جدید (v2)
     if (localStorage.getItem('qp_v2_reset') !== '1') {
       ['qp_uid','qp_name_set','qp_public_code','qp_coins','qp_vip','qp_vip_days','qp_gifts_recv','qp_daily_idx','qp_daily_date','qp_stats','qp_friends','qp_friend_reqs'].forEach(k => localStorage.removeItem(k));
       localStorage.setItem('qp_v2_reset', '1');
@@ -675,18 +671,14 @@
     function toggleSfx() { sfxEnabled = !sfxEnabled; saveEconomy(); document.getElementById('sfxSwitch').classList.toggle('on', sfxEnabled); if (sfxEnabled) playSfx('move'); }
 
     function renderDailyModal() {
-      const grid = document.getElementById('dailyGrid');
-      const claimedToday = isDailyClaimedToday();
-      const activeIdx = dailyStreakIdx % DAILY_REWARDS.length;
+      const grid = document.getElementById('dailyGrid'), claimedToday = isDailyClaimedToday(), activeIdx = dailyStreakIdx % DAILY_REWARDS.length;
       grid.innerHTML = DAILY_REWARDS.map((item, i) => {
         let cls = '';
         if (!claimedToday && i === activeIdx) cls = 'today';
         else if (i < activeIdx || (claimedToday && i === activeIdx)) cls = 'claimed';
         return `<div class="daily-day ${cls}"><small>${lang==='en'?item.labelEn:item.labelFa}</small><span style="font-size:17px;">${item.vipDays?'👑':'🪙'}</span><b>${lang==='en'?item.rewardEn:item.rewardFa}</b></div>`;
       }).join('');
-      const btn = document.getElementById('claimDailyStreakBtn');
-      btn.disabled = claimedToday;
-      btn.style.opacity = claimedToday ? '0.6' : '1';
+      const btn = document.getElementById('claimDailyStreakBtn'); btn.disabled = claimedToday; btn.style.opacity = claimedToday ? '0.6' : '1';
       btn.textContent = claimedToday ? 'جایزه امروز دریافت شد ✓' : 'دریافت جایزه امروز';
     }
     function openDailyModal() { renderDailyModal(); document.getElementById('dailyModal').style.display = 'flex'; }
@@ -694,10 +686,8 @@
     function claimDailyStreak() {
       if (isDailyClaimedToday()) return showToast('امروز جایزه‌ات رو گرفتی!', '#fde047', 3500);
       const item = DAILY_REWARDS[dailyStreakIdx % DAILY_REWARDS.length];
-      if (item.coins > 0) coins += item.coins;
-      if (item.vipDays > 0) { isVip = true; vipDays += item.vipDays; }
-      dailyStreakIdx = (dailyStreakIdx + 1) % DAILY_REWARDS.length;
-      lastDailyClaimDate = todayKey();
+      if (item.coins > 0) coins += item.coins; if (item.vipDays > 0) { isVip = true; vipDays += item.vipDays; }
+      dailyStreakIdx = (dailyStreakIdx + 1) % DAILY_REWARDS.length; lastDailyClaimDate = todayKey();
       saveEconomy(); syncPlayerUI(); renderDailyModal(); playSfx('win');
       showToast(item.vipDays > 0 ? `🎉 +${item.vipDays} روز VIP و +${item.coins} سکه!` : `🎉 +${item.coins} سکه!`, '#fde047', 4500);
     }
@@ -804,12 +794,41 @@
     function sendPostChat(){if(!isVip)return showToast('مخصوص VIP','#fde047',3500);const inp=document.getElementById('postChatInp'),txt=inp.value.trim();if(!txt)return;inp.value='';appendPostChat(playerName||'شما',txt);if(gameMode==='online'&&socket&&roomId)socket.emit('post_chat',{roomId,name:playerName||'حریف',msg:txt});}
     function appendPostChat(s,m){const l=document.getElementById('postChatLog');l.innerHTML+=`<div><b>${s}:</b> ${m}</div>`;l.scrollTop=l.scrollHeight;}
 
-    function saveInitialName(){
-      const v=document.getElementById('welcomeNameInp').value.trim();
-      if(v.length<2){playSfx('error');return showToast('نام کاربری باید حداقل ۲ حرف باشد.');}
-      if(!socket){return showToast('اتصال به سرور برقرار نیست.');}
-      socket.emit('register_player',{userId:myPlayerId,name:v});
+    let pendingRegisterName = '';
+    let registerTimeout = null;
+
+    function finishLocalRegistration(cleanName, code) {
+      clearTimeout(registerTimeout);
+      pendingRegisterName = '';
+      playerName = cleanName;
+      nameSet = true;
+      if (code && /^[A-Z]\d{5}$/.test(code)) myPublicCode = code;
+      else if (!/^[A-Z]\d{5}$/.test(myPublicCode || '')) myPublicCode = 'A' + String(Math.floor(10000 + Math.random() * 90000));
+      saveEconomy();
+      syncPlayerUI();
+      const modal = document.getElementById('welcomeModal');
+      if (modal) modal.style.display = 'none';
+      const btn = document.getElementById('welcomeSubmitBtn');
+      if (btn) { btn.disabled = false; btn.textContent = 'تأیید و ورود'; }
     }
+
+    function saveInitialName() {
+      const v = document.getElementById('welcomeNameInp').value.trim();
+      const btn = document.getElementById('welcomeSubmitBtn');
+      if (v.length < 2) { playSfx('error'); return showToast('نام کاربری باید حداقل ۲ حرف باشد.'); }
+      pendingRegisterName = v;
+      if (btn) { btn.disabled = true; btn.textContent = 'در حال ثبت...'; }
+      if (socket && socket.connected) socket.emit('register_player', { userId: myPlayerId, name: v });
+      else socket?.connect?.();
+      clearTimeout(registerTimeout);
+      registerTimeout = setTimeout(() => {
+        if (pendingRegisterName === v && !nameSet) {
+          finishLocalRegistration(v, myPublicCode);
+          showToast(`وارد شدی! شناسه موقت: ${myPublicCode}`, '#fde047', 4500);
+        }
+      }, 2500);
+    }
+
     function renamePlayer(){const cost=renameCount===0?50:75,v=document.getElementById('renameInp').value.trim();if(v.length<2)return showToast('حداقل ۲ حرف');if(coins<cost)return showToast('سکه کافی نیست');document.getElementById('renameInp').value='';socket?.emit('rename_player',{name:v});}
     function openProfileModal(){syncPlayerUI();document.getElementById('profileModal').style.display='flex';}
     function closeProfileModal(){document.getElementById('profileModal').style.display='none';}
@@ -831,27 +850,23 @@
     let lastUpdateMeta={rewardCoins:0,winnerIsBot:false};
     if(socket){
       socket.on('connect',()=>{
-        if(nameSet&&playerName)socket.emit('auth',{userId:myPlayerId,name:playerName});
+        if(pendingRegisterName)socket.emit('register_player',{userId:myPlayerId,name:pendingRegisterName});
+        else if(nameSet&&playerName)socket.emit('auth',{userId:myPlayerId,name:playerName});
         socket.emit('get_online_users');
         if(pendingInviterId)socket.emit('referral_joined',{inviterId:pendingInviterId,newUserId:myPlayerId});
       });
-      socket.on('register_error',({msg})=>{playSfx('error');showToast(msg,'#fde047',4500);});
+      socket.on('register_error',({msg})=>{
+        clearTimeout(registerTimeout); pendingRegisterName='';
+        const btn=document.getElementById('welcomeSubmitBtn');
+        if(btn){btn.disabled=false;btn.textContent='تأیید و ورود';}
+        document.getElementById('welcomeModal').style.display='flex';
+        playSfx('error'); showToast(msg||'این نام کاربری تکراری است.','#fde047',4500);
+      });
       socket.on('register_ok',d=>{
-        playerName=d.name; myPublicCode=d.publicCode; nameSet=true;
-        coins=d.coins; isVip=Boolean(d.isVip); vipDays=d.vipDays||0; level=d.level||1; xp=d.xp||0; myElo=d.elo||1000;
-        saveEconomy(); syncPlayerUI();
-        document.getElementById('welcomeModal').style.display='none';
+        finishLocalRegistration(d.name||pendingRegisterName,d.publicCode);
         showToast(`خوش آمدی! شناسه شما: ${myPublicCode}`,'#fde047',4500);
       });
-      socket.on('economy_sync',d=>{
-        if(d.name){playerName=d.name;nameSet=true;}
-        if(d.publicCode){myPublicCode=d.publicCode;localStorage.setItem('qp_public_code',myPublicCode);}
-        playerAvatarId=d.avatar??0; ownedAvatars=d.ownedAvatars||[0,10]; coins=d.coins??coins;
-        isVip=Boolean(d.isVip); vipDays=d.vipDays??0; giftsReceived=d.giftsReceived||giftsReceived;
-        renameCount=d.renameCount??renameCount; myElo=d.elo||myElo;
-        stats={wins:d.wins??stats.wins,losses:d.losses??stats.losses}; level=d.level||level; xp=d.xp??xp;
-        saveEconomy(); syncPlayerUI(); checkBalePaymentConfig();
-      });
+      socket.on('economy_sync',d=>{if(d.name){playerName=d.name;nameSet=true;}if(d.publicCode){myPublicCode=d.publicCode;localStorage.setItem('qp_public_code',myPublicCode);}playerAvatarId=d.avatar??0;ownedAvatars=d.ownedAvatars||[0,10];coins=d.coins??coins;isVip=Boolean(d.isVip);vipDays=d.vipDays??0;giftsReceived=d.giftsReceived||giftsReceived;renameCount=d.renameCount??renameCount;myElo=d.elo||myElo;stats={wins:d.wins??stats.wins,losses:d.losses??stats.losses};level=d.level||level;xp=d.xp??xp;saveEconomy();syncPlayerUI();checkBalePaymentConfig();});
       socket.on('vip_gift_received',g=>{playSfx('win');showToast(`🎁 ${g.fromName||g.fromCode} (${g.fromCode||''}) برای شما ${g.vipDays} روز VIP هدیه داد!`,'#fde047',6500);});
       socket.on('opponent_left_bot_takeover',({message})=>{playSfx('error');showToast(message||'حریف بازیو ترک کرد','#fde047',5500);});
       socket.on('economy_error',({msg})=>{playSfx('error');showToast(msg);});
