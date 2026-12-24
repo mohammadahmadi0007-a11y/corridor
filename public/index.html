@@ -160,7 +160,6 @@
     .mode-btn .m-desc { font-size: 12px; color: var(--muted); margin-top: 2px; }
     .mode-btn .m-icon { font-size: 26px; }
 
-    /* ========== QUICK ACTION BAR (AVATAR / REFERRAL / SHOP) ========== */
     .quick-row {
       display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 4px;
     }
@@ -172,6 +171,15 @@
       cursor: pointer;
     }
     .quick-btn span.qi { font-size: 18px; }
+
+    /* ========== VIP BADGE ========== */
+    .vip-badge {
+      background: linear-gradient(90deg, #d97706, #fde047, #d97706);
+      color: #1a1000;
+      font-size: 9px; font-weight: 900;
+      padding: 2px 6px; border-radius: 6px;
+      letter-spacing: 0.4px;
+    }
 
     /* ========== COIN SHOP MODAL ========== */
     .shop-box {
@@ -214,44 +222,22 @@
       padding: 7px 11px; border-radius: 10px; white-space: nowrap;
     }
 
-    /* ========== PROFILE / NAME / REFERRAL MODAL ========== */
+    /* ========== PROFILE / RENAME / REFERRAL ========== */
     .prof-card {
-      width: 100%; max-width: 370px;
+      width: 100%; max-width: 370px; max-height: 90vh; overflow-y: auto;
       background: #0d1424; border: 1.5px solid var(--border);
       border-radius: 24px; padding: 18px 16px;
       box-shadow: 0 20px 60px rgba(0,0,0,0.9);
     }
-    .prof-top {
-      display: flex; align-items: center; gap: 12px; margin-bottom: 14px;
-    }
-    .prof-av {
-      width: 64px; height: 64px; border-radius: 50%;
-      border: 2.5px solid var(--teal); flex-shrink: 0; cursor: pointer;
-    }
-    .xp-bar-wrap {
-      width: 100%; height: 8px; border-radius: 99px;
-      background: rgba(148,163,184,0.18); overflow: hidden; margin-top: 6px;
-    }
-    .xp-bar-fill {
-      height: 100%; width: 0%;
-      background: linear-gradient(90deg, #f59e0b, #fde047);
-      border-radius: 99px; transition: width 0.4s ease;
-    }
-    .section-box {
-      background: #121a2e; border: 1px solid var(--border);
-      border-radius: 16px; padding: 12px; margin-top: 10px;
-    }
+    .prof-top { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+    .prof-av { width: 64px; height: 64px; border-radius: 50%; border: 2.5px solid var(--teal); flex-shrink: 0; cursor: pointer; }
+    .xp-bar-wrap { width: 100%; height: 8px; border-radius: 99px; background: rgba(148,163,184,0.18); overflow: hidden; margin-top: 6px; }
+    .xp-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #f59e0b, #fde047); border-radius: 99px; transition: width 0.4s ease; }
+    .section-box { background: #121a2e; border: 1px solid var(--border); border-radius: 16px; padding: 12px; margin-top: 10px; }
     .section-box h4 { font-size: 13px; font-weight: 900; margin-bottom: 6px; }
     .inp-row { display: flex; gap: 8px; margin-top: 6px; }
-    .inp-row input {
-      flex: 1; background: #090e1a; border: 1px solid var(--border);
-      border-radius: 10px; padding: 9px 10px; color: #fff; font-size: 13px; outline: none;
-    }
-    .btn-sm {
-      background: var(--blue); border: none; color: #fff;
-      border-radius: 10px; padding: 0 12px; font-size: 12px; font-weight: 800; cursor: pointer;
-      white-space: nowrap;
-    }
+    .inp-row input { flex: 1; background: #090e1a; border: 1px solid var(--border); border-radius: 10px; padding: 9px 10px; color: #fff; font-size: 13px; outline: none; }
+    .btn-sm { background: var(--blue); border: none; color: #fff; border-radius: 10px; padding: 0 12px; font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap; }
     .btn-sm.gold { background: linear-gradient(90deg, #d97706, #f59e0b); color: #111; }
 
     /* ========== CINEMATIC LEVEL UP OVERLAY ========== */
@@ -263,43 +249,21 @@
       animation: fadeIn 0.35s ease;
     }
     @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-    .lu-rays {
-      width: 210px; height: 210px; border-radius: 50%;
-      display: flex; align-items: center; justify-content: center;
-      position: relative;
-      animation: popIn 0.65s cubic-bezier(0.34, 1.56, 0.64, 1);
-    }
-    .lu-rays::before {
-      content: ''; position: absolute; inset: -16px; border-radius: 50%;
-      border: 3px dashed rgba(253, 224, 71, 0.6);
-      animation: spin 7s linear infinite;
-    }
+    .lu-rays { width: 210px; height: 210px; border-radius: 50%; display: flex; align-items: center; justify-content: center; position: relative; animation: popIn 0.65s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    .lu-rays::before { content: ''; position: absolute; inset: -16px; border-radius: 50%; border: 3px dashed rgba(253,224,71,0.6); animation: spin 7s linear infinite; }
     @keyframes popIn { from { transform: scale(0.2); opacity: 0; } to { transform: scale(1); opacity: 1; } }
     .lu-star-big { width: 140px; height: 140px; position: relative; display: flex; align-items: center; justify-content: center; }
-    .lu-star-big svg { width: 100%; height: 100%; filter: drop-shadow(0 0 28px rgba(245, 197, 66, 0.95)); }
-    .lu-star-big span {
-      position: absolute; font-size: 38px; font-weight: 900; color: #1e1200;
-      top: 53%; left: 50%; transform: translate(-50%, -50%);
-    }
+    .lu-star-big svg { width: 100%; height: 100%; filter: drop-shadow(0 0 28px rgba(245,197,66,0.95)); }
+    .lu-star-big span { position: absolute; font-size: 38px; font-weight: 900; color: #1e1200; top: 53%; left: 50%; transform: translate(-50%, -50%); }
     .lu-title { font-size: 32px; font-weight: 900; color: #fde047; text-shadow: 0 0 20px rgba(245,197,66,0.8); margin-top: 12px; }
     .lu-sub { font-size: 14px; color: #f8fafc; margin-top: 6px; font-weight: 700; }
 
     /* ========== OPEN LOBBY ========== */
-    #screen-lobby {
-      background:
-        radial-gradient(circle at 15% 50%, rgba(239, 68, 68, 0.14) 0%, transparent 45%),
-        radial-gradient(circle at 85% 50%, rgba(37, 99, 235, 0.14) 0%, transparent 45%),
-        var(--bg);
-      padding: 18px 18px 26px; justify-content: space-between; direction: ltr;
-    }
+    #screen-lobby { background: radial-gradient(circle at 15% 50%, rgba(239,68,68,0.14) 0%, transparent 45%), radial-gradient(circle at 85% 50%, rgba(37,99,235,0.14) 0%, transparent 45%), var(--bg); padding: 18px 18px 26px; justify-content: space-between; direction: ltr; }
     .lobby-top { display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 900; letter-spacing: 1px; color: #e2e8f0; }
     .lobby-center { display: flex; flex-direction: column; align-items: center; gap: 22px; margin: auto 0; }
     .lobby-slots { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-    .slot-card {
-      flex: 1; min-height: 158px; border-radius: 18px; padding: 20px 10px 16px;
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      text-align: center; gap: 8px; background: #0d1424; border: 1.5px solid var(--border);
-    }
+    .slot-card { flex: 1; min-height: 158px; border-radius: 18px; padding: 20px 10px 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 8px; background: #0d1424; border: 1.5px solid var(--border); }
     .slot-card.host-red { border-color: rgba(239,68,68,0.65); background: linear-gradient(180deg, rgba(127,29,29,0.28) 0%, #0d1424 100%); }
     .slot-card.ready-blue { border-color: rgba(59,130,246,0.7); background: linear-gradient(180deg, rgba(30,58,138,0.32) 0%, #0d1424 100%); }
     .slot-card.empty { border: 1.5px dashed rgba(148,163,184,0.28); background: rgba(15,23,42,0.55); }
@@ -323,7 +287,7 @@
     .setup-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
     .setup-head .kicker { font-size: 11px; color: var(--muted); font-weight: 700; }
     .setup-head h2 { font-size: 24px; font-weight: 900; margin-top: 2px; }
-    .close-btn { width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,0.06); border: 1px solid var(--border); color: var(--text); font-size: 18px; cursor: pointer; }
+    .close-btn { width: 36px; height: 36px; border-radius: 50%; background: rgba(255,255,255,0.06); border: 1px solid var(--border); color: var(--text); font-size: 17px; cursor: pointer; }
     .label-sm { font-size: 11px; color: var(--muted); font-weight: 800; margin-bottom: 10px; }
     .side-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 22px; }
     .side-card { background: #121a2e; border: 1.5px solid var(--border); border-radius: 18px; padding: 16px 14px; cursor: pointer; position: relative; }
@@ -374,7 +338,11 @@
     .game-top { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px 6px; }
     .menu-link { background: none; border: none; color: #cbd5e1; font-size: 14px; font-weight: 700; cursor: pointer; }
     .game-title { font-size: 13px; font-weight: 800; color: #e2e8f0; }
-    .icon-btn { width: 30px; height: 30px; border-radius: 50%; background: rgba(255,255,255,0.06); border: 1px solid var(--border); color: #cbd5e1; font-size: 14px; cursor: pointer; }
+    .game-top-actions { display: flex; align-items: center; gap: 6px; }
+    .icon-btn { width: 32px; height: 32px; border-radius: 50%; background: rgba(255,255,255,0.06); border: 1px solid var(--border); color: #cbd5e1; font-size: 14px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+    .icon-btn.vip-chat-btn { border-color: rgba(245, 197, 66, 0.55); background: rgba(245, 197, 66, 0.12); color: var(--gold); }
+    .icon-btn.chat-muted { border-color: rgba(239, 68, 68, 0.5); background: rgba(239, 68, 68, 0.12); color: #f87171; }
+
     .board-container { padding: 4px 10px 8px; direction: ltr; }
     .board-with-rows { display: flex; align-items: stretch; gap: 4px; }
     .row-coords { width: 14px; display: flex; flex-direction: column; justify-content: space-around; font-size: 11px; color: #64748b; font-weight: 700; text-align: center; }
@@ -403,6 +371,7 @@
     .orient-btn.active { border-color: var(--blue-glow); background: rgba(37,99,235,0.16); }
     .walls-center { text-align: center; min-width: 72px; }
     .walls-center .w-num { font-size: 24px; font-weight: 900; }
+
     .players-stack { display: flex; flex-direction: column; gap: 8px; padding: 0 14px; }
     .p-card { background: #0d1526; border: 1.5px solid var(--border); border-radius: 16px; padding: 10px 12px; display: flex; align-items: center; gap: 12px; position: relative; direction: ltr; }
     .p-card.active-red { border-color: rgba(239,68,68,0.7); }
@@ -412,12 +381,76 @@
     .p-avatar.red { border: 2px solid var(--red); }
     .p-avatar.blue { border: 2px solid var(--blue-glow); }
     .p-info { flex: 1; }
-    .p-name { font-size: 14px; font-weight: 800; margin-bottom: 5px; }
+    .p-name { font-size: 14px; font-weight: 800; margin-bottom: 5px; display: flex; align-items: center; gap: 6px; }
     .wall-bars { display: flex; align-items: center; gap: 3px; }
     .w-tick { width: 4px; height: 14px; border-radius: 2px; background: rgba(148,163,184,0.22); }
     .w-tick.on-red { background: var(--red); }
     .w-tick.on-blue { background: var(--blue-glow); }
     .w-count-txt { font-size: 11px; color: var(--muted); margin-left: 6px; font-weight: 700; }
+
+    /* ========== FLOATING CHAT BUBBLE (NON-INTRUSIVE) ========== */
+    .chat-bubble {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%) scale(0.85);
+      background: linear-gradient(135deg, #1e293b, #0f172a);
+      border: 1.5px solid var(--gold);
+      color: #fff;
+      font-size: 12px; font-weight: 800;
+      padding: 6px 12px;
+      border-radius: 14px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.85);
+      z-index: 30;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      max-width: 190px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      direction: rtl;
+    }
+    .chat-bubble.show {
+      opacity: 1;
+      transform: translateY(-50%) scale(1);
+    }
+    .chat-bubble.emoji-only {
+      font-size: 26px;
+      padding: 2px 10px;
+      background: rgba(15, 23, 42, 0.9);
+    }
+
+    /* ========== QUICK CHAT POPUP SHEET ========== */
+    .chat-sheet-box {
+      width: 100%; max-width: 390px;
+      background: #0d1424; border: 1.5px solid rgba(245, 197, 66, 0.45);
+      border-radius: 24px; padding: 14px 12px 16px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.9);
+    }
+    .emoji-row {
+      display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px;
+      margin: 10px 0 12px;
+    }
+    .emoji-btn {
+      background: #162033; border: 1px solid var(--border);
+      border-radius: 10px; font-size: 20px; padding: 6px 0;
+      cursor: pointer; transition: transform 0.1s;
+    }
+    .emoji-btn:active { transform: scale(0.88); }
+    .phrase-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px;
+      max-height: 240px; overflow-y: auto;
+    }
+    .phrase-btn {
+      background: #121a2e; border: 1px solid var(--border);
+      border-radius: 12px; padding: 9px 8px;
+      color: #f8fafc; font-size: 12px; font-weight: 700;
+      cursor: pointer; text-align: center;
+      transition: background 0.12s, border-color 0.12s;
+    }
+    .phrase-btn:active { background: rgba(245, 197, 66, 0.18); border-color: var(--gold); }
+
     .moves-bar { margin: auto 14px 14px; background: #0d1526; border: 1px solid var(--border); border-radius: 12px; padding: 8px 10px; display: flex; align-items: center; gap: 8px; direction: ltr; }
     .moves-list { flex: 1; display: flex; gap: 8px; overflow-x: auto; white-space: nowrap; font-size: 12px; font-weight: 700; scrollbar-width: none; }
     .mv-b { color: #60a5fa; }
@@ -500,19 +533,16 @@
       <div class="top-header">
         <div class="brand">QUORIDOR<span>.PRO</span></div>
         <div class="header-right">
-          <!-- Gold Star Level -->
           <div class="lvl-star" onclick="openProfileModal()" title="سطح کاربری">
             <svg viewBox="0 0 100 100">
               <polygon points="50,4 63,34 96,38 71,60 78,93 50,76 22,93 29,60 4,38 37,34" fill="#f5c542" stroke="#fde047" stroke-width="4"/>
             </svg>
             <span id="homeLevel">1</span>
           </div>
-          <!-- Coins -> Coin Shop -->
           <div class="coin-pill" onclick="openCoinShop()">
             <span class="plus-dot">+</span>
             🪙 <span id="homeCoins">0</span>
           </div>
-          <!-- Profile -->
           <div class="player-pill" onclick="openProfileModal()">
             <span class="mini-ring av-sprite" id="homeAvatar"></span>
             <span id="homeName">Player</span>
@@ -557,7 +587,7 @@
         <div class="quick-row">
           <button class="quick-btn" onclick="openCoinShop()"><span class="qi">🛒</span>فروشگاه سکه</button>
           <button class="quick-btn" onclick="openAvatarModal()"><span class="qi">🎭</span>آواتارها</button>
-          <button class="quick-btn" onclick="openProfileModal()"><span class="qi">🎁</span>کد دعوت</button>
+          <button class="quick-btn" onclick="openProfileModal()"><span class="qi">🎁</span>کد دعوت / VIP</button>
         </div>
       </div>
     </div>
@@ -628,8 +658,15 @@
       <div class="game-top">
         <button class="menu-link" onclick="openScreen('home')">‹ Menu</button>
         <div class="game-title" id="gameModeTitle">VS COMPUTER</div>
-        <button class="icon-btn" onclick="restartCurrent()">↻</button>
+        <div class="game-top-actions">
+          <!-- Toggle Opponent Chat OFF/ON -->
+          <button class="icon-btn" id="btnToggleChat" onclick="toggleOpponentChat()" title="خاموش/روشن کردن چت حریف">🔊</button>
+          <!-- VIP Quick Chat Button -->
+          <button class="icon-btn vip-chat-btn" onclick="openQuickChat()" title="چت آماده (مخصوص VIP)">💬</button>
+          <button class="icon-btn" onclick="restartCurrent()" title="شروع مجدد">↻</button>
+        </div>
       </div>
+
       <div class="board-container">
         <div class="board-with-rows">
           <div class="row-coords"><span>9</span><span>8</span><span>7</span><span>6</span><span>5</span><span>4</span><span>3</span><span>2</span><span>1</span></div>
@@ -637,23 +674,31 @@
         </div>
         <div class="col-coords"><span>i</span><span>h</span><span>g</span><span>f</span><span>e</span><span>d</span><span>c</span><span>b</span><span>a</span></div>
       </div>
+
       <div class="wall-controls">
         <button class="orient-btn" id="btnWallH"><span class="bar-h"></span></button>
         <div class="walls-center"><div style="font-size:10px;color:var(--muted);font-weight:800;">WALLS</div><div class="w-num" id="myWallsBig">10</div></div>
         <button class="orient-btn" id="btnWallV"><span class="bar-v"></span></button>
       </div>
+
       <div class="players-stack">
         <div class="p-card" id="cardTop">
           <span class="p-turn-tag" id="tagTop" style="display:none;color:#f87171;">THINKING...</span>
           <div class="p-avatar red" id="avatarTop">🤖</div>
           <div class="p-info"><div class="p-name" id="nameTop">Computer</div><div class="wall-bars" id="barsTop"></div></div>
+          <div class="chat-bubble" id="bubbleTop"></div>
         </div>
         <div class="p-card" id="cardBot">
           <span class="p-turn-tag" id="tagBot" style="color:#60a5fa;">YOUR TURN</span>
           <div class="p-avatar blue" id="avatarBot"></div>
-          <div class="p-info"><div class="p-name" id="nameBot">Player</div><div class="wall-bars" id="barsBot"></div></div>
+          <div class="p-info">
+            <div class="p-name"><span id="nameBot">Player</span> <span class="vip-badge" id="botVipTag" style="display:none;">VIP</span></div>
+            <div class="wall-bars" id="barsBot"></div>
+          </div>
+          <div class="chat-bubble" id="bubbleBot"></div>
         </div>
       </div>
+
       <div class="moves-bar">
         <span style="font-size:10px;font-weight:900;color:var(--muted);">MOVES</span>
         <div class="moves-list" id="movesList"><span style="color:#64748b;">No moves yet.</span></div>
@@ -663,7 +708,22 @@
 
   </div>
 
-  <!-- WELCOME USERNAME MODAL (First Launch) -->
+  <!-- VIP QUICK CHAT MODAL -->
+  <div class="modal-bg" id="quickChatModal" style="z-index:3400;align-items:flex-end;padding-bottom:24px;" onclick="if(event.target===this)closeQuickChat()">
+    <div class="chat-sheet-box">
+      <div class="av-modal-head" style="margin-bottom:4px;">
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span class="vip-badge">VIP</span>
+          <b style="font-size:15px;">چت آماده و ایموجی</b>
+        </div>
+        <button class="close-btn" onclick="closeQuickChat()">✕</button>
+      </div>
+      <div class="emoji-row" id="emojiRow"></div>
+      <div class="phrase-grid" id="phraseGrid"></div>
+    </div>
+  </div>
+
+  <!-- WELCOME USERNAME MODAL -->
   <div class="modal-bg" id="welcomeModal" style="z-index:4000;backdrop-filter:blur(6px);">
     <div class="confirm-box">
       <div style="font-size:36px;margin-bottom:6px;">🎮</div>
@@ -713,11 +773,12 @@
         </div>
       </div>
 
+      <button class="btn-buy-yes" style="width:100%;flex:none;margin-bottom:8px;" id="btnVipShop" onclick="toggleVip()">👑 فعال‌سازی VIP (حالت تستی)</button>
       <button class="btn-buy-no" style="width:100%;flex:none;" onclick="closeCoinShop();openProfileModal();">🎁 دریافت ۵۰ سکه با کد دعوت</button>
     </div>
   </div>
 
-  <!-- PROFILE / RENAME / REFERRAL MODAL -->
+  <!-- PROFILE / RENAME / REFERRAL / VIP MODAL -->
   <div class="modal-bg" id="profileModal">
     <div class="prof-card">
       <div class="av-modal-head" style="margin-bottom:8px;">
@@ -729,7 +790,10 @@
         <div class="prof-av av-sprite" id="profAvatar" onclick="closeProfileModal();openAvatarModal();"></div>
         <div style="flex:1;">
           <div style="display:flex;align-items:center;justify-content:space-between;">
-            <b id="profName" style="font-size:15px;">Player</b>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <b id="profName" style="font-size:15px;">Player</b>
+              <span class="vip-badge" id="profVipTag" style="display:none;">VIP</span>
+            </div>
             <div class="lvl-star lg">
               <svg viewBox="0 0 100 100"><polygon points="50,4 63,34 96,38 71,60 78,93 50,76 22,93 29,60 4,38 37,34" fill="#f5c542" stroke="#fde047" stroke-width="4"/></svg>
               <span id="profLevel">1</span>
@@ -737,6 +801,17 @@
           </div>
           <div style="font-size:11px;color:var(--muted);">XP: <b id="profXpText">0 / 100</b> (تا سطح بعدی)</div>
           <div class="xp-bar-wrap"><div class="xp-bar-fill" id="profXpFill"></div></div>
+        </div>
+      </div>
+
+      <!-- VIP Toggle Box -->
+      <div class="section-box" style="border-color:rgba(245,197,66,0.35);">
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <div>
+            <h4 style="margin:0;color:var(--gold);">اشتراک ویژه (VIP) 👑</h4>
+            <div style="font-size:11px;color:var(--muted);">دسترسی به چت آماده و ایموجی وسط بازی</div>
+          </div>
+          <button class="btn-sm gold" id="btnVipProf" style="height:34px;" onclick="toggleVip()">فعال‌سازی</button>
         </div>
       </div>
 
@@ -820,7 +895,13 @@
     const COL_X = [0, 25, 50, 75, 100];
     const ROW_Y = [0, 33.333, 66.666, 100];
 
-    // فقط ۱ پسر (id:0) و ۱ دختر (id:10) رایگان، بقیه پولی
+    const QUICK_PHRASES = [
+      'هنوز زوده برات', 'ای بابا', 'اینکاره نیستی', 'کارت تمومه',
+      'رحم کن', 'بعد بازی حرف میزنیم', 'باشه', 'عجب',
+      'ایول', 'سلام', 'حال احوال', 'زودباش'
+    ];
+    const QUICK_EMOJIS = ['😍', '🤣', '😐', '🤦‍♂️', '😢', '😅', '🤑', '😉'];
+
     const AVATARS = [
       { id: 0,  r: 0, c: 0, g: 'boy',  price: 0 },
       { id: 1,  r: 0, c: 1, g: 'boy',  price: 50 },
@@ -845,25 +926,15 @@
       { id: 19, r: 3, c: 4, g: 'girl', price: 150 }
     ];
 
-    function spritePos(avId) {
-      const av = AVATARS.find(a => a.id === avId) || AVATARS[0];
-      return `${COL_X[av.c]}% ${ROW_Y[av.r]}%`;
-    }
+    function spritePos(avId) { const av = AVATARS.find(a => a.id === avId) || AVATARS[0]; return `${COL_X[av.c]}% ${ROW_Y[av.r]}%`; }
     function applyAvatarToEl(el, avVal) {
       if (!el) return;
-      if (avVal === 'bot' || avVal === '🤖') {
-        el.classList.remove('av-sprite'); el.style.backgroundImage = 'none'; el.textContent = '🤖';
-      } else if (avVal === 'guest' || avVal === '👤') {
-        el.classList.remove('av-sprite'); el.style.backgroundImage = 'none'; el.textContent = '👤';
-      } else {
-        const idNum = typeof avVal === 'number' ? avVal : parseInt(avVal, 10) || 0;
-        el.textContent = ''; el.classList.add('av-sprite');
-        el.style.backgroundImage = "url('/avatars.png?v=2')";
-        el.style.backgroundPosition = spritePos(idNum);
-      }
+      if (avVal === 'bot' || avVal === '🤖') { el.classList.remove('av-sprite'); el.style.backgroundImage = 'none'; el.textContent = '🤖'; }
+      else if (avVal === 'guest' || avVal === '👤') { el.classList.remove('av-sprite'); el.style.backgroundImage = 'none'; el.textContent = '👤'; }
+      else { const idNum = typeof avVal === 'number' ? avVal : parseInt(avVal, 10) || 0; el.textContent = ''; el.classList.add('av-sprite'); el.style.backgroundImage = "url('/avatars.png?v=2')"; el.style.backgroundPosition = spritePos(idNum); }
     }
 
-    // ========== ECONOMY / LEVEL / REFERRAL STATE ==========
+    // ========== STATE ==========
     let playerName = localStorage.getItem('qp_uid') || '';
     let nameSet = localStorage.getItem('qp_name_set') === '1';
     let renameCount = parseInt(localStorage.getItem('qp_rename_cnt') || '0', 10);
@@ -876,30 +947,19 @@
     let xp = parseInt(localStorage.getItem('qp_xp') || '0', 10);
     let myRefCode = localStorage.getItem('qp_ref_code') || ('QP' + Math.floor(10000 + Math.random() * 89999));
     let usedRef = localStorage.getItem('qp_used_ref') === '1';
+    let isVip = localStorage.getItem('qp_vip') === '1';
+    let chatMuted = localStorage.getItem('qp_chat_muted') === '1';
     localStorage.setItem('qp_ref_code', myRefCode);
 
     function xpNeededFor(lvl) { return 100 + (lvl - 1) * 20; }
-
     function addXp(amount) {
       if (level >= 500) return;
-      xp += amount;
-      let leveled = false;
-      while (level < 500 && xp >= xpNeededFor(level)) {
-        xp -= xpNeededFor(level);
-        level++;
-        leveled = true;
-      }
-      saveEconomy(); syncPlayerUI();
-      if (leveled) showLevelUp(level);
+      xp += amount; let leveled = false;
+      while (level < 500 && xp >= xpNeededFor(level)) { xp -= xpNeededFor(level); level++; leveled = true; }
+      saveEconomy(); syncPlayerUI(); if (leveled) showLevelUp(level);
     }
-
-    function showLevelUp(newLvl) {
-      document.getElementById('luNum').textContent = newLvl;
-      document.getElementById('levelUpOverlay').style.display = 'flex';
-    }
-    function closeLevelUp() {
-      document.getElementById('levelUpOverlay').style.display = 'none';
-    }
+    function showLevelUp(newLvl) { document.getElementById('luNum').textContent = newLvl; document.getElementById('levelUpOverlay').style.display = 'flex'; }
+    function closeLevelUp() { document.getElementById('levelUpOverlay').style.display = 'none'; }
 
     function saveEconomy() {
       localStorage.setItem('qp_uid', playerName);
@@ -911,6 +971,8 @@
       localStorage.setItem('qp_level', String(level));
       localStorage.setItem('qp_xp', String(xp));
       localStorage.setItem('qp_used_ref', usedRef ? '1' : '0');
+      localStorage.setItem('qp_vip', isVip ? '1' : '0');
+      localStorage.setItem('qp_chat_muted', chatMuted ? '1' : '0');
     }
 
     function getRenameCost() { return renameCount === 0 ? 50 : 75; }
@@ -932,80 +994,114 @@
       document.getElementById('profXpText').textContent = `${xp} / ${need}`;
       document.getElementById('profXpFill').style.width = Math.min(100, (xp / need) * 100) + '%';
 
+      document.getElementById('profVipTag').style.display = isVip ? 'inline-block' : 'none';
+      document.getElementById('botVipTag').style.display = isVip ? 'inline-block' : 'none';
+      document.getElementById('btnVipProf').textContent = isVip ? 'فعال است ✓' : 'فعال‌سازی';
+      document.getElementById('btnVipShop').textContent = isVip ? '👑 اشتراک VIP فعال است ✓' : '👑 فعال‌سازی VIP (حالت تستی)';
+
+      const muteBtn = document.getElementById('btnToggleChat');
+      if (muteBtn) {
+        muteBtn.textContent = chatMuted ? '🔇' : '🔊';
+        muteBtn.classList.toggle('chat-muted', chatMuted);
+        muteBtn.title = chatMuted ? 'چت حریف خاموش است (Chat OFF)' : 'چت حریف روشن است (Chat ON)';
+      }
+
       applyAvatarToEl(document.getElementById('homeAvatar'), playerAvatarId);
       applyAvatarToEl(document.getElementById('profAvatar'), playerAvatarId);
       applyAvatarToEl(document.getElementById('vsYouAvatar'), playerAvatarId);
     }
 
+    function toggleVip() {
+      isVip = !isVip;
+      saveEconomy(); syncPlayerUI();
+      showToast(isVip ? '👑 VIP فعال شد! الان چت و ایموجی وسط بازی باز است' : 'حالت VIP غیرفعال شد');
+    }
+
+    function toggleOpponentChat() {
+      chatMuted = !chatMuted;
+      saveEconomy(); syncPlayerUI();
+      showToast(chatMuted ? 'چت حریف خاموش شد (Chat OFF) 🔇' : 'چت حریف روشن شد (Chat ON) 🔊');
+    }
+
+    // Build Quick Chat UI
+    function initQuickChatUI() {
+      document.getElementById('emojiRow').innerHTML = QUICK_EMOJIS.map(em =>
+        `<button class="emoji-btn" onclick="sendQuickChat('${em}', true)">${em}</button>`
+      ).join('');
+      document.getElementById('phraseGrid').innerHTML = QUICK_PHRASES.map(ph =>
+        `<button class="phrase-btn" onclick="sendQuickChat('${ph}', false)">${ph}</button>`
+      ).join('');
+    }
+    initQuickChatUI();
+
+    function openQuickChat() {
+      if (!isVip) {
+        showToast('چت آماده و ایموجی مخصوص کاربران VIP است 👑');
+        openProfileModal();
+        return;
+      }
+      document.getElementById('quickChatModal').style.display = 'flex';
+    }
+    function closeQuickChat() { document.getElementById('quickChatModal').style.display = 'none'; }
+
+    let bubbleTimers = { top: null, bot: null };
+    function showBubble(side, msg, isEmoji) {
+      if (side === 'top' && chatMuted) return; // Respect Chat OFF for opponent
+      const el = document.getElementById(side === 'top' ? 'bubbleTop' : 'bubbleBot');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.toggle('emoji-only', !!isEmoji);
+      el.classList.add('show');
+      if (bubbleTimers[side]) clearTimeout(bubbleTimers[side]);
+      bubbleTimers[side] = setTimeout(() => el.classList.remove('show'), 3500);
+    }
+
+    function sendQuickChat(msg, isEmoji) {
+      closeQuickChat();
+      const mySide = (gameMode === 'local') ? (gs?.turn === 1 ? 'top' : 'bot') : (myIndex === 1 ? 'top' : 'bot');
+      showBubble(mySide, msg, isEmoji);
+      if (gameMode === 'online' && socket && roomId) {
+        socket.emit('quick_chat', { roomId, msg, isEmoji });
+      }
+    }
+
     function saveInitialName() {
       const val = document.getElementById('welcomeNameInp').value.trim();
       if (val.length < 2) return showToast('نام باید حداقل ۲ حرف باشد');
-      playerName = val; nameSet = true;
-      saveEconomy(); syncPlayerUI();
-      document.getElementById('welcomeModal').style.display = 'none';
-      showToast(`خوش آمدی ${playerName}!`);
+      playerName = val; nameSet = true; saveEconomy(); syncPlayerUI();
+      document.getElementById('welcomeModal').style.display = 'none'; showToast(`خوش آمدی ${playerName}!`);
     }
-
     function renamePlayer() {
-      const cost = getRenameCost();
-      const val = document.getElementById('renameInp').value.trim();
+      const cost = getRenameCost(); const val = document.getElementById('renameInp').value.trim();
       if (val.length < 2) return showToast('نام جدید حداقل ۲ حرف باشد');
       if (coins < cost) return showToast(`سکه کافی نیست! (${cost} سکه لازم است)`);
-      coins -= cost;
-      playerName = val;
-      renameCount++;
-      document.getElementById('renameInp').value = '';
-      saveEconomy(); syncPlayerUI();
-      showToast(`نام کاربری با ${cost} سکه تغییر کرد ✅`);
+      coins -= cost; playerName = val; renameCount++; document.getElementById('renameInp').value = '';
+      saveEconomy(); syncPlayerUI(); showToast(`نام کاربری با ${cost} سکه تغییر کرد ✅`);
     }
-
-    function copyRefCode() {
-      navigator.clipboard?.writeText(myRefCode).catch(() => {});
-      showToast('کد دعوت کپی شد! برای دوستت بفرست 🎁');
-    }
-
+    function copyRefCode() { navigator.clipboard?.writeText(myRefCode).catch(() => {}); showToast('کد دعوت کپی شد! برای دوستت بفرست 🎁'); }
     function applyRefCode() {
       if (usedRef) return showToast('قبلاً از یک کد دعوت استفاده کرده‌ای');
       const code = document.getElementById('enterRefInp').value.trim().toUpperCase();
       if (code.length < 4) return showToast('کد دعوت معتبر وارد کن');
       if (code === myRefCode) return showToast('نمی‌توانی کد خودت را وارد کنی!');
-      usedRef = true;
-      coins += 50;
-      saveEconomy(); syncPlayerUI();
-      document.getElementById('enterRefInp').value = '';
+      usedRef = true; coins += 50; saveEconomy(); syncPlayerUI(); document.getElementById('enterRefInp').value = '';
       showToast('۵۰ سکه رایگان هدیه دعوت اضافه شد 🎉');
     }
 
-    // ========== COIN SHOP ==========
     function openCoinShop() { syncPlayerUI(); document.getElementById('coinModal').style.display = 'flex'; }
     function closeCoinShop() { document.getElementById('coinModal').style.display = 'none'; }
-    function buyCoinPack(amount, priceTxt) {
-      // حالت تستی/آنی تا زمانی که درگاه پرداخت متصل شود
-      coins += amount;
-      saveEconomy(); syncPlayerUI();
-      showToast(`+${amount} سکه (بسته ${priceTxt} تومانی) اضافه شد 🪙`);
-    }
+    function buyCoinPack(amount, priceTxt) { coins += amount; saveEconomy(); syncPlayerUI(); showToast(`+${amount} سکه (بسته ${priceTxt} تومانی) اضافه شد 🪙`); }
 
-    // ========== PROFILE MODAL ==========
     function openProfileModal() { syncPlayerUI(); document.getElementById('profileModal').style.display = 'flex'; }
     function closeProfileModal() { document.getElementById('profileModal').style.display = 'none'; }
 
-    // ========== AVATAR SHOP ==========
     let pendingBuyAvId = null;
     function renderAvatarShop() {
       const makeCard = (av) => {
         const owned = ownedAvatars.includes(av.id) || av.price === 0;
         const selected = playerAvatarId === av.id;
-        const priceHtml = selected
-          ? `<span class="av-price owned">فعال</span>`
-          : owned
-            ? `<span class="av-price free">${av.price === 0 ? 'رایگان' : 'باز'}</span>`
-            : `<span class="av-price">🪙${av.price}</span>`;
-        return `
-          <button class="av-opt ${selected ? 'sel' : ''}" onclick="clickAvatar(${av.id})">
-            <span class="av-thumb av-sprite" style="background-position:${spritePos(av.id)}"></span>
-            ${priceHtml}
-          </button>`;
+        const priceHtml = selected ? `<span class="av-price owned">فعال</span>` : owned ? `<span class="av-price free">${av.price === 0 ? 'رایگان' : 'باز'}</span>` : `<span class="av-price">🪙${av.price}</span>`;
+        return `<button class="av-opt ${selected ? 'sel' : ''}" onclick="clickAvatar(${av.id})"><span class="av-thumb av-sprite" style="background-position:${spritePos(av.id)}"></span>${priceHtml}</button>`;
       };
       document.getElementById('boysGrid').innerHTML = AVATARS.filter(a => a.g === 'boy').map(makeCard).join('');
       document.getElementById('girlsGrid').innerHTML = AVATARS.filter(a => a.g === 'girl').map(makeCard).join('');
@@ -1013,15 +1109,11 @@
     function openAvatarModal() { syncPlayerUI(); renderAvatarShop(); document.getElementById('avatarModal').style.display = 'flex'; }
     function closeAvatarModal() { document.getElementById('avatarModal').style.display = 'none'; }
     function clickAvatar(id) {
-      const av = AVATARS.find(a => a.id === id);
-      if (!av) return;
-      if (ownedAvatars.includes(id) || av.price === 0) {
-        playerAvatarId = id; saveEconomy(); syncPlayerUI(); renderAvatarShop();
-        showToast('آواتار انتخاب شد ✅');
-      } else {
+      const av = AVATARS.find(a => a.id === id); if (!av) return;
+      if (ownedAvatars.includes(id) || av.price === 0) { playerAvatarId = id; saveEconomy(); syncPlayerUI(); renderAvatarShop(); showToast('آواتار انتخاب شد ✅'); }
+      else {
         if (coins < av.price) return showToast(`سکه کافی نیست! (${av.price} سکه لازم است)`);
-        pendingBuyAvId = id;
-        applyAvatarToEl(document.getElementById('confirmAvPreview'), id);
+        pendingBuyAvId = id; applyAvatarToEl(document.getElementById('confirmAvPreview'), id);
         document.getElementById('confirmAvText').textContent = `آیا این آواتار را با ${av.price} سکه می‌خرید؟`;
         document.getElementById('buyConfirmModal').style.display = 'flex';
       }
@@ -1030,16 +1122,12 @@
       if (pendingBuyAvId === null) return;
       const av = AVATARS.find(a => a.id === pendingBuyAvId);
       if (!av || coins < av.price) { closeBuyConfirm(); return showToast('سکه کافی نیست!'); }
-      coins -= av.price; ownedAvatars.push(av.id); playerAvatarId = av.id;
-      saveEconomy(); syncPlayerUI(); renderAvatarShop(); closeBuyConfirm();
+      coins -= av.price; ownedAvatars.push(av.id); playerAvatarId = av.id; saveEconomy(); syncPlayerUI(); renderAvatarShop(); closeBuyConfirm();
       showToast(`آواتار با ${av.price} سکه خریداری شد 🎉`);
     }
     function closeBuyConfirm() { pendingBuyAvId = null; document.getElementById('buyConfirmModal').style.display = 'none'; }
 
-    // Init
-    if (!nameSet || !playerName) {
-      document.getElementById('welcomeModal').style.display = 'flex';
-    }
+    if (!nameSet || !playerName) document.getElementById('welcomeModal').style.display = 'flex';
     syncPlayerUI();
 
     // ========== GAME LOGIC ==========
@@ -1074,12 +1162,9 @@
 
     function playVsCurtain(oppText, oppAv, oppElo, oppWr, youText, youAv, onDone) {
       const vs = document.getElementById('screen-vs');
-      document.getElementById('vsOppName').textContent = oppText;
-      applyAvatarToEl(document.getElementById('vsOppAvatar'), oppAv);
-      document.getElementById('vsOppElo').textContent = oppElo || '—';
-      document.getElementById('vsOppWr').textContent = oppWr || '—';
-      document.getElementById('vsYouName').textContent = youText;
-      document.getElementById('vsYouLvl').textContent = level;
+      document.getElementById('vsOppName').textContent = oppText; applyAvatarToEl(document.getElementById('vsOppAvatar'), oppAv);
+      document.getElementById('vsOppElo').textContent = oppElo || '—'; document.getElementById('vsOppWr').textContent = oppWr || '—';
+      document.getElementById('vsYouName').textContent = youText; document.getElementById('vsYouLvl').textContent = level;
       applyAvatarToEl(document.getElementById('vsYouAvatar'), youAv);
       vs.classList.remove('in', 'out'); vs.classList.add('active');
       requestAnimationFrame(() => requestAnimationFrame(() => vs.classList.add('in')));
@@ -1121,6 +1206,9 @@
       socket.on('game_update', (st) => {
         st.players[0].color = 'blue'; st.players[1].color = 'red'; st.players[myIndex].avatar = playerAvatarId;
         gs = st; render(); if (st.winner !== null) triggerWinWave(st.winner, () => showWin(st.winner));
+      });
+      socket.on('quick_chat', (d) => {
+        if (!chatMuted) showBubble('top', d.msg, d.isEmoji);
       });
     }
 
@@ -1215,13 +1303,10 @@
     function showWin(wi) {
       const isOnlineWin = (gameMode === 'online') && (wi === myIndex);
       if (isOnlineWin) {
-        coins += 35;
-        saveEconomy(); syncPlayerUI();
+        coins += 35; saveEconomy(); syncPlayerUI();
         document.getElementById('winReward').textContent = '+35 🪙 سکه و +40 XP جایزه!';
         addXp(40);
-      } else {
-        document.getElementById('winReward').textContent = '';
-      }
+      } else { document.getElementById('winReward').textContent = ''; }
       document.getElementById('winTitle').textContent = wi === 0 ? 'Blue wins' : 'Red wins';
       document.getElementById('goMoves').textContent = movesHistory.length;
       document.getElementById('goWalls').textContent = `${10 - gs.players[0].walls}·${10 - gs.players[1].walls}`;
