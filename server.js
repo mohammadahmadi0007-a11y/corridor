@@ -69,7 +69,7 @@ function getOrCreatePlayer(userId, name, avatar) {
   if (!playersDB.has(userId)) {
     playersDB.set(userId, {
       userId,
-      name: name || 'Player',
+      name: (name && typeof name === 'string' && name.trim()) ? name.trim().slice(0, 16) : '',
       avatar: typeof avatar === 'number' && AVATAR_PRICES[avatar] === 0 ? avatar : 0,
       ownedAvatars: [0, 10],
       coins: BASE_START_COINS,
@@ -85,7 +85,9 @@ function getOrCreatePlayer(userId, name, avatar) {
     });
   } else {
     const p = playersDB.get(userId);
-    if (name && typeof name === 'string') p.name = name.trim().slice(0, 16) || p.name;
+    if (name && typeof name === 'string' && name.trim()) {
+      p.name = name.trim().slice(0, 16);
+    }
   }
   return playersDB.get(userId);
 }
@@ -156,6 +158,7 @@ function updateEloRatings(winnerId, loserId) {
 
 function getLeaderboardData() {
   return Array.from(playersDB.values())
+    .filter(p => p.name && p.name.trim().length > 0 && p.name !== 'Player')
     .sort((a, b) => b.elo - a.elo || b.wins - a.wins)
     .slice(0, 50)
     .map(p => ({
@@ -329,7 +332,6 @@ app.post('/api/bale/create-invoice', async (req, res) => {
 app.post('/api/bale/webhook', async (req, res) => {
   try {
     const update = req.body || {};
-    console.log('[WEBHOOK]', JSON.stringify(update));
 
     if (update.pre_checkout_query && BALE_BOT_TOKEN) {
       let ok = false;
@@ -404,6 +406,10 @@ io.on('connection', (socket) => {
     emitEconomy(socket, p);
     socket.emit('my_elo_update', { elo: p.elo, wins: p.wins, losses: p.losses });
     broadcastPresence();
+  });
+
+  socket.on('get_online_users', () => {
+    socket.emit('online_users', Array.from(onlineUsers.keys()));
   });
 
   socket.on('get_leaderboard', () => {
@@ -524,13 +530,13 @@ io.on('connection', (socket) => {
     }
     const target = onlineUsers.get(toUserId);
     if (target && target.connected) {
-      target.emit('game_invite_received', { from, timeMin: timeMin || 4, side: side || 'random' });
+      target.emit('game_invite_received', { from, timeMin: 5, side: side || 'random' });
     } else {
       socket.emit('invite_error', { msg: 'این دوست الان آنلاین نیست.' });
     }
   });
 
-  socket.on('accept_friend_game', ({ inviterId, timeMin, side }) => {
+  socket.on('accept_friend_game', ({ inviterId, side }) => {
     const p1 = onlineUsers.get(inviterId);
     const p2 = socket;
     if (!p1 || !p1.connected || !p1.userId || !p2.userId) {
@@ -556,10 +562,10 @@ io.on('connection', (socket) => {
       turn: 0,
       winner: null,
       walls: [],
-      timeMin: parseInt(timeMin, 10) || 4,
+      timeMin: 5,
       players: [
-        { id: blueP.id, userId: blueP.userId, name: bStats.name, avatar: bStats.avatar, r: 8, c: 4, walls: 10, goal: 0, color: 'blue', elo: bStats.elo },
-        { id: redP.id, userId: redP.userId, name: rStats.name, avatar: rStats.avatar, r: 0, c: 4, walls: 10, goal: 8, color: 'red', elo: rStats.elo }
+        { id: blueP.id, userId: blueP.userId, name: bStats.name || 'Player', avatar: bStats.avatar, r: 8, c: 4, walls: 10, goal: 0, color: 'blue', elo: bStats.elo },
+        { id: redP.id, userId: redP.userId, name: rStats.name || 'Player', avatar: rStats.avatar, r: 0, c: 4, walls: 10, goal: 8, color: 'red', elo: rStats.elo }
       ]
     };
 
@@ -568,14 +574,14 @@ io.on('connection', (socket) => {
     redP.emit('match_found', { roomId, you: 1, state });
   });
 
-  socket.on('find_match', ({ timeMin = 4, side = 'random' } = {}) => {
+  socket.on('find_match', ({ side = 'random' } = {}) => {
     const me = socket.userId ? getOrCreatePlayer(socket.userId) : null;
     if (!me || me.coins < ONLINE_MIN_COINS) {
       socket.emit('match_error', { msg: `برای بازی آنلاین حتماً باید حداقل ${ONLINE_MIN_COINS} سکه داشته باشید.` });
       return;
     }
 
-    const tc = String(timeMin);
+    const tc = '5';
     const queued = waitingPlayers[tc];
 
     if (queued && queued.id !== socket.id && queued.connected && queued.userId) {
@@ -602,10 +608,10 @@ io.on('connection', (socket) => {
         turn: 0,
         winner: null,
         walls: [],
-        timeMin: parseInt(tc, 10) || 4,
+        timeMin: 5,
         players: [
-          { id: blueP.id, userId: blueP.userId, name: bStats.name, avatar: bStats.avatar, r: 8, c: 4, walls: 10, goal: 0, color: 'blue', elo: bStats.elo },
-          { id: redP.id, userId: redP.userId, name: rStats.name, avatar: rStats.avatar, r: 0, c: 4, walls: 10, goal: 8, color: 'red', elo: rStats.elo }
+          { id: blueP.id, userId: blueP.userId, name: bStats.name || 'Player', avatar: bStats.avatar, r: 8, c: 4, walls: 10, goal: 0, color: 'blue', elo: bStats.elo },
+          { id: redP.id, userId: redP.userId, name: rStats.name || 'Player', avatar: rStats.avatar, r: 0, c: 4, walls: 10, goal: 8, color: 'red', elo: rStats.elo }
         ]
       };
 
