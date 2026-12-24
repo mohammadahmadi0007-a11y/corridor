@@ -18,12 +18,11 @@ const BALE_PROVIDER_TOKEN = process.env.BALE_PROVIDER_TOKEN || '';
 const BALE_BOT_USERNAME = (process.env.BALE_BOT_USERNAME || 'koridor_bazi_bot').replace(/^@/, '');
 const PUBLIC_URL = process.env.PUBLIC_URL || 'https://mohammad007.liara.run';
 
-const ONLINE_MIN_COINS = 30;
+const ONLINE_MATCH_COST = 15;
 const BASE_START_COINS = 100;
 const REFERRAL_REWARD = 30;
 const RENAME_FIRST_COST = 50;
 const RENAME_NEXT_COST = 75;
-const DAILY_FREE_COINS = 10;
 const ONLINE_WIN_COINS = 35;
 
 const AVATAR_PRICES = {
@@ -51,11 +50,6 @@ const playersDB = new Map();
 const rewardedReferrals = new Set();
 const pendingInvoices = new Map();
 
-function todayKey() {
-  const d = new Date();
-  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
-}
-
 function isVipActive(p) {
   return Boolean(p && p.vipUntil && p.vipUntil > Date.now());
 }
@@ -75,7 +69,6 @@ function getOrCreatePlayer(userId, name, avatar) {
       coins: BASE_START_COINS,
       vipUntil: 0,
       renameCount: 0,
-      lastFreeDate: '',
       referredBy: null,
       elo: 1000,
       wins: 0,
@@ -102,7 +95,6 @@ function serializeEconomy(p) {
     isVip: isVipActive(p),
     vipDays: getVipRemainingDays(p),
     renameCount: p.renameCount,
-    lastFreeDate: p.lastFreeDate,
     elo: p.elo,
     wins: p.wins,
     losses: p.losses,
@@ -416,20 +408,6 @@ io.on('connection', (socket) => {
     socket.emit('leaderboard_data', getLeaderboardData());
   });
 
-  socket.on('claim_daily_free', () => {
-    if (!socket.userId) return;
-    const p = getOrCreatePlayer(socket.userId);
-    const today = todayKey();
-    if (p.lastFreeDate === today) {
-      socket.emit('economy_error', { msg: 'سکه رایگان امروز قبلاً دریافت شده است.' });
-      return;
-    }
-    p.lastFreeDate = today;
-    p.coins += DAILY_FREE_COINS;
-    emitEconomy(socket, p);
-    socket.emit('economy_notice', { msg: `+${DAILY_FREE_COINS} سکه رایگان امروز اضافه شد! 🎁` });
-  });
-
   socket.on('buy_avatar', ({ avatarId }) => {
     if (!socket.userId) return;
     const id = Number(avatarId);
@@ -522,15 +500,15 @@ io.on('connection', (socket) => {
     if (target) target.emit('friend_accepted', { friend: by });
   });
 
-  socket.on('invite_friend_game', ({ toUserId, from, timeMin, side }) => {
+  socket.on('invite_friend_game', ({ toUserId, from, side }) => {
     const me = socket.userId ? getOrCreatePlayer(socket.userId) : null;
-    if (!me || me.coins < ONLINE_MIN_COINS) {
-      socket.emit('invite_error', { msg: `برای بازی آنلاین حداقل ${ONLINE_MIN_COINS} سکه لازم است.` });
+    if (!me || me.coins < ONLINE_MATCH_COST) {
+      socket.emit('invite_error', { msg: `برای بازی آنلاین ${ONLINE_MATCH_COST} سکه لازم است.` });
       return;
     }
     const target = onlineUsers.get(toUserId);
     if (target && target.connected) {
-      target.emit('game_invite_received', { from, timeMin: 5, side: side || 'random' });
+      target.emit('game_invite_received', { from, side: side || 'random' });
     } else {
       socket.emit('invite_error', { msg: 'این دوست الان آنلاین نیست.' });
     }
@@ -545,10 +523,16 @@ io.on('connection', (socket) => {
     }
     const d1 = getOrCreatePlayer(p1.userId);
     const d2 = getOrCreatePlayer(p2.userId);
-    if (d1.coins < ONLINE_MIN_COINS || d2.coins < ONLINE_MIN_COINS) {
-      socket.emit('invite_error', { msg: `هر دو بازیکن باید حداقل ${ONLINE_MIN_COINS} سکه داشته باشند.` });
+    if (d1.coins < ONLINE_MATCH_COST || d2.coins < ONLINE_MATCH_COST) {
+      socket.emit('invite_error', { msg: `هر دو بازیکن باید حداقل ${ONLINE_MATCH_COST} سکه داشته باشند.` });
       return;
     }
+
+    // کسر هزینه ورود هر دست بازی (۱۵ سکه)
+    d1.coins -= ONLINE_MATCH_COST;
+    d2.coins -= ONLINE_MATCH_COST;
+    emitEconomy(p1, d1);
+    emitEconomy(p2, d2);
 
     const [blueP, redP] = assignSides(p1, p2, side);
     const roomId = `priv_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
@@ -562,7 +546,6 @@ io.on('connection', (socket) => {
       turn: 0,
       winner: null,
       walls: [],
-      timeMin: 5,
       players: [
         { id: blueP.id, userId: blueP.userId, name: bStats.name || 'Player', avatar: bStats.avatar, r: 8, c: 4, walls: 10, goal: 0, color: 'blue', elo: bStats.elo },
         { id: redP.id, userId: redP.userId, name: rStats.name || 'Player', avatar: rStats.avatar, r: 0, c: 4, walls: 10, goal: 8, color: 'red', elo: rStats.elo }
@@ -576,17 +559,17 @@ io.on('connection', (socket) => {
 
   socket.on('find_match', ({ side = 'random' } = {}) => {
     const me = socket.userId ? getOrCreatePlayer(socket.userId) : null;
-    if (!me || me.coins < ONLINE_MIN_COINS) {
-      socket.emit('match_error', { msg: `برای بازی آنلاین حتماً باید حداقل ${ONLINE_MIN_COINS} سکه داشته باشید.` });
+    if (!me || me.coins < ONLINE_MATCH_COST) {
+      socket.emit('match_error', { msg: `برای بازی آنلاین ${ONLINE_MATCH_COST} سکه لازم است.` });
       return;
     }
 
-    const tc = '5';
+    const tc = 'random';
     const queued = waitingPlayers[tc];
 
     if (queued && queued.id !== socket.id && queued.connected && queued.userId) {
       const qData = getOrCreatePlayer(queued.userId);
-      if (qData.coins < ONLINE_MIN_COINS) {
+      if (qData.coins < ONLINE_MATCH_COST) {
         delete waitingPlayers[tc];
         waitingPlayers[tc] = socket;
         return;
@@ -595,6 +578,12 @@ io.on('connection', (socket) => {
       const p1 = queued;
       const p2 = socket;
       delete waitingPlayers[tc];
+
+      // کسر هزینه ورود هر دست بازی (۱۵ سکه)
+      qData.coins -= ONLINE_MATCH_COST;
+      me.coins -= ONLINE_MATCH_COST;
+      emitEconomy(p1, qData);
+      emitEconomy(p2, me);
 
       const [blueP, redP] = assignSides(p1, p2, side);
       const roomId = `room_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
@@ -608,7 +597,6 @@ io.on('connection', (socket) => {
         turn: 0,
         winner: null,
         walls: [],
-        timeMin: 5,
         players: [
           { id: blueP.id, userId: blueP.userId, name: bStats.name || 'Player', avatar: bStats.avatar, r: 8, c: 4, walls: 10, goal: 0, color: 'blue', elo: bStats.elo },
           { id: redP.id, userId: redP.userId, name: rStats.name || 'Player', avatar: rStats.avatar, r: 0, c: 4, walls: 10, goal: 8, color: 'red', elo: rStats.elo }
