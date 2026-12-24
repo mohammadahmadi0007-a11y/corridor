@@ -60,7 +60,6 @@
     .lvl-star.lg span { font-size: 15px; }
 
     .home-body { flex: 1; display: flex; flex-direction: column; justify-content: flex-start; padding: 14px 16px 16px; gap: 11px; overflow-y: auto; }
-
     .hero-plain { text-align: center; padding: 4px 6px 2px; }
     .hero-plain .title { font-size: 22px; font-weight: 900; color: #f8fafc; line-height: 1.25; }
     .hero-plain .sub { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
@@ -75,12 +74,7 @@
     .mode-btn.neon-green { border: 1.8px solid #22c55e; box-shadow: 0 0 12px rgba(34, 197, 94, 0.45); }
 
     .circle-tabs-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; padding: 6px 14px 0; direction: rtl; }
-    .circle-tab-btn {
-      position: relative; aspect-ratio: 1 / 1; width: 100%; max-width: 96px; margin: 0 auto; border-radius: 50%;
-      background: radial-gradient(circle at 35% 30%, #172542, #0a1020 82%); color: var(--text);
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-      cursor: pointer; padding: 6px; text-align: center;
-    }
+    .circle-tab-btn { position: relative; aspect-ratio: 1 / 1; width: 100%; max-width: 96px; margin: 0 auto; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #172542, #0a1020 82%); color: var(--text); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; cursor: pointer; padding: 6px; text-align: center; }
     .circle-tab-btn:active { transform: scale(0.93); }
     .circle-tab-btn .c-icon { font-size: 21px; line-height: 1; }
     .circle-tab-btn .c-label { font-size: 10px; font-weight: 900; line-height: 1.15; }
@@ -89,7 +83,7 @@
     .circle-tab-btn.neon-brown { border: 2px solid #b45309; box-shadow: 0 0 13px rgba(180, 83, 9, 0.62); }
     .circle-tab-btn.neon-purple { border: 2px solid #a855f7; box-shadow: 0 0 13px rgba(168, 85, 247, 0.58); }
     .circle-tab-btn.neon-gold { border: 2px solid #f59e0b; box-shadow: 0 0 13px rgba(245, 158, 11, 0.58); color: #fde047; }
-    .circle-tab-btn.neon-cyan { border: 2px solid #06b6d4; box-shadow: 0 0 14px rgba(6, 182, 212, 0.65), inset 0 0 8px rgba(6, 182, 212, 0.2); color: #67e8f9; }
+    .circle-tab-btn.neon-cyan { border: 2px solid #06b6d4; box-shadow: 0 0 14px rgba(6, 182, 212, 0.65); color: #67e8f9; }
     .req-badge { position: absolute; top: 2px; right: 4px; background: #ef4444; color: #fff; font-size: 10px; font-weight: 900; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 99px; display: none; align-items: center; justify-content: center; }
     .daily-dot { position: absolute; top: 4px; left: 6px; width: 10px; height: 10px; border-radius: 50%; background: #c084fc; display: none; }
 
@@ -170,12 +164,12 @@
     .lang-btn { padding: 6px 12px; border-radius: 10px; border: 1px solid var(--border); background: #090e1a; color: #cbd5e1; font-size: 12px; font-weight: 800; cursor: pointer; }
     .lang-btn.active { background: #b45309; border-color: #f59e0b; color: #fff; }
     .community-link-btn { width: 100%; margin-top: 10px; padding: 12px 14px; border-radius: 15px; border: 1px solid rgba(245, 158, 11, 0.35); background: #121a2e; color: #f8fafc; font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: space-between; cursor: pointer; text-decoration: none; }
-    .daily-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; margin: 14px 0; direction: ltr; }
-    .daily-day { background: #121a2e; border: 1.5px solid rgba(168, 85, 247, 0.35); border-radius: 14px; padding: 10px 4px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px; }
-    .daily-day.today { border-color: #e879f9; background: rgba(168, 85, 247, 0.16); }
+    .daily-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 14px 0; direction: ltr; }
+    .daily-day { background: #121a2e; border: 1.5px solid rgba(168, 85, 247, 0.35); border-radius: 14px; padding: 9px 3px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .daily-day.today { border-color: #e879f9; background: rgba(168, 85, 247, 0.16); box-shadow: 0 0 10px rgba(232, 121, 249, 0.45); }
     .daily-day.claimed { opacity: 0.55; border-color: #22c55e; }
-    .daily-day small { font-size: 9.5px; color: var(--muted); font-weight: 800; }
-    .daily-day b { font-size: 11px; color: #fde047; font-weight: 900; }
+    .daily-day small { font-size: 9px; color: var(--muted); font-weight: 800; }
+    .daily-day b { font-size: 9.5px; color: #fde047; font-weight: 900; line-height: 1.2; }
 
     .prof-card { width: 100%; max-width: 380px; max-height: 90dvh; overflow-y: auto; background: #0d1424; border: 1.5px solid var(--border); border-radius: 24px; padding: 18px 16px; }
     .prof-top { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
@@ -299,7 +293,8 @@
     .p-avatar.red { border: 2px solid var(--red); }
     .p-avatar.blue { border: 2px solid var(--blue-glow); }
     .p-info { flex: 1; }
-    .p-name { font-size: 13px; font-weight: 800; margin-bottom: 4px; display: flex; align-items: center; gap: 6px; }
+    .p-name { font-size: 13px; font-weight: 800; margin-bottom: 2px; display: flex; align-items: center; gap: 6px; }
+    .p-code-mini { font-size: 9.5px; color: #93c5fd; font-weight: 800; margin-bottom: 3px; cursor: pointer; width: fit-content; }
     .wall-bars { display: flex; align-items: center; gap: 3px; }
     .w-tick { width: 4px; height: 12px; border-radius: 2px; background: rgba(148,163,184,0.22); }
     .w-tick.on-red { background: var(--red); }
@@ -370,7 +365,6 @@
   <div id="levelUpOverlay" onclick="closeLevelUp()">
     <div class="lu-rays"><div class="lu-star-big"><svg viewBox="0 0 100 100"><path d="M50 7 C55 7, 61 24, 64 30 C71 31, 88 33, 91 39 C93 45, 80 57, 75 62 C76 69, 80 86, 75 90 C69 94, 55 83, 50 80 C45 83, 31 94, 25 90 C20 86, 24 69, 25 62 C20 57, 7 45, 9 39 C12 33, 29 31, 36 30 C39 24, 45 7, 50 7 Z" fill="url(#puffyGold)" stroke="#fff7ed" stroke-width="3" stroke-linejoin="round"/></svg><span id="luNum">2</span></div></div>
     <div class="lu-title">LEVEL UP!</div>
-    <div class="lu-sub" id="luSubTxt">تبریک! سطح کاربری شما ارتقا پیدا کرد</div>
     <button class="btn-buy-yes" style="width:160px;flex:none;margin-top:22px;" onclick="closeLevelUp()">ادامه</button>
   </div>
 
@@ -387,12 +381,10 @@
           <div class="th-av-box av-sprite" id="homeAvatar"></div>
           <div class="th-user-info">
             <div class="th-username" id="homeName">Player</div>
-            <div class="th-code" id="homeCode" onclick="event.stopPropagation();copyMyCode();">A0000</div>
+            <div class="th-code" id="homeCode" onclick="event.stopPropagation();copyMyCode();">A00000</div>
           </div>
         </div>
-
-        <div class="th-vip-wrap" id="homeVipShield" onclick="openCoinShop('vip')"><svg viewBox="0 0 120 110"><path d="M60 12 L92 22 C92 58, 82 82, 60 96 C38 82, 28 58, 28 22 Z" fill="url(#vipSilverGrad)" stroke="#e2e8f0" stroke-width="3"/><path d="M60 18 L86 26 C86 55, 78 76, 60 89 C42 76, 34 55, 34 26 Z" fill="#1e293b" opacity="0.65"/></svg><div class="th-vip-txt"><span id="vipBadgeTop1">اشتراک</span><span style="font-size:10px;">VIP</span></div></div>
-
+        <div class="th-vip-wrap" id="homeVipShield" onclick="openCoinShop('vip')"><svg viewBox="0 0 120 110"><path d="M60 12 L92 22 C92 58, 82 82, 60 96 C38 82, 28 58, 28 22 Z" fill="url(#vipSilverGrad)" stroke="#e2e8f0" stroke-width="3"/><path d="M60 18 L86 26 C86 55, 78 76, 60 89 C42 76, 34 55, 34 26 Z" fill="#1e293b" opacity="0.65"/></svg><div class="th-vip-txt"><span>اشتراک</span><span style="font-size:10px;">VIP</span></div></div>
         <div class="th-right">
           <div class="th-pill" onclick="openCoinShop('coins')"><span class="th-pill-icon">🪙</span><span class="th-pill-val" id="homeCoins">100</span><span class="th-pill-plus">+</span></div>
           <div class="th-xp-row">
@@ -407,11 +399,9 @@
           <div class="title" id="heroTitle">نبرد دیوارها</div>
           <div class="sub" id="heroSub">ورودی ۱۵ سکه • ۳۰ هدیه دعوت</div>
         </div>
-
         <button class="mode-btn neon-blue" onclick="openScreen('setup')"><div><div class="m-title" id="botBtnTitle">بازی با کامپیوتر (آفلاین)</div><div class="m-desc" id="botBtnDesc">تمرین بدون سکه + دریافت XP</div></div><div class="m-icon">🤖</div></button>
         <button class="mode-btn neon-red" onclick="tryOpenCreateLobby()"><div><div class="m-title" id="onlineBtnTitle">بازی آنلاین</div><div class="m-desc" id="onlineBtnDesc">۱۵ سکه • تصادفی👸🤴 • انتخاب رنگ و اتاق خصوصی</div></div><div class="m-icon">🌐</div></button>
         <button class="mode-btn neon-green" onclick="openLocalSetup()"><div><div class="m-title" id="localBtnTitle">۲ نفره حضوری</div><div class="m-desc" id="localBtnDesc">انتخاب اسم و آواتار هر دو بازیکن</div></div><div class="m-icon">👥</div></button>
-
         <div class="circle-tabs-grid">
           <button class="circle-tab-btn neon-pink" onclick="openLeaderboardModal()"><span class="c-icon">🏆</span><span class="c-label" id="tabLbLbl">رتبه‌بندی</span></button>
           <button class="circle-tab-btn neon-yellow" onclick="openFriendsModal()"><span class="req-badge" id="friendReqBadge">0</span><span class="c-icon">🤝</span><span class="c-label" id="tabFriendsLbl">دوستان</span></button>
@@ -447,7 +437,7 @@
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><span style="font-size:11px;color:var(--muted);font-weight:800;">DIFFICULTY</span><span style="font-size:24px;font-weight:900;direction:ltr;display:flex;align-items:center;gap:6px;"><span class="tier-badge mid" id="tierBadge">متوسط</span><span id="eloDisplay">1275</span></span></div>
         <input type="range" class="elo-slider" id="eloSlider" min="400" max="2200" step="25" value="1275" oninput="updateElo(this.value)" />
         <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:14px;"><span>آسان (400)</span><span>متوسط (1275)</span><span>سخت (2200)</span></div>
-        <div style="background:rgba(148,163,184,0.08);border:1px solid var(--border);border-radius:14px;padding:10px 12px;font-size:12px;color:#cbd5e1;margin-bottom:16px;" id="tierDesc">ربات متوسط: برد بدون سکه و +25 XP.</div>
+        <div style="background:rgba(148,163,184,0.08);border:1px solid var(--border);border-radius:14px;padding:10px 12px;font-size:12px;color:#cbd5e1;margin-bottom:16px;" id="tierDesc">ربات متوسط: دیوارگذاری هدفمند +25 XP.</div>
         <div class="setup-actions"><button class="back-circle" onclick="openScreen('home')">←</button><button class="start-btn" onclick="startBotGame()">START MATCH ›</button></div>
       </div></div>
     </div>
@@ -466,20 +456,32 @@
       <div class="board-container"><div class="board-with-rows"><div class="row-coords"><span>9</span><span>8</span><span>7</span><span>6</span><span>5</span><span>4</span><span>3</span><span>2</span><span>1</span></div><div class="board-frame" id="board"><div class="wall-layer" id="wallLayer"></div></div></div><div class="col-coords"><span>i</span><span>h</span><span>g</span><span>f</span><span>e</span><span>d</span><span>c</span><span>b</span><span>a</span></div></div>
       <div class="wall-controls"><button class="orient-btn" id="btnWallH"><span class="bar-h"></span></button><div class="walls-center"><div style="font-size:10px;color:var(--muted);font-weight:800;">WALLS</div><div class="w-num" id="myWallsBig">10</div></div><button class="orient-btn" id="btnWallV"><span class="bar-v"></span></button></div>
       <div class="players-stack">
-        <div class="p-card" id="cardTop"><span class="p-turn-tag" id="tagTop" style="display:none;color:#f87171;">THINKING...</span><div class="p-avatar red" id="avatarTop">🤖</div><div class="p-info"><div class="p-name" id="nameTop">Computer</div><div class="wall-bars" id="barsTop"></div></div><div class="chat-bubble" id="bubbleTop"></div></div>
-        <div class="p-card" id="cardBot"><span class="p-turn-tag" id="tagBot" style="color:#60a5fa;">YOUR TURN</span><div class="p-avatar blue" id="avatarBot"></div><div class="p-info"><div class="p-name"><span id="nameBot">Player</span> <span class="vip-badge" id="botVipTag" style="display:none;">VIP</span></div><div class="wall-bars" id="barsBot"></div></div><div class="chat-bubble" id="bubbleBot"></div></div>
+        <div class="p-card" id="cardTop"><span class="p-turn-tag" id="tagTop" style="display:none;color:#f87171;">THINKING...</span><div class="p-avatar red" id="avatarTop">🤖</div><div class="p-info"><div class="p-name" id="nameTop">Computer</div><div class="p-code-mini" id="codeTop" onclick="copyText(this.textContent)"></div><div class="wall-bars" id="barsTop"></div></div><div class="chat-bubble" id="bubbleTop"></div></div>
+        <div class="p-card" id="cardBot"><span class="p-turn-tag" id="tagBot" style="color:#60a5fa;">YOUR TURN</span><div class="p-avatar blue" id="avatarBot"></div><div class="p-info"><div class="p-name"><span id="nameBot">Player</span> <span class="vip-badge" id="botVipTag" style="display:none;">VIP</span></div><div class="p-code-mini" id="codeBot" onclick="copyText(this.textContent)"></div><div class="wall-bars" id="barsBot"></div></div><div class="chat-bubble" id="bubbleBot"></div></div>
       </div>
       <div class="moves-bar"><span style="font-size:10px;font-weight:900;color:var(--muted);">MOVES</span><div class="moves-list" id="movesList"><span style="color:#64748b;">No moves yet.</span></div><span style="font-size:12px;color:var(--muted);font-weight:800;" id="movesCount">0</span></div>
     </div>
   </div>
 
+  <!-- مودال ثبت نام کاربری یکتا (اجباری برای ورود) -->
+  <div class="modal-bg" id="welcomeModal" style="z-index:4500;backdrop-filter:blur(8px);">
+    <div class="confirm-box">
+      <div style="font-size:36px;">🎮</div>
+      <div style="font-size:18px;font-weight:900;">انتخاب نام کاربری یکتا</div>
+      <div style="font-size:11.5px;color:var(--muted);margin-top:6px;">بعد از ثبت، شناسه ۵ رقمی اختصاصی (مثل A49870) به شما داده می‌شود.</div>
+      <input id="welcomeNameInp" type="text" maxlength="16" placeholder="نام کاربری غیرتکراری..." style="width:100%;background:#090e1a;border:1px solid var(--border);border-radius:12px;padding:10px;color:#fff;font-size:14px;text-align:center;margin:12px 0;" />
+      <button class="btn-buy-yes" style="width:100%;flex:none;" onclick="saveInitialName()">تأیید و ورود</button>
+    </div>
+  </div>
+
+  <!-- مودال هدیه VIP -->
   <div class="modal-bg" id="giftVipModal" style="z-index:3380;" onclick="if(event.target===this)closeGiftVipModal()">
     <div class="gift-box">
-      <div class="av-modal-head"><div><div style="font-size:18px;font-weight:900;color:#fde047;">🎁 هدیه VIP به بازیکن</div><div style="font-size:11px;color:var(--muted);">شناسه مقصد (مثل A2765) را وارد کن</div></div><button class="close-btn" onclick="closeGiftVipModal()">✕</button></div>
+      <div class="av-modal-head"><div><div style="font-size:18px;font-weight:900;color:#fde047;">🎁 هدیه VIP به بازیکن</div><div style="font-size:11px;color:var(--muted);">شناسه مقصد (مثل A49870) را وارد کن</div></div><button class="close-btn" onclick="closeGiftVipModal()">✕</button></div>
       <div class="section-box" style="margin-top:4px;">
         <h4>شناسه مقصد</h4>
-        <div class="inp-row"><input id="giftTargetIdInp" type="text" placeholder="مثلاً: A2765" dir="ltr" /></div>
-        <div style="font-size:10.5px;color:var(--muted);margin-top:6px;">شناسه شما: <b id="myIdForGift" style="color:#fde047;direction:ltr;cursor:pointer;" onclick="copyMyCode()">A0000</b></div>
+        <div class="inp-row"><input id="giftTargetIdInp" type="text" maxlength="6" placeholder="مثلاً: A49870" dir="ltr" /></div>
+        <div style="font-size:10.5px;color:var(--muted);margin-top:6px;">شناسه شما: <b id="myIdForGift" style="color:#fde047;direction:ltr;cursor:pointer;" onclick="copyMyCode()">A00000</b></div>
       </div>
       <div class="section-box" id="giftsReceivedBox" style="display:none;"><h4>آخرین هدیه‌های VIP دریافتی</h4><div id="giftsReceivedList" style="font-size:11.5px;color:#e2e8f0;line-height:1.7;"></div></div>
       <button class="btn-buy-yes" style="width:100%;flex:none;height:46px;font-size:14px;margin-top:14px;" onclick="sendVipGiftInvoice()">ارسال فاکتور هدیه VIP (۳۰ روز • ۲۵,۰۰۰ تومان)</button>
@@ -515,9 +517,8 @@
   <div class="modal-bg" id="coinModal"><div class="shop-modal-wrap"><div class="shop-tabs"><button class="shop-back-btn" onclick="closeCoinShop()">↩</button><button class="shop-tab-btn active" id="tabCoins" onclick="switchShopTab('coins')">سکه</button><button class="shop-tab-btn" id="tabVip" onclick="switchShopTab('vip')">اشتراک VIP</button><button class="shop-tab-btn" onclick="closeCoinShop();openAvatarModal();">آواتار</button></div><div id="shopTabCoins" style="display:flex;flex-direction:column;flex:1;overflow:hidden;"><div class="shop-banner">موجودی: 🪙 <span id="shopCoins">100</span></div><div class="shop-scroll"><div class="shop-grid-2"><div class="sc-card" onclick="buyCoinPack(200)"><div class="sc-title">بسته کوچک</div><div class="sc-art-box"><div class="sc-coin-val">🪙 200</div><div class="sc-emoji-art">🪙</div></div><div class="sc-price">۱۶,۰۰۰ تومان</div></div><div class="sc-card" onclick="buyCoinPack(300)"><span class="sc-ribbon">+20%</span><div class="sc-title">بسته متوسط</div><div class="sc-art-box"><span class="sc-free-tag">رایگان</span><div class="sc-coin-val">🪙 300</div><div class="sc-vip-plus">+ ۳ روز VIP</div><div class="sc-emoji-art" style="font-size:32px;">💰</div></div><div class="sc-price">۲۱,۰۰۰ تومان</div></div><div class="sc-card" onclick="buyCoinPack(400)"><span class="sc-ribbon">+30%</span><div class="sc-title">بسته بزرگ</div><div class="sc-art-box"><span class="sc-free-tag">رایگان</span><div class="sc-coin-val">🪙 400</div><div class="sc-vip-plus">+ ۷ روز VIP</div><div class="sc-emoji-art" style="font-size:32px;">🧰</div></div><div class="sc-price">۲۷,۰۰۰ تومان</div></div><div class="sc-card" onclick="buyCoinPack(500)"><span class="sc-ribbon">+40%</span><div class="sc-title">بسته خیلی بزرگ</div><div class="sc-art-box"><span class="sc-free-tag">رایگان</span><div class="sc-coin-val">🪙 500</div><div class="sc-vip-plus">+ ۱۵ روز VIP</div><div class="sc-emoji-art" style="font-size:32px;">💰🧰</div></div><div class="sc-price">۳۳,۰۰۰ تومان</div></div><div class="sc-card" style="grid-column:span 2;" onclick="buyCoinPack(600)"><span class="sc-ribbon">+50%</span><div class="sc-title">بسته لاکچری</div><div class="sc-art-box" style="height:98px;"><span class="sc-free-tag">رایگان</span><div class="sc-coin-val">🪙 600</div><div class="sc-vip-plus">+ ۲۰ روز VIP</div><div class="sc-emoji-art" style="font-size:32px;">👑🧰</div></div><div class="sc-price">۳۹,۰۰۰ تومان</div></div><div class="sc-card" style="grid-column:span 2;" onclick="buyCoinPack(1000)"><span class="sc-ribbon">+60%</span><div class="sc-title">بسته سلاطین</div><div class="sc-art-box" style="height:98px;"><span class="sc-free-tag">رایگان</span><div class="sc-coin-val">🪙 1000</div><div class="sc-vip-plus">+ ۳۰ روز VIP</div><div class="sc-emoji-art" style="font-size:34px;">🏆🧰</div></div><div class="sc-price">۵۵,۰۰۰ تومان</div></div></div></div></div><div id="shopTabVip" style="display:none;flex-direction:column;flex:1;overflow-y:auto;padding:12px;"><div class="vip-hero"><div style="font-size:38px;">👑</div><div style="font-size:20px;font-weight:900;color:#fde047;">اشتراک ویژه VIP</div><div id="vipStatusTxt" style="font-size:12px;color:#cbd5e1;margin-top:4px;">وضعیت: غیرفعال</div></div><button class="btn-buy-yes" style="width:100%;flex:none;height:46px;font-size:14px;" id="btnVipShop" onclick="toggleVip()">🔒 خرید VIP غیرفعال</button></div></div></div>
 
   <div class="modal-bg" id="quickChatModal" style="z-index:3400;align-items:flex-end;padding-bottom:24px;" onclick="if(event.target===this)closeQuickChat()"><div class="chat-sheet-box"><div class="av-modal-head" style="margin-bottom:4px;"><div style="display:flex;align-items:center;gap:6px;"><span class="vip-badge">VIP</span><b style="font-size:15px;">چت آماده و ایموجی</b></div><button class="close-btn" onclick="closeQuickChat()">✕</button></div><div style="font-size:10.5px;color:#4ade80;font-weight:800;margin-top:4px;">رایگان: 😍 ، 😅 ، سلام ، زودباش — بقیه مخصوص VIP</div><div class="emoji-row" id="emojiRow"></div><div class="phrase-grid" id="phraseGrid"></div></div></div>
-  <div class="modal-bg" id="welcomeModal" style="z-index:4000;"><div class="confirm-box"><div style="font-size:36px;">🎮</div><div style="font-size:18px;font-weight:900;">به Quoridor Pro خوش آمدی!</div><input id="welcomeNameInp" type="text" maxlength="16" placeholder="اسم دلخواهت..." style="width:100%;background:#090e1a;border:1px solid var(--border);border-radius:12px;padding:10px;color:#fff;font-size:14px;text-align:center;margin:10px 0 12px;" /><button class="btn-buy-yes" style="width:100%;flex:none;" onclick="saveInitialName()">شروع بازی</button></div></div>
 
-  <div class="modal-bg" id="profileModal"><div class="prof-card"><div class="av-modal-head"><div style="font-size:17px;font-weight:900;">پروفایل و کارنامه</div><button class="close-btn" onclick="closeProfileModal()">✕</button></div><div class="prof-top"><div class="prof-av av-sprite" id="profAvatar" onclick="closeProfileModal();openAvatarModal();"></div><div style="flex:1;"><div style="display:flex;align-items:center;justify-content:space-between;"><div style="display:flex;align-items:center;gap:6px;"><b id="profName" style="font-size:15px;">Player</b><span class="vip-badge" id="profVipTag" style="display:none;">VIP</span></div><div class="lvl-star lg"><svg viewBox="0 0 100 100"><path d="M50 7 C55 7, 61 24, 64 30 C71 31, 88 33, 91 39 C93 45, 80 57, 75 62 C76 69, 80 86, 75 90 C69 94, 55 83, 50 80 C45 83, 31 94, 25 90 C20 86, 24 69, 25 62 C20 57, 7 45, 9 39 C12 33, 29 31, 36 30 C39 24, 45 7, 50 7 Z" fill="url(#puffyGold)" stroke="#fff7ed" stroke-width="3.5" stroke-linejoin="round"/></svg><span id="profLevel">1</span></div></div><div class="th-code" id="profCode" onclick="copyMyCode()">A0000</div><div style="font-size:11px;color:var(--muted);">XP: <b id="profXpText">0 / 100</b> • ELO: <b id="profElo" style="color:var(--gold);">1000</b></div><div class="xp-bar-wrap"><div class="xp-bar-fill" id="profXpFill"></div></div></div></div><div class="section-box"><div id="proRecordContent"><div class="stats-grid-4"><div class="sg-box"><b id="recTotal">0</b><small>کل</small></div><div class="sg-box"><b id="recWins" style="color:#4ade80;">0</b><small>برد</small></div><div class="sg-box"><b id="recLosses" style="color:#f87171;">0</b><small>باخت</small></div><div class="sg-box"><b id="recWr">0%</b><small>نرخ</small></div></div></div><div id="proRecordLocked" style="display:none;font-size:11px;color:var(--muted);">VIP لازم است.</div></div><div class="section-box"><h4>تغییر نام (<span id="renameCostTxt" style="color:var(--gold);">۵۰ سکه</span>)</h4><div class="inp-row"><input id="renameInp" type="text" maxlength="16" placeholder="نام جدید..." /><button class="btn-sm gold" onclick="renamePlayer()">تغییر</button></div></div><div class="section-box"><h4>🎁 دعوت دوستان (۳۰ سکه)</h4><div class="share-grid"><button class="share-btn bale" onclick="shareInvite('bale')"><span>💬</span>بله</button><button class="share-btn tg" onclick="shareInvite('telegram')"><span>✈️</span>تلگرام</button><button class="share-btn copy" onclick="shareInvite('copy')"><span>🔗</span>کپی</button></div></div><button class="start-btn" style="width:100%;height:42px;font-size:13px;margin-top:12px;" onclick="closeProfileModal();openCoinShop('vip');">👑 مدیریت VIP</button></div></div>
+  <div class="modal-bg" id="profileModal"><div class="prof-card"><div class="av-modal-head"><div style="font-size:17px;font-weight:900;">پروفایل و کارنامه</div><button class="close-btn" onclick="closeProfileModal()">✕</button></div><div class="prof-top"><div class="prof-av av-sprite" id="profAvatar" onclick="closeProfileModal();openAvatarModal();"></div><div style="flex:1;"><div style="display:flex;align-items:center;justify-content:space-between;"><div style="display:flex;align-items:center;gap:6px;"><b id="profName" style="font-size:15px;">Player</b><span class="vip-badge" id="profVipTag" style="display:none;">VIP</span></div><div class="lvl-star lg"><svg viewBox="0 0 100 100"><path d="M50 7 C55 7, 61 24, 64 30 C71 31, 88 33, 91 39 C93 45, 80 57, 75 62 C76 69, 80 86, 75 90 C69 94, 55 83, 50 80 C45 83, 31 94, 25 90 C20 86, 24 69, 25 62 C20 57, 7 45, 9 39 C12 33, 29 31, 36 30 C39 24, 45 7, 50 7 Z" fill="url(#puffyGold)" stroke="#fff7ed" stroke-width="3.5" stroke-linejoin="round"/></svg><span id="profLevel">1</span></div></div><div class="th-code" id="profCode" onclick="copyMyCode()">A00000</div><div style="font-size:11px;color:var(--muted);">XP: <b id="profXpText">0 / 100</b> • ELO: <b id="profElo" style="color:var(--gold);">1000</b></div><div class="xp-bar-wrap"><div class="xp-bar-fill" id="profXpFill"></div></div></div></div><div class="section-box"><div id="proRecordContent"><div class="stats-grid-4"><div class="sg-box"><b id="recTotal">0</b><small>کل</small></div><div class="sg-box"><b id="recWins" style="color:#4ade80;">0</b><small>برد</small></div><div class="sg-box"><b id="recLosses" style="color:#f87171;">0</b><small>باخت</small></div><div class="sg-box"><b id="recWr">0%</b><small>نرخ</small></div></div></div><div id="proRecordLocked" style="display:none;font-size:11px;color:var(--muted);">VIP لازم است.</div></div><div class="section-box"><h4>تغییر نام یکتا (<span id="renameCostTxt" style="color:var(--gold);">۵۰ سکه</span>)</h4><div class="inp-row"><input id="renameInp" type="text" maxlength="16" placeholder="نام جدید..." /><button class="btn-sm gold" onclick="renamePlayer()">تغییر</button></div></div><div class="section-box"><h4>🎁 دعوت دوستان (۳۰ سکه)</h4><div class="share-grid"><button class="share-btn bale" onclick="shareInvite('bale')"><span>💬</span>بله</button><button class="share-btn tg" onclick="shareInvite('telegram')"><span>✈️</span>تلگرام</button><button class="share-btn copy" onclick="shareInvite('copy')"><span>🔗</span>کپی</button></div></div><button class="start-btn" style="width:100%;height:42px;font-size:13px;margin-top:12px;" onclick="closeProfileModal();openCoinShop('vip');">👑 مدیریت VIP</button></div></div>
 
   <div class="modal-bg" id="avatarModal"><div class="av-modal-box"><div class="av-modal-head"><div style="font-size:17px;font-weight:900;">فروشگاه آواتار • 🪙 <span id="modalCoins">100</span></div><button class="close-btn" onclick="closeAvatarModal()">✕</button></div><div class="av-scroll"><div class="av-cat-title"><span>پسرانه</span></div><div class="avatar-grid" id="boysGrid"></div><div class="av-cat-title" style="margin-top:14px;"><span>دخترانه</span></div><div class="avatar-grid" id="girlsGrid"></div></div><button class="start-btn" style="width:100%;height:44px;font-size:14px;flex:none;" onclick="closeAvatarModal()">بستن</button></div></div>
   <div class="modal-bg" id="buyConfirmModal" style="z-index:3500;"><div class="confirm-box"><div class="confirm-av av-sprite" id="confirmAvPreview"></div><div id="confirmAvText" style="font-size:12px;color:var(--muted);"></div><div class="confirm-btns"><button class="btn-buy-yes" onclick="confirmBuyAvatar()">بله</button><button class="btn-buy-no" onclick="closeBuyConfirm()">انصراف</button></div></div></div>
@@ -534,7 +535,7 @@
       { day:2, labelFa:'روز ۲', labelEn:'Day 2', rewardFa:'۱۰ 🪙', rewardEn:'10 🪙', coins:10, vipDays:0 },
       { day:3, labelFa:'روز ۳', labelEn:'Day 3', rewardFa:'۱۵ 🪙', rewardEn:'15 🪙', coins:15, vipDays:0 },
       { day:4, labelFa:'روز ۴', labelEn:'Day 4', rewardFa:'۲۰ 🪙', rewardEn:'20 🪙', coins:20, vipDays:0 },
-      { day:5, labelFa:'روز ۵', labelEn:'Day 5', rewardFa:'۱ روز VIP', rewardEn:'1d VIP', coins:0, vipDays:1 }
+      { day:5, labelFa:'روز ۵', labelEn:'Day 5', rewardFa:'VIP + ۲۵🪙', rewardEn:'VIP + 25🪙', coins:25, vipDays:1 }
     ];
     const AVATARS = [
       {id:0,r:0,c:0,g:'boy',price:0},{id:1,r:0,c:1,g:'boy',price:50},{id:2,r:0,c:2,g:'boy',price:60},{id:3,r:0,c:3,g:'boy',price:70},{id:4,r:0,c:4,g:'boy',price:80},
@@ -543,14 +544,6 @@
       {id:15,r:3,c:0,g:'girl',price:90},{id:16,r:3,c:1,g:'girl',price:100},{id:17,r:3,c:2,g:'girl',price:110},{id:18,r:3,c:3,g:'girl',price:120},{id:19,r:3,c:4,g:'girl',price:150}
     ];
 
-    function deriveClientACode(rawId) {
-      const s = String(rawId || '').trim();
-      if (/^A\d{4,12}$/i.test(s)) return s.toUpperCase();
-      if (/^BALE_(\d+)$/i.test(s)) return `A${s.replace(/^BALE_/i, '')}`;
-      if (/^\d+$/.test(s)) return `A${s}`;
-      let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 900000;
-      return `A${100000 + h}`;
-    }
     function spritePos(avId) { const av = AVATARS.find(a => a.id === avId) || AVATARS[0]; return `${COL_X[av.c]}% ${ROW_Y[av.r]}%`; }
     function applyAvatarToEl(el, avVal) {
       if (!el) return;
@@ -562,6 +555,12 @@
     if (baleWebApp) { try { baleWebApp.ready(); baleWebApp.expand(); baleWebApp.setHeaderColor?.('#0b132b'); baleWebApp.setBackgroundColor?.('#080d1a'); } catch (e) {} }
     const baleUser = baleWebApp?.initDataUnsafe?.user || null;
 
+    // ریست تنظیمات کلاینت در نسخه جدید (v2)
+    if (localStorage.getItem('qp_v2_reset') !== '1') {
+      ['qp_uid','qp_name_set','qp_public_code','qp_coins','qp_vip','qp_vip_days','qp_gifts_recv','qp_daily_idx','qp_daily_date','qp_stats','qp_friends','qp_friend_reqs'].forEach(k => localStorage.removeItem(k));
+      localStorage.setItem('qp_v2_reset', '1');
+    }
+
     let playerName = localStorage.getItem('qp_uid') || '';
     let nameSet = localStorage.getItem('qp_name_set') === '1' && playerName.trim().length >= 2;
     let renameCount = parseInt(localStorage.getItem('qp_rename_cnt') || '0', 10);
@@ -572,7 +571,7 @@
     let xp = parseInt(localStorage.getItem('qp_xp') || '0', 10);
     let myElo = parseInt(localStorage.getItem('qp_elo') || '1000', 10);
     let myPlayerId = baleUser?.id ? `BALE_${baleUser.id}` : (localStorage.getItem('qp_ref_code') || ('QP' + Math.floor(10000 + Math.random() * 89999)));
-    let myPublicCode = localStorage.getItem('qp_public_code') || deriveClientACode(myPlayerId);
+    let myPublicCode = localStorage.getItem('qp_public_code') || '';
     let isVip = localStorage.getItem('qp_vip') === '1';
     let vipDays = parseInt(localStorage.getItem('qp_vip_days') || '0', 10);
     let giftsReceived = JSON.parse(localStorage.getItem('qp_gifts_recv') || '[]');
@@ -621,7 +620,8 @@
       localStorage.setItem('qp_friends', JSON.stringify(friendsList)); localStorage.setItem('qp_friend_reqs', JSON.stringify(friendRequests));
     }
 
-    function copyMyCode() { navigator.clipboard?.writeText(myPublicCode).catch(() => {}); showToast(`شناسه شما (${myPublicCode}) کپی شد`, '#fde047', 3000); }
+    function copyText(txt) { if (!txt) return; navigator.clipboard?.writeText(txt).catch(() => {}); showToast(`شناسه ${txt} کپی شد`, '#fde047', 3000); }
+    function copyMyCode() { copyText(myPublicCode); }
     function todayKey() { const d = new Date(); return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`; }
     function isDailyClaimedToday() { return lastDailyClaimDate === todayKey(); }
 
@@ -634,9 +634,9 @@
       document.getElementById('heroSub').textContent = isEn ? '15 coins • 30 ref' : 'ورودی ۱۵ سکه • ۳۰ هدیه دعوت';
       document.getElementById('giftVipTabLbl').textContent = isEn ? 'Gift VIP' : 'هدیه VIP';
       document.getElementById('botBtnTitle').textContent = isEn ? 'VS Computer (Offline)' : 'بازی با کامپیوتر (آفلاین)';
-      document.getElementById('botBtnDesc').textContent = isEn ? 'Practice free + earn XP' : 'تمرین بدون سکه + دریافت XP';
+      document.getElementById('botBtnDesc').textContent = isEn ? 'Balanced AI + XP' : 'ربات بالانس‌شده + دریافت XP';
       document.getElementById('onlineBtnTitle').textContent = isEn ? 'Online Match' : 'بازی آنلاین';
-      document.getElementById('onlineBtnDesc').textContent = isEn ? '15 coins • Random👸🤴' : '۱۵ سکه • تصادفی👸🤴';
+      document.getElementById('onlineBtnDesc').textContent = isEn ? '15 coins • Random👸🤴' : '۱۵ سکه • تصادفی👸🤴 • انتخاب رنگ و اتاق خصوصی';
       document.getElementById('localBtnTitle').textContent = isEn ? 'Local 2 Players' : '۲ نفره حضوری';
       document.getElementById('localBtnDesc').textContent = isEn ? '2 players mode' : 'انتخاب اسم و آواتار هر دو بازیکن';
       document.getElementById('tabLbLbl').textContent = isEn ? 'Rank' : 'رتبه‌بندی';
@@ -646,7 +646,7 @@
     }
 
     function openGiftVipModal() {
-      document.getElementById('myIdForGift').textContent = myPublicCode;
+      document.getElementById('myIdForGift').textContent = myPublicCode || '—';
       const box = document.getElementById('giftsReceivedBox'), list = document.getElementById('giftsReceivedList');
       if (giftsReceived && giftsReceived.length) {
         box.style.display = 'block';
@@ -658,7 +658,7 @@
 
     async function sendVipGiftInvoice() {
       const target = document.getElementById('giftTargetIdInp').value.trim().toUpperCase();
-      if (!/^A\d{4,12}$/.test(target) && !/^\d+$/.test(target)) { playSfx('error'); return showToast('شناسه مقصد باید به شکل A2765 وارد شود.', '#fde047', 4500); }
+      if (!/^[A-Z]\d{5}$/.test(target)) { playSfx('error'); return showToast('شناسه باید ۵ رقمی و مثل A49870 باشد.', '#fde047', 4500); }
       try {
         const chatId = baleUser?.id || (String(myPlayerId).startsWith('BALE_') ? String(myPlayerId).replace('BALE_', '') : '');
         const res = await fetch('/api/bale/create-invoice', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ userId: myPlayerId, chatId, kind: 'vip_gift', packKey: '30', recipientUserId: target }) });
@@ -675,9 +675,18 @@
     function toggleSfx() { sfxEnabled = !sfxEnabled; saveEconomy(); document.getElementById('sfxSwitch').classList.toggle('on', sfxEnabled); if (sfxEnabled) playSfx('move'); }
 
     function renderDailyModal() {
-      const grid = document.getElementById('dailyGrid'), claimedToday = isDailyClaimedToday(), activeIdx = dailyStreakIdx % DAILY_REWARDS.length;
-      grid.innerHTML = DAILY_REWARDS.map((item, i) => `<div class="daily-day ${!claimedToday && i === activeIdx ? 'today' : ((claimedToday ? i <= activeIdx : i < activeIdx) ? 'claimed' : '')}"><small>${lang==='en'?item.labelEn:item.labelFa}</small><span style="font-size:18px;">${item.vipDays?'👑':'🪙'}</span><b>${lang==='en'?item.rewardEn:item.rewardFa}</b></div>`).join('');
-      const btn = document.getElementById('claimDailyStreakBtn'); btn.disabled = claimedToday; btn.style.opacity = claimedToday ? '0.6' : '1';
+      const grid = document.getElementById('dailyGrid');
+      const claimedToday = isDailyClaimedToday();
+      const activeIdx = dailyStreakIdx % DAILY_REWARDS.length;
+      grid.innerHTML = DAILY_REWARDS.map((item, i) => {
+        let cls = '';
+        if (!claimedToday && i === activeIdx) cls = 'today';
+        else if (i < activeIdx || (claimedToday && i === activeIdx)) cls = 'claimed';
+        return `<div class="daily-day ${cls}"><small>${lang==='en'?item.labelEn:item.labelFa}</small><span style="font-size:17px;">${item.vipDays?'👑':'🪙'}</span><b>${lang==='en'?item.rewardEn:item.rewardFa}</b></div>`;
+      }).join('');
+      const btn = document.getElementById('claimDailyStreakBtn');
+      btn.disabled = claimedToday;
+      btn.style.opacity = claimedToday ? '0.6' : '1';
       btn.textContent = claimedToday ? 'جایزه امروز دریافت شد ✓' : 'دریافت جایزه امروز';
     }
     function openDailyModal() { renderDailyModal(); document.getElementById('dailyModal').style.display = 'flex'; }
@@ -685,10 +694,12 @@
     function claimDailyStreak() {
       if (isDailyClaimedToday()) return showToast('امروز جایزه‌ات رو گرفتی!', '#fde047', 3500);
       const item = DAILY_REWARDS[dailyStreakIdx % DAILY_REWARDS.length];
-      if (item.coins > 0) coins += item.coins; if (item.vipDays > 0) { isVip = true; vipDays += item.vipDays; }
-      dailyStreakIdx = (dailyStreakIdx + 1) % DAILY_REWARDS.length; lastDailyClaimDate = todayKey();
+      if (item.coins > 0) coins += item.coins;
+      if (item.vipDays > 0) { isVip = true; vipDays += item.vipDays; }
+      dailyStreakIdx = (dailyStreakIdx + 1) % DAILY_REWARDS.length;
+      lastDailyClaimDate = todayKey();
       saveEconomy(); syncPlayerUI(); renderDailyModal(); playSfx('win');
-      showToast(item.vipDays > 0 ? `🎉 +${item.vipDays} روز VIP!` : `🎉 +${item.coins} سکه!`, '#fde047', 4500);
+      showToast(item.vipDays > 0 ? `🎉 +${item.vipDays} روز VIP و +${item.coins} سکه!` : `🎉 +${item.coins} سکه!`, '#fde047', 4500);
     }
 
     function hasEnoughOnlineCoins() { if (coins < ONLINE_MATCH_COST) { playSfx('error'); showToast(`حداقل ${ONLINE_MATCH_COST} سکه لازم است!`, '#fde047', 4500); openCoinShop('coins'); return false; } return true; }
@@ -707,7 +718,7 @@
     function renderLeaderboard(list) {
       const box = document.getElementById('leaderboardList');
       document.getElementById('lbSubText').textContent = `${list.length} بازیکن`;
-      box.innerHTML = list.map((p, idx) => `<div class="lb-row ${idx===0?'rank-1':''}"><div class="lb-rank">${idx+1}</div><div class="lb-av av-sprite" style="background-position:${spritePos(p.avatar||0)}"></div><div class="lb-name">${p.name}<span class="lb-code">${p.publicCode||deriveClientACode(p.userId||'')}</span></div><div class="lb-stats"><div>${(p.wins||0)+(p.losses||0)}<small>M</small></div><div style="color:#4ade80;">${p.wins||0}<small>W</small></div><div style="color:#f87171;">${p.losses||0}<small>L</small></div></div><div class="lb-elo"><b>${p.elo||1000}</b><small>ELO</small></div></div>`).join('');
+      box.innerHTML = list.map((p, idx) => `<div class="lb-row ${idx===0?'rank-1':''}"><div class="lb-rank">${idx+1}</div><div class="lb-av av-sprite" style="background-position:${spritePos(p.avatar||0)}"></div><div class="lb-name">${p.name}<span class="lb-code">${p.publicCode||''}</span></div><div class="lb-stats"><div>${(p.wins||0)+(p.losses||0)}<small>M</small></div><div style="color:#4ade80;">${p.wins||0}<small>W</small></div><div style="color:#f87171;">${p.losses||0}<small>L</small></div></div><div class="lb-elo"><b>${p.elo||1000}</b><small>ELO</small></div></div>`).join('');
     }
 
     function openCreateLobbyModal() { document.getElementById('createLobbyModal').style.display = 'flex'; }
@@ -726,8 +737,8 @@
 
     function syncPlayerUI() {
       const disp = playerName || 'Player';
-      document.getElementById('homeName').textContent = disp; document.getElementById('homeCode').textContent = myPublicCode;
-      document.getElementById('profName').textContent = disp; document.getElementById('profCode').textContent = myPublicCode;
+      document.getElementById('homeName').textContent = disp; document.getElementById('homeCode').textContent = myPublicCode || '—';
+      document.getElementById('profName').textContent = disp; document.getElementById('profCode').textContent = myPublicCode || '—';
       document.getElementById('profElo').textContent = myElo; document.getElementById('vsYouElo').textContent = myElo;
       document.getElementById('homeCoins').textContent = coins; document.getElementById('modalCoins').textContent = coins; document.getElementById('shopCoins').textContent = coins;
       document.getElementById('homeLevel').textContent = level; document.getElementById('profLevel').textContent = level; document.getElementById('lobbyHostName').textContent = disp;
@@ -750,17 +761,17 @@
     function openFriendsModal() { renderFriendsModal(); document.getElementById('friendsModal').style.display = 'flex'; if (socket) socket.emit('get_online_users'); }
     function closeFriendsModal() { document.getElementById('friendsModal').style.display = 'none'; }
     function renderFriendsModal() {
-      document.getElementById('friendRequestsList').innerHTML = friendRequests.length ? friendRequests.map(r=>`<div class="friend-row"><div class="friend-av av-sprite" style="background-position:${spritePos(r.avatar||0)}"></div><div class="friend-info"><div class="friend-name">${r.name}</div></div><button class="btn-acc" onclick="acceptFriendReq('${r.userId}')">✓</button><button class="btn-rej" onclick="rejectFriendReq('${r.userId}')">✕</button></div>`).join('') : '<div style="font-size:12px;color:var(--muted);text-align:center;">درخواستی نیست.</div>';
-      document.getElementById('friendsListContainer').innerHTML = friendsList.length ? friendsList.map(f=>{const on=onlineUserIds.has(f.userId);return `<div class="friend-row"><div class="friend-av av-sprite" style="background-position:${spritePos(f.avatar||0)}"><span class="status-dot ${on?'online':'offline'}"></span></div><div class="friend-info"><div class="friend-name">${f.name}</div><div class="friend-status-txt">${on?'آنلاین':'آفلاین'}</div></div></div>`;}).join('') : '<div style="font-size:12px;color:var(--muted);text-align:center;">دوستی نیست.</div>';
+      document.getElementById('friendRequestsList').innerHTML = friendRequests.length ? friendRequests.map(r=>`<div class="friend-row"><div class="friend-av av-sprite" style="background-position:${spritePos(r.avatar||0)}"></div><div class="friend-info"><div class="friend-name">${r.name}</div><div class="friend-status-txt">${r.publicCode||''}</div></div><button class="btn-acc" onclick="acceptFriendReq('${r.userId}')">✓</button><button class="btn-rej" onclick="rejectFriendReq('${r.userId}')">✕</button></div>`).join('') : '<div style="font-size:12px;color:var(--muted);text-align:center;">درخواستی نیست.</div>';
+      document.getElementById('friendsListContainer').innerHTML = friendsList.length ? friendsList.map(f=>{const on=onlineUserIds.has(f.userId);return `<div class="friend-row"><div class="friend-av av-sprite" style="background-position:${spritePos(f.avatar||0)}"><span class="status-dot ${on?'online':'offline'}"></span></div><div class="friend-info"><div class="friend-name">${f.name}</div><div class="friend-status-txt" style="cursor:pointer;color:#93c5fd;" onclick="copyText('${f.publicCode||''}')">${f.publicCode||''} • ${on?'آنلاین':'آفلاین'}</div></div></div>`;}).join('') : '<div style="font-size:12px;color:var(--muted);text-align:center;">دوستی نیست.</div>';
     }
-    function acceptFriendReq(id){const r=friendRequests.find(x=>x.userId===id);if(!r)return;friendRequests=friendRequests.filter(x=>x.userId!==id);friendsList.push(r);saveEconomy();syncPlayerUI();renderFriendsModal();socket?.emit('friend_accept',{toUserId:id,by:{userId:myPlayerId,name:playerName||'Player',avatar:playerAvatarId}});}
+    function acceptFriendReq(id){const r=friendRequests.find(x=>x.userId===id);if(!r)return;friendRequests=friendRequests.filter(x=>x.userId!==id);friendsList.push(r);saveEconomy();syncPlayerUI();renderFriendsModal();socket?.emit('friend_accept',{toUserId:id,by:{userId:myPlayerId,publicCode:myPublicCode,name:playerName||'Player',avatar:playerAvatarId}});}
     function rejectFriendReq(id){friendRequests=friendRequests.filter(x=>x.userId!==id);saveEconomy();syncPlayerUI();renderFriendsModal();}
-    function sendFriendRequestInGame(){if(gameMode!=='online'||!gs||!socket)return;const opp=gs.players[1-myIndex];if(!opp?.userId||opp.isBot)return;socket.emit('friend_request',{toUserId:opp.userId,from:{userId:myPlayerId,name:playerName||'Player',avatar:playerAvatarId}});showToast('درخواست ارسال شد');}
+    function sendFriendRequestInGame(){if(gameMode!=='online'||!gs||!socket)return;const opp=gs.players[1-myIndex];if(!opp?.userId||opp.isBot)return;socket.emit('friend_request',{toUserId:opp.userId,from:{userId:myPlayerId,publicCode:myPublicCode,name:playerName||'Player',avatar:playerAvatarId}});showToast('درخواست ارسال شد');}
 
     function openPrivateLobby(){renderPrivateLobby();document.getElementById('privateLobbyModal').style.display='flex';socket?.emit('get_online_users');}
     function closePrivateLobby(){document.getElementById('privateLobbyModal').style.display='none';}
-    function renderPrivateLobby(){document.getElementById('privateFriendsList').innerHTML=friendsList.map(f=>{const on=onlineUserIds.has(f.userId);return `<div class="friend-row"><div class="friend-info"><div class="friend-name">${f.name}</div></div><button class="btn-invite" ${on?'':'disabled'} onclick="inviteFriendToGame('${f.userId}','${f.name}')">دعوت</button></div>`;}).join('');}
-    function inviteFriendToGame(id,name){if(!hasEnoughOnlineCoins()||!socket)return;socket.emit('invite_friend_game',{toUserId:id,from:{userId:myPlayerId,name:playerName||'Player',avatar:playerAvatarId},side:selectedOnlineSide});showToast(`دعوت برای ${name} ارسال شد`);}
+    function renderPrivateLobby(){document.getElementById('privateFriendsList').innerHTML=friendsList.map(f=>{const on=onlineUserIds.has(f.userId);return `<div class="friend-row"><div class="friend-info"><div class="friend-name">${f.name}</div><div class="friend-status-txt">${f.publicCode||''}</div></div><button class="btn-invite" ${on?'':'disabled'} onclick="inviteFriendToGame('${f.userId}','${f.name}')">دعوت</button></div>`;}).join('');}
+    function inviteFriendToGame(id,name){if(!hasEnoughOnlineCoins()||!socket)return;socket.emit('invite_friend_game',{toUserId:id,from:{userId:myPlayerId,publicCode:myPublicCode,name:playerName||'Player',avatar:playerAvatarId},side:selectedOnlineSide});showToast(`دعوت برای ${name} ارسال شد`);}
     function acceptGameInvite(){if(!pendingGameInvite||!hasEnoughOnlineCoins()||!socket)return;socket.emit('accept_friend_game',{inviterId:pendingGameInvite.from.userId,side:pendingGameInvite.side});pendingGameInvite=null;document.getElementById('incomingInviteModal').style.display='none';}
     function rejectGameInvite(){pendingGameInvite=null;document.getElementById('incomingInviteModal').style.display='none';}
 
@@ -793,7 +804,12 @@
     function sendPostChat(){if(!isVip)return showToast('مخصوص VIP','#fde047',3500);const inp=document.getElementById('postChatInp'),txt=inp.value.trim();if(!txt)return;inp.value='';appendPostChat(playerName||'شما',txt);if(gameMode==='online'&&socket&&roomId)socket.emit('post_chat',{roomId,name:playerName||'حریف',msg:txt});}
     function appendPostChat(s,m){const l=document.getElementById('postChatLog');l.innerHTML+=`<div><b>${s}:</b> ${m}</div>`;l.scrollTop=l.scrollHeight;}
 
-    function saveInitialName(){const v=document.getElementById('welcomeNameInp').value.trim();if(v.length<2)return showToast('حداقل ۲ حرف');playerName=v;nameSet=true;saveEconomy();syncPlayerUI();document.getElementById('welcomeModal').style.display='none';socket?.emit('auth',{userId:myPlayerId,name:playerName});}
+    function saveInitialName(){
+      const v=document.getElementById('welcomeNameInp').value.trim();
+      if(v.length<2){playSfx('error');return showToast('نام کاربری باید حداقل ۲ حرف باشد.');}
+      if(!socket){return showToast('اتصال به سرور برقرار نیست.');}
+      socket.emit('register_player',{userId:myPlayerId,name:v});
+    }
     function renamePlayer(){const cost=renameCount===0?50:75,v=document.getElementById('renameInp').value.trim();if(v.length<2)return showToast('حداقل ۲ حرف');if(coins<cost)return showToast('سکه کافی نیست');document.getElementById('renameInp').value='';socket?.emit('rename_player',{name:v});}
     function openProfileModal(){syncPlayerUI();document.getElementById('profileModal').style.display='flex';}
     function closeProfileModal(){document.getElementById('profileModal').style.display='none';}
@@ -814,8 +830,28 @@
 
     let lastUpdateMeta={rewardCoins:0,winnerIsBot:false};
     if(socket){
-      socket.on('connect',()=>{socket.emit('auth',{userId:myPlayerId,name:playerName});socket.emit('get_online_users');if(pendingInviterId)socket.emit('referral_joined',{inviterId:pendingInviterId,newUserId:myPlayerId});});
-      socket.on('economy_sync',d=>{if(d.name)playerName=d.name;if(d.publicCode){myPublicCode=d.publicCode;localStorage.setItem('qp_public_code',myPublicCode);}playerAvatarId=d.avatar??0;ownedAvatars=d.ownedAvatars||[0,10];coins=d.coins??coins;isVip=Boolean(d.isVip);vipDays=d.vipDays??0;giftsReceived=d.giftsReceived||giftsReceived;renameCount=d.renameCount??renameCount;myElo=d.elo||myElo;stats={wins:d.wins??stats.wins,losses:d.losses??stats.losses};level=d.level||level;xp=d.xp??xp;saveEconomy();syncPlayerUI();checkBalePaymentConfig();});
+      socket.on('connect',()=>{
+        if(nameSet&&playerName)socket.emit('auth',{userId:myPlayerId,name:playerName});
+        socket.emit('get_online_users');
+        if(pendingInviterId)socket.emit('referral_joined',{inviterId:pendingInviterId,newUserId:myPlayerId});
+      });
+      socket.on('register_error',({msg})=>{playSfx('error');showToast(msg,'#fde047',4500);});
+      socket.on('register_ok',d=>{
+        playerName=d.name; myPublicCode=d.publicCode; nameSet=true;
+        coins=d.coins; isVip=Boolean(d.isVip); vipDays=d.vipDays||0; level=d.level||1; xp=d.xp||0; myElo=d.elo||1000;
+        saveEconomy(); syncPlayerUI();
+        document.getElementById('welcomeModal').style.display='none';
+        showToast(`خوش آمدی! شناسه شما: ${myPublicCode}`,'#fde047',4500);
+      });
+      socket.on('economy_sync',d=>{
+        if(d.name){playerName=d.name;nameSet=true;}
+        if(d.publicCode){myPublicCode=d.publicCode;localStorage.setItem('qp_public_code',myPublicCode);}
+        playerAvatarId=d.avatar??0; ownedAvatars=d.ownedAvatars||[0,10]; coins=d.coins??coins;
+        isVip=Boolean(d.isVip); vipDays=d.vipDays??0; giftsReceived=d.giftsReceived||giftsReceived;
+        renameCount=d.renameCount??renameCount; myElo=d.elo||myElo;
+        stats={wins:d.wins??stats.wins,losses:d.losses??stats.losses}; level=d.level||level; xp=d.xp??xp;
+        saveEconomy(); syncPlayerUI(); checkBalePaymentConfig();
+      });
       socket.on('vip_gift_received',g=>{playSfx('win');showToast(`🎁 ${g.fromName||g.fromCode} (${g.fromCode||''}) برای شما ${g.vipDays} روز VIP هدیه داد!`,'#fde047',6500);});
       socket.on('opponent_left_bot_takeover',({message})=>{playSfx('error');showToast(message||'حریف بازیو ترک کرد','#fde047',5500);});
       socket.on('economy_error',({msg})=>{playSfx('error');showToast(msg);});
@@ -841,7 +877,7 @@
     function showToast(msg,color='#fff',duration=2800){const t=document.getElementById('toast');t.textContent=msg;t.style.color=color;t.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.style.display='none',duration);}
 
     let userSide='blue',botElo=1275,gameMode='bot',wallMode=null,roomId=null,myIndex=0,gs=null,movesHistory=[],lobbyTimerId=null,lobbySeconds=0;
-    function getBotTier(elo){if(elo<=950)return{key:'easy',label:'آسان',xp:15,desc:'ربات آسان: +15 XP'};if(elo<=1550)return{key:'mid',label:'متوسط',xp:25,desc:'ربات متوسط: +25 XP'};return{key:'hard',label:'سخت',xp:35,desc:'ربات سخت: +35 XP'};}
+    function getBotTier(elo){if(elo<=950)return{key:'easy',label:'آسان',xp:15,desc:'ربات آسان: دیوارگذاری گهگاه +15 XP'};if(elo<=1550)return{key:'mid',label:'متوسط',xp:25,desc:'ربات متوسط: دیوارگذاری هدفمند +25 XP'};return{key:'hard',label:'سخت',xp:35,desc:'ربات سخت: اسکن کامل و بلوک حرفه‌ای +35 XP'};}
     function openScreen(n){document.querySelectorAll('.app .screen').forEach(s=>s.classList.remove('active'));document.getElementById('screen-'+n)?.classList.add('active');}
     function selectSide(s){userSide=s;document.getElementById('pickBlue').classList.toggle('sel-blue',s==='blue');document.getElementById('pickRed').classList.toggle('sel-red',s==='red');}
     function updateElo(v){botElo=+v;document.getElementById('eloDisplay').textContent=botElo;const t=getBotTier(botElo);const b=document.getElementById('tierBadge');b.textContent=t.label;b.className='tier-badge '+t.key;document.getElementById('tierDesc').textContent=t.desc;}
@@ -851,7 +887,7 @@
     function cancelLobby(){stopLobbyTimer();socket?.emit('cancel_match');openScreen('home');}
 
     function playVsCurtain(oppText,oppAv,oppElo,oppWr,youText,youAv,onDone){const vs=document.getElementById('screen-vs');document.getElementById('vsOppName').textContent=oppText;applyAvatarToEl(document.getElementById('vsOppAvatar'),oppAv);document.getElementById('vsOppElo').textContent=oppElo||'—';document.getElementById('vsOppWr').textContent=oppWr||'—';document.getElementById('vsYouName').textContent=youText;document.getElementById('vsYouLvl').textContent=level;applyAvatarToEl(document.getElementById('vsYouAvatar'),youAv);vs.classList.remove('in','out');vs.classList.add('active');requestAnimationFrame(()=>requestAnimationFrame(()=>vs.classList.add('in')));setTimeout(()=>{vs.classList.remove('in');vs.classList.add('out');setTimeout(()=>{vs.classList.remove('active','out');onDone?.();},680);},2000);}
-    function newState(){const t=getBotTier(botElo),nm=playerName||'Player',oppNm=gameMode==='bot'?`Bot (${t.label})`:(localOppName||'Player 2'),oppAv=gameMode==='bot'?'bot':localOppAvatarId;return{turn:0,winner:null,walls:[],players:[{name:userSide==='blue'||gameMode!=='bot'?nm:oppNm,avatar:userSide==='blue'||gameMode!=='bot'?playerAvatarId:oppAv,r:8,c:4,walls:10,goal:0,color:'blue'},{name:gameMode==='bot'?(userSide==='blue'?oppNm:nm):oppNm,avatar:gameMode==='bot'?(userSide==='blue'?oppAv:playerAvatarId):oppAv,r:0,c:4,walls:10,goal:8,color:'red'}]};}
+    function newState(){const t=getBotTier(botElo),nm=playerName||'Player',oppNm=gameMode==='bot'?`Bot (${t.label})`:(localOppName||'Player 2'),oppAv=gameMode==='bot'?'bot':localOppAvatarId;return{turn:0,winner:null,walls:[],players:[{name:userSide==='blue'||gameMode!=='bot'?nm:oppNm,publicCode:userSide==='blue'||gameMode!=='bot'?myPublicCode:'BOT',avatar:userSide==='blue'||gameMode!=='bot'?playerAvatarId:oppAv,r:8,c:4,walls:10,goal:0,color:'blue'},{name:gameMode==='bot'?(userSide==='blue'?oppNm:nm):oppNm,publicCode:gameMode==='bot'?(userSide==='blue'?'BOT':myPublicCode):'LOCAL',avatar:gameMode==='bot'?(userSide==='blue'?oppAv:playerAvatarId):oppAv,r:0,c:4,walls:10,goal:8,color:'red'}]};}
     function startBotGame(){gameMode='bot';myIndex=userSide==='blue'?0:1;gs=newState();movesHistory=[];wallMode=null;dragWall=null;document.getElementById('gameModeTitle').textContent=`VS BOT (${getBotTier(botElo).label})`;document.getElementById('btnAddFriend').style.display='none';openScreen('game');render();playVsCurtain(`Bot (${getBotTier(botElo).label})`,'bot',botElo,'—',playerName||'Player',playerAvatarId,()=>{if(gs.turn!==myIndex)setTimeout(botMove,450);});}
     function startLocal(){const v=document.getElementById('localOppNameInp').value.trim();if(v)localOppName=v;saveEconomy();closeLocalSetup();gameMode='local';myIndex=0;gs=newState();movesHistory=[];wallMode=null;dragWall=null;document.getElementById('gameModeTitle').textContent='LOCAL 2P';document.getElementById('btnAddFriend').style.display='none';openScreen('game');render();playVsCurtain(localOppName,localOppAvatarId,'1000','—',playerName||'Player',playerAvatarId);}
     function restartCurrent(){if(gameMode==='bot')startBotGame();else if(gameMode==='local')openLocalSetup();else openCreateLobbyModal();}
@@ -865,7 +901,31 @@
     function onCellClick(r,c){if(!gs||gs.winner!==null||(gameMode!=='local'&&gs.turn!==myIndex)||wallMode||!getValidMoves(gs,gs.turn).some(([mr,mc])=>mr===r&&mc===c))return;const cur=gs.turn;gs.players[cur].r=r;gs.players[cur].c=c;movesHistory.push({text:coordName(r,c),p:cur});playSfx('move');if(gameMode==='online'&&socket){if(gs.players[cur].r===gs.players[cur].goal)gs.winner=cur;else gs.turn=1-cur;render();socket.emit('move',{roomId,r,c});}else endTurn();}
     function triggerWinWave(wi,onDone){const p=gs.players[wi],cls=wi===0?'win-tile-blue':'win-tile-red';let maxD=0;document.querySelectorAll('#board .cell').forEach(cell=>{const d=(Math.abs(+cell.dataset.r-p.r)+Math.abs(+cell.dataset.c-p.c))*65;if(d>maxD)maxD=d;setTimeout(()=>cell.classList.add(cls),d);});setTimeout(()=>onDone?.(),maxD+450);}
     function endTurn(){const p=gs.players[gs.turn];if(p.r===p.goal){gs.winner=gs.turn;render();playSfx('win');triggerWinWave(gs.winner,()=>showWin(gs.winner));return;}gs.turn=1-gs.turn;render();if(gameMode==='bot'&&gs.turn!==myIndex&&gs.winner===null)setTimeout(botMove,450);}
-    function botMove(){const bi=1-myIndex,b=gs.players[bi],moves=getValidMoves(gs,bi);if(moves.length){moves.sort((a,z)=>shortestDist(gs.walls,a[0],a[1],b.goal)-shortestDist(gs.walls,z[0],z[1],b.goal));b.r=moves[0][0];b.c=moves[0][1];movesHistory.push({text:coordName(b.r,b.c),p:bi});playSfx('move');}endTurn();}
+
+    function botMove(){
+      const bi=1-myIndex, hi=myIndex, b=gs.players[bi], h=gs.players[hi], tier=getBotTier(botElo), moves=getValidMoves(gs,bi);
+      const wallProb = tier.key === 'easy' ? 0.2 : tier.key === 'mid' ? 0.55 : 0.85;
+      if(b.walls > 0 && Math.random() < wallProb){
+        const hCur=shortestDist(gs.walls,h.r,h.c,h.goal), bCur=shortestDist(gs.walls,b.r,b.c,b.goal);
+        let best=null, bestScore = tier.key === 'easy' ? 0.5 : 0;
+        const rMin = tier.key === 'hard' ? 0 : Math.max(0, h.r - 3);
+        const rMax = tier.key === 'hard' ? 7 : Math.min(7, h.r + 2);
+        for(let r=rMin; r<=rMax; r++) for(let c=0; c<=7; c++) for(const o of ['h','v']){
+          if(!canPlaceWall(gs,r,c,o)) continue;
+          const tw=[...gs.walls,{r,c,o}];
+          const hNew=shortestDist(tw,h.r,h.c,h.goal), bNew=shortestDist(tw,b.r,b.c,b.goal);
+          const score = (hNew - hCur) - (bNew - bCur) * (tier.key === 'hard' ? 0.6 : 0.9);
+          if(score > bestScore){ bestScore=score; best={r,c,o}; }
+        }
+        if(best){ gs.walls.push({r:best.r,c:best.c,o:best.o,by:bi}); b.walls--; movesHistory.push({text:coordName(best.r,best.c)+best.o,p:bi}); playSfx('wall'); endTurn(); return; }
+      }
+      if(moves.length){
+        moves.sort((a,z)=>shortestDist(gs.walls,a[0],a[1],b.goal)-shortestDist(gs.walls,z[0],z[1],b.goal));
+        const pick = (tier.key === 'easy' && moves.length > 1 && Math.random() < 0.35) ? moves[1] : moves[0];
+        b.r=pick[0]; b.c=pick[1]; movesHistory.push({text:coordName(b.r,b.c),p:bi}); playSfx('move');
+      }
+      endTurn();
+    }
 
     function showWin(wi){
       const isOnline=gameMode==='online',isBot=gameMode==='bot',isMeWin=wi===myIndex;
@@ -884,7 +944,20 @@
 
     function renderTicks(id,count,cls){let h='';for(let i=0;i<10;i++)h+=`<span class="w-tick ${i<count?cls:''}"></span>`;document.getElementById(id).innerHTML=h+`<span class="w-count-txt">${count} walls</span>`;}
     function render(){
-      if(!gs)return;document.getElementById('myWallsBig').textContent=gs.players[myIndex].walls;document.getElementById('nameTop').textContent=gs.players[1].name;document.getElementById('nameBot').textContent=gs.players[0].name;applyAvatarToEl(document.getElementById('avatarTop'),gs.players[1].avatar);applyAvatarToEl(document.getElementById('avatarBot'),gs.players[0].avatar);renderTicks('barsTop',gs.players[1].walls,'on-red');renderTicks('barsBot',gs.players[0].walls,'on-blue');document.getElementById('cardTop').classList.toggle('active-red',gs.turn===1);document.getElementById('cardBot').classList.toggle('active-blue',gs.turn===0);document.getElementById('tagTop').style.display=gs.turn===1?'block':'none';document.getElementById('tagBot').style.display=gs.turn===0?'block':'none';
+      if(!gs)return;
+      document.getElementById('myWallsBig').textContent=gs.players[myIndex].walls;
+      document.getElementById('nameTop').textContent=gs.players[1].name;
+      document.getElementById('nameBot').textContent=gs.players[0].name;
+      document.getElementById('codeTop').textContent=gs.players[1].publicCode||'';
+      document.getElementById('codeBot').textContent=gs.players[0].publicCode||'';
+      applyAvatarToEl(document.getElementById('avatarTop'),gs.players[1].avatar);
+      applyAvatarToEl(document.getElementById('avatarBot'),gs.players[0].avatar);
+      renderTicks('barsTop',gs.players[1].walls,'on-red');
+      renderTicks('barsBot',gs.players[0].walls,'on-blue');
+      document.getElementById('cardTop').classList.toggle('active-red',gs.turn===1);
+      document.getElementById('cardBot').classList.toggle('active-blue',gs.turn===0);
+      document.getElementById('tagTop').style.display=gs.turn===1?'block':'none';
+      document.getElementById('tagBot').style.display=gs.turn===0?'block':'none';
       const board=document.getElementById('board');board.querySelectorAll('.cell').forEach(e=>e.remove());const vm=(gs.winner===null&&(gameMode==='local'||gs.turn===myIndex)&&!wallMode)?getValidMoves(gs,gs.turn):[];
       for(let r=0;r<9;r++)for(let c=0;c<9;c++){const cell=document.createElement('div');cell.className='cell';cell.dataset.r=r;cell.dataset.c=c;if(r===0)cell.classList.add('row-top');if(r===8)cell.classList.add('row-bot');if(vm.some(([mr,mc])=>mr===r&&mc===c)){cell.classList.add('valid-move');if(gs.turn===1)cell.classList.add('red-turn');}cell.onclick=()=>onCellClick(r,c);if(gs.players[0].r===r&&gs.players[0].c===c){const p=document.createElement('div');p.className='pawn blue';cell.appendChild(p);}else if(gs.players[1].r===r&&gs.players[1].c===c){const p=document.createElement('div');p.className='pawn red';cell.appendChild(p);}board.appendChild(cell);}
       const wl=document.getElementById('wallLayer');wl.innerHTML='';const size=wl.getBoundingClientRect().width||300,gap=6,cellSize=(size-gap*8)/9;
