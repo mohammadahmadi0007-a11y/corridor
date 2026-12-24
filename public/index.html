@@ -41,7 +41,7 @@
       display: flex;
       flex-direction: column;
       background:
-        radial-gradient(circle at 50% 0%, rgba(239, 68, 68, 0.16) 0%, transparent 42%),
+        radial-gradient(circle at 50% 0%, rgba(239, 68, 68, 0.14) 0%, transparent 42%),
         radial-gradient(circle at 50% 100%, rgba(37, 99, 235, 0.18) 0%, transparent 42%),
         var(--bg);
       box-shadow: 0 0 40px rgba(0, 0, 0, 0.9);
@@ -165,32 +165,44 @@
       text-shadow: 0 1px 2px rgba(0,0,0,0.9);
       pointer-events: none;
     }
-    .th-vip-wrap.active .th-vip-txt {
-      color: #fef08a;
-    }
+    .th-vip-wrap.active .th-vip-txt { color: #fef08a; }
 
-    /* Right Coin Pill (Tickets removed) */
+    /* Right: Coin Pill + Shop Button Underneath */
     .th-right {
       display: flex;
-      align-items: center;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 4px;
       flex-shrink: 0;
     }
     .th-pill {
       display: flex; align-items: center; justify-content: space-between; gap: 6px;
-      min-width: 104px; height: 28px;
+      min-width: 106px; height: 25px;
       background: linear-gradient(180deg, #101935 0%, #070c1c 100%);
       border: 1.5px solid #d4af37; border-radius: 99px;
-      padding: 0 3px 0 6px; cursor: pointer;
+      padding: 0 2px 0 6px; cursor: pointer;
       box-shadow: 0 2px 8px rgba(0,0,0,0.6), inset 0 1px 3px rgba(0,0,0,0.8);
     }
-    .th-pill-icon { font-size: 14px; line-height: 1; }
-    .th-pill-val { flex: 1; font-size: 12px; font-weight: 900; color: #fde047; text-align: right; padding-right: 2px; }
+    .th-pill-icon { font-size: 13px; line-height: 1; }
+    .th-pill-val { flex: 1; font-size: 11.5px; font-weight: 900; color: #fde047; text-align: right; padding-right: 2px; }
     .th-pill-plus {
-      width: 20px; height: 20px; border-radius: 50%;
+      width: 18px; height: 18px; border-radius: 50%;
       background: radial-gradient(circle at 35% 35%, #a3e635, #16a34a);
-      border: 1px solid #dcfce7; color: #fff; font-size: 13px; font-weight: 900;
+      border: 1px solid #dcfce7; color: #fff; font-size: 12px; font-weight: 900;
       display: flex; align-items: center; justify-content: center; line-height: 1;
     }
+    .th-shop-btn {
+      display: flex; align-items: center; justify-content: center; gap: 4px;
+      height: 21px;
+      background: linear-gradient(90deg, rgba(37, 99, 235, 0.35), rgba(59, 130, 246, 0.25));
+      border: 1px solid rgba(96, 165, 250, 0.55);
+      border-radius: 99px;
+      color: #e0f2fe;
+      font-size: 10px; font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.12s, background 0.15s;
+    }
+    .th-shop-btn:active { transform: scale(0.95); background: rgba(37, 99, 235, 0.5); }
 
     /* ========== LEVEL GOLD STAR (PUFFY) ========== */
     .lvl-star { position: relative; width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
@@ -200,10 +212,10 @@
     .lvl-star.lg span { font-size: 15px; }
 
     /* ========== HOME BODY ========== */
-    .home-body { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 18px 18px 26px; gap: 12px; }
+    .home-body { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 18px 18px 26px; gap: 14px; }
     .hero-card {
       background: linear-gradient(145deg, rgba(22, 32, 51, 0.9), rgba(11, 17, 32, 0.95));
-      border: 1px solid var(--border); border-radius: 22px; padding: 22px 18px; text-align: center; margin-bottom: 6px;
+      border: 1px solid var(--border); border-radius: 22px; padding: 26px 18px; text-align: center; margin-bottom: 6px;
     }
     .hero-card .sub { font-size: 12px; color: var(--muted); margin-top: 6px; }
     .hero-pawns { display: flex; justify-content: center; align-items: center; gap: 22px; margin-bottom: 14px; }
@@ -213,21 +225,14 @@
 
     .mode-btn {
       width: 100%; border: 1px solid var(--border); background: rgba(15, 23, 42, 0.9); color: var(--text);
-      border-radius: 18px; padding: 16px 18px; display: flex; align-items: center; justify-content: space-between;
+      border-radius: 18px; padding: 18px 18px; display: flex; align-items: center; justify-content: space-between;
       cursor: pointer; text-align: right; transition: transform 0.12s, border-color 0.15s;
     }
     .mode-btn:active { transform: scale(0.98); }
     .mode-btn.primary { background: linear-gradient(135deg, rgba(37, 99, 235, 0.25), rgba(15, 23, 42, 0.95)); border-color: rgba(59, 130, 246, 0.55); }
     .mode-btn .m-title { font-size: 16px; font-weight: 800; }
     .mode-btn .m-desc { font-size: 12px; color: var(--muted); margin-top: 2px; }
-    .mode-btn .m-icon { font-size: 26px; }
-
-    .quick-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 4px; }
-    .quick-btn {
-      background: #0f172a; border: 1px solid var(--border); border-radius: 14px; padding: 10px 6px;
-      color: #e2e8f0; font-size: 11px; font-weight: 800; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer;
-    }
-    .quick-btn span.qi { font-size: 18px; }
+    .mode-btn .m-icon { font-size: 28px; }
 
     .vip-badge {
       background: linear-gradient(90deg, #d97706, #fde047, #d97706);
@@ -245,66 +250,66 @@
     .share-btn.tg { background: linear-gradient(135deg, #0284c7, #2563eb); }
     .share-btn.copy { background: linear-gradient(135deg, #d97706, #f59e0b); color: #111; }
 
-    /* ========== CRIMSON / GOLD COIN SHOP ========== */
+    /* ========== SHOP MODAL (UNIFIED NAVY / BLUE / GOLD THEME) ========== */
     .shop-modal-wrap {
       width: 100%; max-width: 420px; height: 94vh;
-      background: radial-gradient(circle at 50% 0%, #5c0a12 0%, #2a0408 55%, #160103 100%);
-      border: 2px solid #d4af37; border-radius: 22px;
+      background: radial-gradient(circle at 50% 0%, #162447 0%, #0b132b 58%, #060a14 100%);
+      border: 1.5px solid rgba(59, 130, 246, 0.5); border-radius: 22px;
       display: flex; flex-direction: column; overflow: hidden;
       box-shadow: 0 20px 60px rgba(0, 0, 0, 0.95);
     }
     .shop-tabs {
       display: flex; align-items: center; justify-content: space-between;
-      background: #3d0409; border-bottom: 2px solid #b8860b; padding: 8px 10px; gap: 6px;
+      background: #0d152a; border-bottom: 1.5px solid rgba(59, 130, 246, 0.35); padding: 8px 10px; gap: 6px;
     }
     .shop-tab-btn {
       flex: 1; height: 38px; border-radius: 10px;
-      background: rgba(0,0,0,0.28); border: 1px solid rgba(245, 197, 66, 0.25);
-      color: #f8d5d8; font-size: 13px; font-weight: 800; cursor: pointer;
+      background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+      color: #cbd5e1; font-size: 13px; font-weight: 800; cursor: pointer;
     }
     .shop-tab-btn.active {
-      background: linear-gradient(180deg, #990d1a, #5a050d);
-      border: 1.5px solid #fde047; color: #fde047;
-      box-shadow: 0 0 12px rgba(245, 197, 66, 0.35);
+      background: linear-gradient(180deg, #2563eb, #1d4ed8);
+      border: 1.5px solid #93c5fd; color: #fff;
+      box-shadow: 0 0 12px rgba(59, 130, 246, 0.45);
     }
     .shop-back-btn {
       width: 44px; height: 38px; border-radius: 10px;
-      background: linear-gradient(180deg, #6e0811, #3d0409);
-      border: 1.5px solid #fde047; color: #fde047; font-size: 18px; font-weight: 900; cursor: pointer; flex-shrink: 0;
+      background: #162033;
+      border: 1.5px solid rgba(96, 165, 250, 0.45); color: #e2e8f0; font-size: 18px; font-weight: 900; cursor: pointer; flex-shrink: 0;
     }
-    .shop-banner { text-align: center; padding: 12px 14px 8px; font-size: 13px; font-weight: 800; color: #fff4d6; line-height: 1.6; }
+    .shop-banner { text-align: center; padding: 12px 14px 8px; font-size: 13px; font-weight: 800; color: #e2e8f0; line-height: 1.6; }
     .shop-scroll { flex: 1; overflow-y: auto; padding: 4px 12px 18px; }
     .shop-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
     .sc-card {
-      position: relative; background: linear-gradient(180deg, #8c0a16 0%, #52040a 100%);
-      border: 1.5px solid #c99a2e; border-radius: 16px; padding: 10px 8px 12px;
+      position: relative; background: linear-gradient(180deg, #162447 0%, #0f172a 100%);
+      border: 1.5px solid rgba(59, 130, 246, 0.4); border-radius: 16px; padding: 10px 8px 12px;
       display: flex; flex-direction: column; align-items: center; text-align: center;
-      cursor: pointer; overflow: hidden; transition: transform 0.12s;
+      cursor: pointer; overflow: hidden; transition: transform 0.12s, border-color 0.15s;
     }
-    .sc-card:active { transform: scale(0.97); }
-    .sc-card.claimed { opacity: 0.65; }
+    .sc-card:active { transform: scale(0.97); border-color: var(--gold); }
+    .sc-card.claimed { opacity: 0.6; }
     .sc-ribbon {
       position: absolute; top: 10px; left: -24px; transform: rotate(-42deg);
-      background: linear-gradient(90deg, #ff3366, #d90429); color: #fff; font-size: 10px; font-weight: 900;
+      background: linear-gradient(90deg, #2563eb, #38bdf8); color: #fff; font-size: 10px; font-weight: 900;
       padding: 2px 26px; box-shadow: 0 2px 6px rgba(0,0,0,0.5); z-index: 3; direction: ltr;
     }
     .sc-title { font-size: 14px; font-weight: 900; color: #fff; margin-bottom: 8px; z-index: 2; }
     .sc-art-box {
       width: 100%; height: 112px;
-      background: radial-gradient(circle at 50% 65%, #2ea81e 0%, #0d4a07 62%, #051e03 100%);
-      border: 1.5px solid #8a6d1c; border-radius: 10px;
+      background: radial-gradient(circle at 50% 60%, rgba(37, 99, 235, 0.35) 0%, #091021 75%);
+      border: 1.5px solid rgba(96, 165, 250, 0.28); border-radius: 10px;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       position: relative; padding: 6px; margin-bottom: 10px;
     }
     .sc-coin-val { font-size: 15px; font-weight: 900; color: #fde047; display: flex; align-items: center; gap: 4px; direction: ltr; text-shadow: 0 2px 4px rgba(0,0,0,0.9); }
-    .sc-vip-plus { font-size: 10px; font-weight: 800; color: #fde047; margin-top: 2px; line-height: 1.3; text-shadow: 0 1px 3px rgba(0,0,0,0.9); }
-    .sc-free-tag { position: absolute; left: 4px; top: 44px; background: #e11d48; color: #fff; font-size: 9px; font-weight: 900; padding: 1px 4px; border-radius: 4px; transform: rotate(-18deg); }
+    .sc-vip-plus { font-size: 10px; font-weight: 800; color: #93c5fd; margin-top: 2px; line-height: 1.3; text-shadow: 0 1px 3px rgba(0,0,0,0.9); }
+    .sc-free-tag { position: absolute; left: 4px; top: 44px; background: #16a34a; color: #fff; font-size: 9px; font-weight: 900; padding: 1px 4px; border-radius: 4px; transform: rotate(-18deg); }
     .sc-emoji-art { font-size: 38px; line-height: 1.1; margin-top: 4px; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.7)); }
-    .sc-price { font-size: 15px; font-weight: 900; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,0.8); }
+    .sc-price { font-size: 15px; font-weight: 900; color: #fde047; text-shadow: 0 1px 3px rgba(0,0,0,0.8); }
 
-    .vip-hero { background: linear-gradient(135deg, #4a0d12, #210306); border: 2px solid #f5c542; border-radius: 18px; padding: 16px; text-align: center; margin-bottom: 12px; }
+    .vip-hero { background: linear-gradient(135deg, #162447, #090e1a); border: 1.5px solid var(--gold); border-radius: 18px; padding: 16px; text-align: center; margin-bottom: 12px; box-shadow: 0 0 20px rgba(245, 197, 66, 0.15); }
     .vip-perks { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
-    .vip-perk-item { background: rgba(0,0,0,0.35); border: 1px solid rgba(245, 197, 66, 0.35); border-radius: 12px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 800; color: #fff5d6; }
+    .vip-perk-item { background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(59, 130, 246, 0.3); border-radius: 12px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 800; color: #f1f5f9; }
     .vip-perk-item span.vp-i { font-size: 20px; flex-shrink: 0; }
 
     /* ========== PROFILE / RENAME / RECORD ========== */
@@ -500,7 +505,7 @@
     .av-price.free { color: #4ade80; background: rgba(34,197,94,0.14); }
     .av-price.owned { color: #60a5fa; background: rgba(59,130,246,0.18); }
 
-    .confirm-box { width: 100%; max-width: 310px; background: #0f172a; border: 1.5px solid rgba(245,197,66,0.45); border-radius: 22px; padding: 22px 18px; text-align: center; }
+    .confirm-box { width: 100%; max-width: 310px; background: #0f172a; border: 1.5px solid rgba(59,130,246,0.45); border-radius: 22px; padding: 22px 18px; text-align: center; }
     .confirm-av { width: 84px; height: 84px; border-radius: 50%; margin: 0 auto 12px; border: 2.5px solid var(--gold); }
     .confirm-btns { display: flex; gap: 8px; margin-top: 14px; }
     .btn-buy-yes { flex: 1; height: 42px; border-radius: 12px; background: linear-gradient(90deg, #d97706, #f59e0b); border: none; color: #0b1120; font-size: 13px; font-weight: 900; cursor: pointer; }
@@ -592,7 +597,6 @@
           <div class="th-user-info">
             <div class="th-username" id="homeName">Player</div>
             <div class="th-xp-row">
-              <!-- Puffy Golden Star -->
               <div class="th-xp-star">
                 <svg viewBox="0 0 100 100">
                   <path d="M50 7 C55 7, 61 24, 64 30 C71 31, 88 33, 91 39 C93 45, 80 57, 75 62 C76 69, 80 86, 75 90 C69 94, 55 83, 50 80 C45 83, 31 94, 25 90 C20 86, 24 69, 25 62 C20 57, 7 45, 9 39 C12 33, 29 31, 36 30 C39 24, 45 7, 50 7 Z" fill="url(#puffyGold)" stroke="#fff7ed" stroke-width="4" stroke-linejoin="round"/>
@@ -607,22 +611,18 @@
           </div>
         </div>
 
-        <!-- Professional Wreath VIP Shield -->
         <div class="th-vip-wrap" id="homeVipShield" onclick="openCoinShop('vip')">
           <svg viewBox="0 0 120 110">
-            <!-- Left Laurel Wreath -->
             <path d="M30 88 C14 74, 10 46, 22 24" fill="none" stroke="#cbd5e1" stroke-width="3.5" stroke-linecap="round"/>
             <ellipse cx="18" cy="70" rx="5" ry="2.5" transform="rotate(-35 18 70)" fill="#cbd5e1"/>
             <ellipse cx="13" cy="56" rx="5" ry="2.5" transform="rotate(-15 13 56)" fill="#cbd5e1"/>
             <ellipse cx="14" cy="42" rx="5" ry="2.5" transform="rotate(10 14 42)" fill="#cbd5e1"/>
             <ellipse cx="19" cy="29" rx="5" ry="2.5" transform="rotate(30 19 29)" fill="#cbd5e1"/>
-            <!-- Right Laurel Wreath -->
             <path d="M90 88 C106 74, 110 46, 98 24" fill="none" stroke="#cbd5e1" stroke-width="3.5" stroke-linecap="round"/>
             <ellipse cx="102" cy="70" rx="5" ry="2.5" transform="rotate(35 102 70)" fill="#cbd5e1"/>
             <ellipse cx="107" cy="56" rx="5" ry="2.5" transform="rotate(15 107 56)" fill="#cbd5e1"/>
             <ellipse cx="106" cy="42" rx="5" ry="2.5" transform="rotate(-10 106 42)" fill="#cbd5e1"/>
             <ellipse cx="101" cy="29" rx="5" ry="2.5" transform="rotate(-30 101 29)" fill="#cbd5e1"/>
-            <!-- Shield Body -->
             <path d="M60 12 L92 22 C92 58, 82 82, 60 96 C38 82, 28 58, 28 22 Z" fill="url(#vipSilverGrad)" stroke="#e2e8f0" stroke-width="3"/>
             <path d="M60 18 L86 26 C86 55, 78 76, 60 89 C42 76, 34 55, 34 26 Z" fill="#1e293b" opacity="0.65"/>
           </svg>
@@ -632,13 +632,14 @@
           </div>
         </div>
 
-        <!-- Right: Coin Pill Only (Tickets Removed) -->
+        <!-- Right: Coin Pill + Shop Button Underneath -->
         <div class="th-right">
           <div class="th-pill" onclick="openCoinShop('coins')">
             <span class="th-pill-icon">🪙</span>
             <span class="th-pill-val" id="homeCoins">0</span>
             <span class="th-pill-plus">+</span>
           </div>
+          <button class="th-shop-btn" onclick="openCoinShop('coins')">🛒 فروشگاه</button>
         </div>
       </div>
 
@@ -668,19 +669,13 @@
           <div class="m-icon">🌐</div>
         </button>
 
-        <button class="mode-btn" onclick="startLocal()">
+        <button class="mode-btn" onclick="openLocalSetup()">
           <div>
             <div class="m-title">۲ نفره حضوری</div>
-            <div class="m-desc">بازی روی یک گوشی با دوستت</div>
+            <div class="m-desc">انتخاب اسم و آواتار برای هر دو بازیکن روی یک گوشی</div>
           </div>
           <div class="m-icon">👥</div>
         </button>
-
-        <div class="quick-row">
-          <button class="quick-btn" onclick="openCoinShop('coins')"><span class="qi">🛒</span>فروشگاه سکه</button>
-          <button class="quick-btn" onclick="openCoinShop('vip')"><span class="qi">👑</span>اشتراک VIP</button>
-          <button class="quick-btn" onclick="openAvatarModal()"><span class="qi">🎭</span>آواتارها</button>
-        </div>
       </div>
     </div>
 
@@ -711,7 +706,7 @@
       <button class="lobby-cancel" onclick="cancelLobby()">CANCEL</button>
     </div>
 
-    <!-- 3. MATCH SETUP -->
+    <!-- 3. MATCH SETUP (BOT) -->
     <div class="screen" id="screen-setup">
       <div class="setup-sheet">
         <div class="setup-card">
@@ -798,7 +793,34 @@
 
   </div>
 
-  <!-- ========== CRIMSON & GOLD SHOP MODAL (COINS & VIP) ========== -->
+  <!-- ========== LOCAL 2P SETUP MODAL (OPPONENT NAME & AVATAR) ========== -->
+  <div class="modal-bg" id="localSetupModal" style="z-index:3200;backdrop-filter:blur(6px);">
+    <div class="av-modal-box">
+      <div class="av-modal-head">
+        <div>
+          <div style="font-size:17px;font-weight:900;">تنظیمات بازی ۲ نفره حضوری</div>
+          <div style="font-size:11px;color:var(--muted);">اسم و آواتار حریف (نفر دوم) را انتخاب کنید</div>
+        </div>
+        <button class="close-btn" onclick="closeLocalSetup()">✕</button>
+      </div>
+
+      <div class="section-box" style="margin-top:0;margin-bottom:10px;">
+        <h4 style="margin-bottom:4px;">نام حریف (مهره‌ی قرمز)</h4>
+        <div class="inp-row" style="margin-top:0;">
+          <input id="localOppNameInp" type="text" maxlength="16" placeholder="مثلاً: Ali" />
+        </div>
+      </div>
+
+      <div class="av-scroll" style="max-height:48vh;">
+        <div class="av-cat-title"><span>انتخاب آواتار حریف</span></div>
+        <div class="avatar-grid" id="localOppAvGrid"></div>
+      </div>
+
+      <button class="start-btn" style="width:100%;height:46px;font-size:15px;flex:none;" onclick="startLocal()">شروع بازی ۲ نفره ›</button>
+    </div>
+  </div>
+
+  <!-- ========== UNIFIED NAVY/BLUE/GOLD SHOP MODAL (COINS & VIP) ========== -->
   <div class="modal-bg" id="coinModal">
     <div class="shop-modal-wrap">
       <div class="shop-tabs">
@@ -898,7 +920,7 @@
         <div class="vip-hero">
           <div style="font-size:38px;">👑</div>
           <div style="font-size:20px;font-weight:900;color:#fde047;margin-top:4px;">اشتراک ویژه VIP</div>
-          <div id="vipStatusTxt" style="font-size:12px;color:#fff4d6;margin-top:4px;">وضعیت: غیرفعال</div>
+          <div id="vipStatusTxt" style="font-size:12px;color:#cbd5e1;margin-top:4px;">وضعیت: غیرفعال</div>
         </div>
 
         <div class="vip-perks">
@@ -1136,6 +1158,10 @@
     let stats = JSON.parse(localStorage.getItem('qp_stats') || '{"wins":0,"losses":0}');
     localStorage.setItem('qp_ref_code', myPlayerId);
 
+    // Local 2P opponent choices
+    let localOppName = localStorage.getItem('qp_local_opp_name') || 'Player 2';
+    let localOppAvatarId = parseInt(localStorage.getItem('qp_local_opp_av') || '1', 10);
+
     function todayKey() { const d = new Date(); return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`; }
     function xpNeededFor(lvl) { return 100 + (lvl - 1) * 20; }
     function addXp(amount) {
@@ -1162,6 +1188,8 @@
       localStorage.setItem('qp_chat_muted', chatMuted ? '1' : '0');
       localStorage.setItem('qp_last_free', lastFreeDate);
       localStorage.setItem('qp_stats', JSON.stringify(stats));
+      localStorage.setItem('qp_local_opp_name', localOppName);
+      localStorage.setItem('qp_local_opp_av', String(localOppAvatarId));
     }
 
     function getInviteLink() {
@@ -1207,7 +1235,6 @@
       document.getElementById('homeXpText').textContent = `${xp}/${need}`;
       document.getElementById('homeXpFill').style.width = Math.min(100, (xp / need) * 100) + '%';
 
-      // Update VIP Wreath Shield styling
       const vipWrap = document.getElementById('homeVipShield');
       if (vipWrap) {
         vipWrap.classList.toggle('active', isVip);
@@ -1347,6 +1374,30 @@
     function openProfileModal() { syncPlayerUI(); document.getElementById('profileModal').style.display = 'flex'; }
     function closeProfileModal() { document.getElementById('profileModal').style.display = 'none'; }
 
+    // ========== LOCAL 2P SETUP (OPPONENT NAME & AVATAR) ==========
+    function renderLocalOppAvatars() {
+      document.getElementById('localOppAvGrid').innerHTML = AVATARS.map(av => {
+        const sel = (localOppAvatarId === av.id);
+        return `<button class="av-opt ${sel ? 'sel' : ''}" onclick="selectLocalOppAvatar(${av.id})">
+          <span class="av-thumb av-sprite" style="background-position:${spritePos(av.id)}"></span>
+        </button>`;
+      }).join('');
+    }
+    function selectLocalOppAvatar(id) {
+      localOppAvatarId = id;
+      saveEconomy();
+      renderLocalOppAvatars();
+    }
+    function openLocalSetup() {
+      document.getElementById('localOppNameInp').value = localOppName;
+      renderLocalOppAvatars();
+      document.getElementById('localSetupModal').style.display = 'flex';
+    }
+    function closeLocalSetup() {
+      document.getElementById('localSetupModal').style.display = 'none';
+    }
+
+    // ========== AVATAR SHOP MODAL ==========
     let pendingBuyAvId = null;
     function renderAvatarShop() {
       const makeCard = (av) => {
@@ -1437,11 +1488,13 @@
 
     function newState() {
       const tier = getBotTier(botElo); const nm = playerName || 'Player';
+      const oppNm = gameMode === 'bot' ? `Bot (${tier.label})` : (localOppName || 'Player 2');
+      const oppAv = gameMode === 'bot' ? 'bot' : localOppAvatarId;
       return {
         turn: 0, winner: null, walls: [],
         players: [
-          { name: userSide === 'blue' || gameMode !== 'bot' ? nm : `Bot (${tier.label})`, avatar: userSide === 'blue' || gameMode !== 'bot' ? playerAvatarId : 'bot', r: 8, c: 4, walls: 10, goal: 0, color: 'blue' },
-          { name: gameMode === 'bot' ? (userSide === 'blue' ? `Bot (${tier.label})` : nm) : 'Player 2', avatar: gameMode === 'bot' ? (userSide === 'blue' ? 'bot' : playerAvatarId) : 'guest', r: 0, c: 4, walls: 10, goal: 8, color: 'red' }
+          { name: userSide === 'blue' || gameMode !== 'bot' ? nm : oppNm, avatar: userSide === 'blue' || gameMode !== 'bot' ? playerAvatarId : oppAv, r: 8, c: 4, walls: 10, goal: 0, color: 'blue' },
+          { name: gameMode === 'bot' ? (userSide === 'blue' ? oppNm : nm) : oppNm, avatar: gameMode === 'bot' ? (userSide === 'blue' ? oppAv : playerAvatarId) : oppAv, r: 0, c: 4, walls: 10, goal: 8, color: 'red' }
         ]
       };
     }
@@ -1453,11 +1506,16 @@
       playVsCurtain(`Bot (${getBotTier(botElo).label})`, 'bot', botElo, '—', playerName || 'Player', playerAvatarId, () => { if (gs.turn !== myIndex) setTimeout(botMove, 450); });
     }
     function startLocal() {
+      const val = document.getElementById('localOppNameInp').value.trim();
+      localOppName = val.length >= 1 ? val : 'Player 2';
+      saveEconomy();
+      closeLocalSetup();
+
       gameMode = 'local'; myIndex = 0; gs = newState(); movesHistory = []; wallMode = null;
       document.getElementById('gameModeTitle').textContent = 'LOCAL 2P'; openScreen('game'); render();
-      playVsCurtain('Player 2', 'guest', '1000', '—', playerName || 'Player', playerAvatarId);
+      playVsCurtain(localOppName, localOppAvatarId, '1000', '—', playerName || 'Player', playerAvatarId);
     }
-    function restartCurrent() { if (gameMode === 'bot') startBotGame(); else if (gameMode === 'local') startLocal(); else startOnline(); }
+    function restartCurrent() { if (gameMode === 'bot') startBotGame(); else if (gameMode === 'local') openLocalSetup(); else startOnline(); }
 
     if (socket) {
       socket.emit('auth', { userId: myPlayerId, name: playerName || 'Player' });
@@ -1592,7 +1650,9 @@
         document.getElementById('winReward').textContent = '';
       }
 
-      document.getElementById('winTitle').textContent = wi === 0 ? 'Blue wins' : 'Red wins';
+      document.getElementById('winTitle').textContent = wi === 0
+        ? (gameMode === 'local' ? `${gs.players[0].name} wins` : 'Blue wins')
+        : (gameMode === 'local' ? `${gs.players[1].name} wins` : 'Red wins');
       document.getElementById('goMoves').textContent = movesHistory.length;
       document.getElementById('goWalls').textContent = `${10 - gs.players[0].walls}·${10 - gs.players[1].walls}`;
       document.getElementById('goTurns').textContent = `${movesHistory.filter(m => m.p === 0).length}/${movesHistory.filter(m => m.p === 1).length}`;
