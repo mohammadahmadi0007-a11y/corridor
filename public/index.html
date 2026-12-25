@@ -23,7 +23,7 @@
     }
     .screen { display: none; flex: 1; flex-direction: column; height: 100%; overflow: hidden; }
     .screen.active { display: flex; }
-    .av-sprite { background-image: url('/avatars.png?v=2'); background-size: 500% 400%; background-repeat: no-repeat; border-radius: 50%; display: inline-block; background-color: #090d1a; }
+    .av-sprite { background-image: url('/avatars.png?v=3'); background-size: 500% 400%; background-repeat: no-repeat; border-radius: 50%; display: inline-block; background-color: #090d1a; }
 
     .top-header-pro { flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 9px 10px; background: linear-gradient(180deg, #162447 0%, #0b132b 100%); border-bottom: 1.5px solid rgba(59, 130, 246, 0.35); direction: ltr; }
     .th-left { display: flex; align-items: center; gap: 7px; min-width: 0; flex: 1; cursor: pointer; }
@@ -472,7 +472,9 @@
         نام کاربری با سکه قابل تغییر است، اما <b>شناسه ۵ رقمی</b> برای همیشه ثابت می‌ماند.
       </div>
       <input id="welcomeNameInp" type="text" maxlength="16" placeholder="نام کاربری یکتا..." style="width:100%;background:#090e1a;border:1px solid var(--border);border-radius:12px;padding:10px;color:#fff;font-size:14px;text-align:center;margin:12px 0 8px;" />
-      <input id="welcomeCodeInp" type="text" maxlength="6" placeholder="شناسه ثابت (مثلاً A12345)" dir="ltr" style="width:100%;background:#090e1a;border:1px solid rgba(147,197,253,0.45);border-radius:12px;padding:10px;color:#93c5fd;font-size:14px;font-weight:800;text-align:center;margin-bottom:12px;text-transform:uppercase;" />
+      <input id="welcomeCodeInp" type="text" maxlength="6" placeholder="شناسه ثابت (مثلاً A12345)" dir="ltr"
+        oninput="this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/^([^A-Z]*)/,'').replace(/^([A-Z])(.*)$/, (_, l, r) => l + r.replace(/\D/g,'').slice(0,5));"
+        style="width:100%;background:#090e1a;border:1px solid rgba(147,197,253,0.45);border-radius:12px;padding:10px;color:#93c5fd;font-size:14px;font-weight:800;text-align:center;margin-bottom:12px;text-transform:uppercase;" />
       <button class="btn-buy-yes" id="welcomeSubmitBtn" style="width:100%;flex:none;" onclick="saveInitialName()">تأیید و ورود</button>
     </div>
   </div>
@@ -482,7 +484,7 @@
       <div class="av-modal-head"><div><div style="font-size:18px;font-weight:900;color:#fde047;">🎁 هدیه VIP به بازیکن</div><div style="font-size:11px;color:var(--muted);">شناسه مقصد (مثل A12345) را وارد کن</div></div><button class="close-btn" onclick="closeGiftVipModal()">✕</button></div>
       <div class="section-box" style="margin-top:4px;">
         <h4>شناسه مقصد</h4>
-        <div class="inp-row"><input id="giftTargetIdInp" type="text" maxlength="6" placeholder="مثلاً: A12345" dir="ltr" /></div>
+        <div class="inp-row"><input id="giftTargetIdInp" type="text" maxlength="6" placeholder="مثلاً: A12345" dir="ltr" oninput="this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/^([^A-Z]*)/,'').replace(/^([A-Z])(.*)$/, (_, l, r) => l + r.replace(/\D/g,'').slice(0,5));" /></div>
         <div style="font-size:10.5px;color:var(--muted);margin-top:6px;">شناسه شما: <b id="myIdForGift" style="color:#fde047;direction:ltr;cursor:pointer;" onclick="copyMyCode()">A00000</b></div>
       </div>
       <div class="section-box" id="giftsReceivedBox" style="display:none;"><h4>آخرین هدیه‌های VIP دریافتی</h4><div id="giftsReceivedList" style="font-size:11.5px;color:#e2e8f0;line-height:1.7;"></div></div>
@@ -522,7 +524,7 @@
 
   <div class="modal-bg" id="profileModal"><div class="prof-card"><div class="av-modal-head"><div style="font-size:17px;font-weight:900;">پروفایل و کارنامه</div><button class="close-btn" onclick="closeProfileModal()">✕</button></div><div class="prof-top"><div class="prof-av av-sprite" id="profAvatar" onclick="closeProfileModal();openAvatarModal();"></div><div style="flex:1;"><div style="display:flex;align-items:center;justify-content:space-between;"><div style="display:flex;align-items:center;gap:6px;"><b id="profName" style="font-size:15px;">Player</b><span class="vip-badge" id="profVipTag" style="display:none;">VIP</span></div><div class="lvl-star lg"><svg viewBox="0 0 100 100"><path d="M50 7 C55 7, 61 24, 64 30 C71 31, 88 33, 91 39 C93 45, 80 57, 75 62 C76 69, 80 86, 75 90 C69 94, 55 83, 50 80 C45 83, 31 94, 25 90 C20 86, 24 69, 25 62 C20 57, 7 45, 9 39 C12 33, 29 31, 36 30 C39 24, 45 7, 50 7 Z" fill="url(#puffyGold)" stroke="#fff7ed" stroke-width="3.5" stroke-linejoin="round"/></svg><span id="profLevel">1</span></div></div><div class="th-code" id="profCode" onclick="copyMyCode()">A00000</div><div style="font-size:11px;color:var(--muted);">XP: <b id="profXpText">0 / 100</b> • ELO: <b id="profElo" style="color:var(--gold);">1000</b></div><div class="xp-bar-wrap"><div class="xp-bar-fill" id="profXpFill"></div></div></div></div><div class="section-box"><div id="proRecordContent"><div class="stats-grid-4"><div class="sg-box"><b id="recTotal">0</b><small>کل</small></div><div class="sg-box"><b id="recWins" style="color:#4ade80;">0</b><small>برد</small></div><div class="sg-box"><b id="recLosses" style="color:#f87171;">0</b><small>باخت</small></div><div class="sg-box"><b id="recWr">0%</b><small>نرخ</small></div></div></div><div id="proRecordLocked" style="display:none;font-size:11px;color:var(--muted);">VIP لازم است.</div></div><div class="section-box"><h4>تغییر نام یکتا (<span id="renameCostTxt" style="color:var(--gold);">۵۰ سکه</span>)</h4><div class="inp-row"><input id="renameInp" type="text" maxlength="16" placeholder="نام جدید..." /><button class="btn-sm gold" onclick="renamePlayer()">تغییر</button></div></div><div class="section-box"><h4>🎁 دعوت دوستان (۳۰ سکه)</h4><div class="share-grid"><button class="share-btn bale" onclick="shareInvite('bale')"><span>💬</span>بله</button><button class="share-btn tg" onclick="shareInvite('telegram')"><span>✈️</span>تلگرام</button><button class="share-btn copy" onclick="shareInvite('copy')"><span>🔗</span>کپی</button></div></div><button class="start-btn" style="width:100%;height:42px;font-size:13px;margin-top:12px;" onclick="closeProfileModal();openCoinShop('vip');">👑 مدیریت VIP</button></div></div>
 
-  <div class="modal-bg" id="avatarModal"><div class="av-modal-box"><div class="av-modal-head"><div style="font-size:17px;font-weight:900;">فروشگاه آواتار • 🪙 <span id="modalCoins">100</span></div><button class="close-btn" onclick="closeAvatarModal()">✕</button></div><div class="av-scroll"><div class="av-cat-title"><span>پسرانه</span></div><div class="avatar-grid" id="boysGrid"></div><div class="av-cat-title" style="margin-top:14px;"><span>دخترانه</span></div><div class="avatar-grid" id="girlsGrid"></div></div><button class="start-btn" style="width:100%;height:44px;font-size:14px;flex:none;" onclick="closeAvatarModal()">بستن</button></div></div>
+  <div class="modal-bg" id="avatarModal"><div class="av-modal-box"><div class="av-modal-head"><div style="font-size:17px;font-weight:900;">فروشگاه آواتار • 🪙 <span id="modalCoins">100</span></div><button class="close-btn" onclick="closeAvatarModal()">✕</button></div><div class="av-scroll"><div class="av-cat-title"><span>دخترانه</span></div><div class="avatar-grid" id="girlsGrid"></div><div class="av-cat-title" style="margin-top:14px;"><span>پسرانه</span></div><div class="avatar-grid" id="boysGrid"></div></div><button class="start-btn" style="width:100%;height:44px;font-size:14px;flex:none;" onclick="closeAvatarModal()">بستن</button></div></div>
   <div class="modal-bg" id="buyConfirmModal" style="z-index:3500;"><div class="confirm-box"><div class="confirm-av av-sprite" id="confirmAvPreview"></div><div id="confirmAvText" style="font-size:12px;color:var(--muted);"></div><div class="confirm-btns"><button class="btn-buy-yes" onclick="confirmBuyAvatar()">بله</button><button class="btn-buy-no" onclick="closeBuyConfirm()">انصراف</button></div></div></div>
   <div class="modal-bg" id="winModal"><div class="go-card"><div id="winTitle" style="font-size:26px;font-weight:900;">Blue wins</div><div id="winReward" style="font-size:12px;color:var(--gold);font-weight:800;margin-top:6px;"></div><div class="go-stats"><div><small>MOVES</small><div id="goMoves" style="font-size:18px;font-weight:900;">0</div></div><div><small>WALLS</small><div id="goWalls" style="font-size:18px;font-weight:900;">0·0</div></div><div><small>TURNS</small><div id="goTurns" style="font-size:18px;font-weight:900;">0/0</div></div></div><div class="post-chat-box" id="postChatBox" style="display:none;"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;"><span style="font-size:11px;font-weight:800;color:var(--gold);">چت آخر بازی با حریف</span><span class="post-chat-timer" id="postChatTimer">01:30</span></div><div class="post-chat-log" id="postChatLog"></div><div class="inp-row" style="margin-top:0;"><input id="postChatInp" type="text" placeholder="پیام..." /><button class="btn-sm gold" onclick="sendPostChat()">ارسال</button></div></div><button class="go-play-btn" onclick="stopPostChatTimer();closeWin();restartCurrent();">↻ Play again</button><button class="go-home-btn" onclick="stopPostChatTimer();closeWin();openScreen('home');">Home</button></div></div>
 
@@ -539,18 +541,19 @@
       { day:4, labelFa:'روز ۴', labelEn:'Day 4', rewardFa:'۲۰ 🪙', rewardEn:'20 🪙', coins:20, vipDays:0 },
       { day:5, labelFa:'روز ۵', labelEn:'Day 5', rewardFa:'۱ روز VIP + ۳۰🪙', rewardEn:'1d VIP + 30🪙', coins:30, vipDays:1 }
     ];
+    // هماهنگ با عکس جدید: ردیف 0 و 1 دخترانه (آیدی 0 پیش‌فرض)، ردیف 2 و 3 پسرانه (آیدی 10 پیش‌فرض)
     const AVATARS = [
-      {id:0,r:0,c:0,g:'boy',price:0},{id:1,r:0,c:1,g:'boy',price:50},{id:2,r:0,c:2,g:'boy',price:60},{id:3,r:0,c:3,g:'boy',price:70},{id:4,r:0,c:4,g:'boy',price:80},
-      {id:5,r:1,c:0,g:'boy',price:90},{id:6,r:1,c:1,g:'boy',price:100},{id:7,r:1,c:2,g:'boy',price:110},{id:8,r:1,c:3,g:'boy',price:120},{id:9,r:1,c:4,g:'boy',price:150},
-      {id:10,r:2,c:0,g:'girl',price:0},{id:11,r:2,c:1,g:'girl',price:50},{id:12,r:2,c:2,g:'girl',price:60},{id:13,r:2,c:3,g:'girl',price:70},{id:14,r:2,c:4,g:'girl',price:80},
-      {id:15,r:3,c:0,g:'girl',price:90},{id:16,r:3,c:1,g:'girl',price:100},{id:17,r:3,c:2,g:'girl',price:110},{id:18,r:3,c:3,g:'girl',price:120},{id:19,r:3,c:4,g:'girl',price:150}
+      {id:0,r:0,c:0,g:'girl',price:0},{id:1,r:0,c:1,g:'girl',price:50},{id:2,r:0,c:2,g:'girl',price:60},{id:3,r:0,c:3,g:'girl',price:70},{id:4,r:0,c:4,g:'girl',price:80},
+      {id:5,r:1,c:0,g:'girl',price:90},{id:6,r:1,c:1,g:'girl',price:100},{id:7,r:1,c:2,g:'girl',price:110},{id:8,r:1,c:3,g:'girl',price:120},{id:9,r:1,c:4,g:'girl',price:150},
+      {id:10,r:2,c:0,g:'boy',price:0},{id:11,r:2,c:1,g:'boy',price:50},{id:12,r:2,c:2,g:'boy',price:60},{id:13,r:2,c:3,g:'boy',price:70},{id:14,r:2,c:4,g:'boy',price:80},
+      {id:15,r:3,c:0,g:'boy',price:90},{id:16,r:3,c:1,g:'boy',price:100},{id:17,r:3,c:2,g:'boy',price:110},{id:18,r:3,c:3,g:'boy',price:120},{id:19,r:3,c:4,g:'boy',price:150}
     ];
 
     function spritePos(avId) { const av = AVATARS.find(a => a.id === avId) || AVATARS[0]; return `${COL_X[av.c]}% ${ROW_Y[av.r]}%`; }
     function applyAvatarToEl(el, avVal) {
       if (!el) return;
       if (avVal === 'bot' || avVal === '🤖') { el.classList.remove('av-sprite'); el.style.backgroundImage = 'none'; el.textContent = '🤖'; }
-      else { const idNum = typeof avVal === 'number' ? avVal : parseInt(avVal, 10) || 0; el.textContent = ''; el.classList.add('av-sprite'); el.style.backgroundImage = "url('/avatars.png?v=2')"; el.style.backgroundPosition = spritePos(idNum); }
+      else { const idNum = typeof avVal === 'number' ? avVal : parseInt(avVal, 10) || 0; el.textContent = ''; el.classList.add('av-sprite'); el.style.backgroundImage = "url('/avatars.png?v=3')"; el.style.backgroundPosition = spritePos(idNum); }
     }
 
     const baleWebApp = window.Bale?.WebApp || window.Telegram?.WebApp || null;
@@ -883,7 +886,7 @@
     function closeLocalSetup(){document.getElementById('localSetupModal').style.display='none';}
 
     let pendingBuyAvId=null;
-    function openAvatarModal(){syncPlayerUI();const mk=av=>{const own=ownedAvatars.includes(av.id)||av.price===0,sel=playerAvatarId===av.id;return `<button class="av-opt ${sel?'sel':''}" onclick="clickAvatar(${av.id})"><span class="av-thumb av-sprite" style="background-position:${spritePos(av.id)}"></span><span class="av-price ${sel?'owned':own?'free':''}">${sel?'فعال':own?'باز':'🪙'+av.price}</span></button>`;};document.getElementById('boysGrid').innerHTML=AVATARS.filter(a=>a.g==='boy').map(mk).join('');document.getElementById('girlsGrid').innerHTML=AVATARS.filter(a=>a.g==='girl').map(mk).join('');document.getElementById('avatarModal').style.display='flex';}
+    function openAvatarModal(){syncPlayerUI();const mk=av=>{const own=ownedAvatars.includes(av.id)||av.price===0,sel=playerAvatarId===av.id;return `<button class="av-opt ${sel?'sel':''}" onclick="clickAvatar(${av.id})"><span class="av-thumb av-sprite" style="background-position:${spritePos(av.id)}"></span><span class="av-price ${sel?'owned':own?'free':''}">${sel?'فعال':own?'باز':'🪙'+av.price}</span></button>`;};document.getElementById('girlsGrid').innerHTML=AVATARS.filter(a=>a.g==='girl').map(mk).join('');document.getElementById('boysGrid').innerHTML=AVATARS.filter(a=>a.g==='boy').map(mk).join('');document.getElementById('avatarModal').style.display='flex';}
     function closeAvatarModal(){document.getElementById('avatarModal').style.display='none';}
     function clickAvatar(id){const av=AVATARS.find(a=>a.id===id);if(!av)return;if(ownedAvatars.includes(id)||av.price===0)socket?.emit('buy_avatar',{avatarId:id});else{pendingBuyAvId=id;applyAvatarToEl(document.getElementById('confirmAvPreview'),id);document.getElementById('confirmAvText').textContent=`خرید با ${av.price} سکه؟`;document.getElementById('buyConfirmModal').style.display='flex';}}
     function confirmBuyAvatar(){const id=pendingBuyAvId;closeBuyConfirm();socket?.emit('buy_avatar',{avatarId:id});}
