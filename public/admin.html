@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quoridor Pro — Admin Pro Max</title>
+  <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" />
+  <style>
+    :root{--bg:#060b16;--card:#0e172a;--card2:#142038;--line:rgba(148,163,184,.18);--txt:#f8fafc;--mut:#94a3b8;--blue:#2563eb;--gold:#f5c542;--ok:#22c55e;--bad:#ef4444;}
+    *{box-sizing:border-box;font-family:'Vazirmatn',system-ui,sans-serif;}
+    body{margin:0;background:var(--bg);color:var(--txt);padding:16px;}
+    .wrap{max-width:1180px;margin:0 auto;}
+    .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px;}
+    .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:12px;}
+    .kpi b{display:block;font-size:21px;color:var(--gold);}
+    .kpi small{color:var(--mut);font-size:11px;}
+    .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;}
+    .tab{background:var(--card2);border:1px solid var(--line);color:#cbd5e1;padding:8px 14px;border-radius:11px;cursor:pointer;font-weight:700;font-size:13px;}
+    .tab.active{background:linear-gradient(90deg,#1d4ed8,#2563eb);color:#fff;border-color:#93c5fd;}
+    input,select{background:#060b16;border:1px solid var(--line);color:#fff;border-radius:10px;padding:8px 10px;font-size:13px;outline:none;}
+    button{background:var(--blue);color:#fff;border:none;border-radius:10px;padding:8px 12px;font-size:12.5px;font-weight:700;cursor:pointer;}
+    button.gold{background:linear-gradient(90deg,#d97706,#f59e0b);color:#111;}
+    button.ok{background:#16a34a;}
+    button.bad{background:#dc2626;}
+    button.ghost{background:#1e293b;}
+    table{width:100%;border-collapse:collapse;font-size:12px;}
+    th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;vertical-align:middle;}
+    .pill{padding:2px 8px;border-radius:99px;font-size:10.5px;font-weight:800;display:inline-block;}
+    .pill.on{background:rgba(34,197,94,.18);color:#4ade80;}
+    .pill.off{background:rgba(148,163,184,.15);color:#94a3b8;}
+    .pill.ban{background:rgba(239,68,68,.2);color:#f87171;}
+    .pill.vip{background:rgba(245,197,66,.2);color:#fde047;}
+    .panel{display:none;}.panel.active{display:block;}
+    .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#111827;border:1px solid var(--gold);color:#fde047;padding:10px 18px;border-radius:12px;font-size:13px;font-weight:800;display:none;z-index:9999;}
+    .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;}
+    pre{background:#060b16;border:1px solid var(--line);border-radius:12px;padding:10px;max-height:360px;overflow:auto;font-size:11.5px;direction:ltr;text-align:left;}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card" id="loginBox" style="max-width:420px;margin:60px auto;">
+    <h2 style="margin:0 0 8px;">👑 Admin Pro Max — Quoridor Pro</h2>
+    <p style="margin:0 0 12px;color:var(--mut);font-size:12.5px;">رمز عبور محیطی <code>ADMIN_PASSWORD</code> را وارد کنید.</p>
+    <div class="row">
+      <input id="passInp" type="password" placeholder="رمز مدیریت" style="flex:1;" onkeydown="if(event.key==='Enter')login()" />
+      <button onclick="login()">ورود</button>
+    </div>
+    <div id="loginErr" style="color:#f87171;font-size:12px;margin-top:8px;"></div>
+  </div>
+  <div id="appBox" style="display:none;">
+    <div class="card row" style="justify-content:space-between;">
+      <div><h2 style="margin:0;">👑 پنل مدیریت پرومکس Quoridor Pro</h2><small style="color:var(--mut);" id="serverMeta">در حال اتصال...</small></div>
+      <div class="row">
+        <button class="gold" onclick="triggerBackup()">💾 بکاپ فوری</button>
+        <button class="ghost" onclick="downloadDb()">⬇️ دانلود JSON</button>
+        <button class="bad" onclick="logout()">خروج</button>
+      </div>
+    </div>
+    <div class="kpis">
+      <div class="card kpi"><small>کل بازیکنان</small><b id="kTotal">0</b></div>
+      <div class="card kpi"><small>آنلاین فعلی</small><b id="kOnline" style="color:#4ade80;">0</b></div>
+      <div class="card kpi"><small>اتاق‌های زنده</small><b id="kRooms" style="color:#60a5fa;">0</b></div>
+      <div class="card kpi"><small>VIP فعال</small><b id="kVip">0</b></div>
+      <div class="card kpi"><small>مجموع سکه‌ها</small><b id="kCoins">0</b></div>
+      <div class="card kpi"><small>مسدودشده</small><b id="kBan" style="color:#f87171;">0</b></div>
+    </div>
+    <div class="tabs">
+      <button class="tab active" data-t="users" onclick="switchTab('users')">👥 کاربران و اقتصاد</button>
+      <button class="tab" data-t="promo" onclick="switchTab('promo')">🎁 ایردراپ و کد هدیه</button>
+      <button class="tab" data-t="live" onclick="switchTab('live')">🎮 اتاق‌های زنده</button>
+      <button class="tab" data-t="backups" onclick="switchTab('backups')">🗄 بکاپ خودکار</button>
+      <button class="tab" data-t="audit" onclick="switchTab('audit')">📜 لاگ حسابرسی</button>
+      <button class="tab" data-t="sys" onclick="switchTab('sys')">⚙️ تنظیمات سیستم</button>
+    </div>
+    <div class="panel active" id="p-users">
+      <div class="card row">
+        <input id="qInp" placeholder="جستجو با نام، A12345 یا BALE_..." style="flex:1;min-width:220px;" oninput="loadOverview()" />
+        <select id="filterSel" onchange="loadOverview()">
+          <option value="all">همه کاربران</option><option value="online">فقط آنلاین</option><option value="vip">فقط VIP</option><option value="banned">فقط مسدود</option>
+        </select>
+        <button onclick="loadOverview()">بروزرسانی</button>
+      </div>
+      <div class="card" style="overflow-x:auto;">
+        <table><thead><tr><th>شناسه / UID</th><th>نام</th><th>سکه جدید</th><th>افزودن/کم سکه</th><th>VIP</th><th>ELO / Lvl</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody id="usersBody"></tbody></table>
+      </div>
+    </div>
+    <div class="panel" id="p-promo">
+      <div class="grid2">
+        <div class="card">
+          <h3 style="margin:0 0 10px;">📣 ایردراپ و پیام همگانی</h3>
+          <div class="row" style="margin-bottom:8px;">
+            <select id="airTarget"><option value="all">همه بازیکنان</option><option value="online">فقط آنلاین‌ها</option><option value="vip">فقط VIPها</option></select>
+            <input id="airCoins" type="number" placeholder="سکه هدیه" style="width:140px;" />
+            <input id="airVip" type="number" placeholder="روز VIP" style="width:130px;" />
+          </div>
+          <input id="airMsg" placeholder="متن پیام همگانی..." style="width:100%;margin-bottom:8px;" />
+          <button class="gold" onclick="sendAirdrop()">ارسال ایردراپ / اعلان</button>
+        </div>
+        <div class="card">
+          <h3 style="margin:0 0 10px;">🎟 ساخت کد هدیه</h3>
+          <div class="row" style="margin-bottom:8px;">
+            <input id="promoCode" placeholder="کد (مثلاً VIP2026)" style="flex:1;text-transform:uppercase;" />
+            <input id="promoCoins" type="number" value="100" style="width:95px;" />
+            <input id="promoVip" type="number" value="0" style="width:95px;" />
+          </div>
+          <div class="row">
+            <input id="promoMax" type="number" value="100" style="width:130px;" />
+            <input id="promoHours" type="number" value="72" style="width:130px;" />
+            <button class="ok" onclick="createPromo()">ساخت کد</button>
+          </div>
+        </div>
+      </div>
+      <div class="card" style="overflow-x:auto;"><table><thead><tr><th>کد</th><th>سکه</th><th>VIP</th><th>مصرف</th><th>انقضا</th><th>حذف</th></tr></thead><tbody id="promoBody"></tbody></table></div>
+    </div>
+    <div class="panel" id="p-live"><div class="card" style="overflow-x:auto;"><table><thead><tr><th>Room ID</th><th>بازیکنان</th><th>دیوارها</th><th>ربات takeover</th><th>عملیات</th></tr></thead><tbody id="roomsBody"></tbody></table></div></div>
+    <div class="panel" id="p-backups"><div class="card" style="overflow-x:auto;"><table><thead><tr><th>فایل</th><th>حجم</th><th>تاریخ</th><th>عملیات</th></tr></thead><tbody id="backupsBody"></tbody></table></div></div>
+    <div class="panel" id="p-audit"><div class="card"><pre id="auditPre">در حال بارگذاری...</pre></div></div>
+    <div class="panel" id="p-sys"><div class="card"><label class="row" style="margin-bottom:8px;"><input type="checkbox" id="maintChk" /> فعال بودن حالت تعمیرات</label><input id="maintMsg" placeholder="پیام تعمیرات..." style="width:100%;margin-bottom:8px;" /><button class="gold" onclick="saveMaintenance()">ذخیره تنظیمات</button></div></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+let tok=sessionStorage.getItem('qp_admin_tok')||'';
+const hdr=()=>({'Content-Type':'application/json','Authorization':'Bearer '+tok});
+function toast(m){const el=document.getElementById('toast');el.textContent=m;el.style.display='block';clearTimeout(window._tt);window._tt=setTimeout(()=>el.style.display='none',3200);}
+function switchTab(t){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.t===t));document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));document.getElementById('p-'+t).classList.add('active');if(t==='backups')loadBackups();if(t==='audit')loadAudit();}
+async function login(){const r=await fetch('/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:document.getElementById('passInp').value})});const d=await r.json();if(!d.ok){document.getElementById('loginErr').textContent=d.message;return;}tok=d.token;sessionStorage.setItem('qp_admin_tok',tok);boot();}
+function logout(){sessionStorage.removeItem('qp_admin_tok');tok='';location.reload();}
+function boot(){document.getElementById('loginBox').style.display='none';document.getElementById('appBox').style.display='block';loadOverview();}
+async function loadOverview(){
+  const q=encodeURIComponent(document.getElementById('qInp').value.trim()),f=encodeURIComponent(document.getElementById('filterSel').value);
+  const r=await fetch(`/api/admin/overview?q=${q}&filter=${f}`,{headers:hdr()});if(r.status===401){logout();return;}const d=await r.json();
+  kTotal.textContent=d.stats.totalPlayers;kOnline.textContent=d.stats.onlinePlayers;kRooms.textContent=d.stats.activeRooms;kVip.textContent=d.stats.activeVip;kCoins.textContent=d.stats.totalCoins;kBan.textContent=d.stats.bannedCount;
+  serverMeta.textContent=`DB: ${d.meta.dbFile} • Uptime: ${Math.floor(d.meta.uptimeSec)}s`;
+  maintChk.checked=Boolean(d.maintenance.enabled);maintMsg.value=d.maintenance.message||'';
+  usersBody.innerHTML=d.players.map(p=>{const eid=encodeURIComponent(p.userId);return`<tr><td><b>${p.publicCode||'-'}</b><br><small style="color:#94a3b8">${p.userId}</small></td><td>${p.name} ${p.online?'<span class="pill on">آنلاین</span>':'<span class="pill off">آفلاین</span>'}</td><td><input id="cs_${eid}" type="number" value="${p.coins}" style="width:76px;" /></td><td><input id="cd_${eid}" type="number" placeholder="+50/-20" style="width:74px;" /></td><td>${p.isVip?`<span class="pill vip">${p.vipDays}d</span>`:'-'}</td><td>${p.elo} / L${p.level}</td><td>${p.banned?'<span class="pill ban">بن</span>':'<span class="pill on">عادی</span>'}</td><td class="row"><button onclick="updUser('${eid}','set')">ثبت</button><button class="ok" onclick="updUser('${eid}','delta')">اعمال ±</button><button class="gold" onclick="addVip('${eid}',30)">+30d</button><button class="ghost" onclick="toggleBan('${eid}',${!p.banned})">${p.banned?'رفع بن':'بن'}</button><button class="bad" onclick="delUser('${eid}')">حذف</button></td></tr>`;}).join('');
+  promoBody.innerHTML=(d.promos||[]).map(pr=>`<tr><td><b>${pr.code}</b></td><td>${pr.coins}</td><td>${pr.vipDays}d</td><td>${pr.usedCount}/${pr.maxUses}</td><td>${pr.expiresAt?new Date(pr.expiresAt).toLocaleString('fa-IR'):'نامحدود'}</td><td><button class="bad" onclick="delPromo('${encodeURIComponent(pr.code)}')">حذف</button></td></tr>`).join('');
+  roomsBody.innerHTML=(d.rooms||[]).map(rm=>`<tr><td><code>${rm.id}</code></td><td>${rm.players.join(' VS ')}</td><td>${rm.wallsCount}</td><td>${rm.botTakeover?'بله':'خیر'}</td><td><button class="bad" onclick="closeRoom('${encodeURIComponent(rm.id)}')">بستن اتاق</button></td></tr>`).join('');
+}
+async function updUser(eid,mode){const body={userId:decodeURIComponent(eid)};if(mode==='set')body.coins=Number(document.getElementById('cs_'+eid).value);else body.deltaCoins=Number(document.getElementById('cd_'+eid).value||0);const r=await fetch('/api/admin/player/update',{method:'POST',headers:hdr(),body:JSON.stringify(body)});const d=await r.json();toast(d.ok?'ذخیره شد':'خطا');loadOverview();}
+async function addVip(eid,days){await fetch('/api/admin/player/update',{method:'POST',headers:hdr(),body:JSON.stringify({userId:decodeURIComponent(eid),addVipDays:days})});toast('VIP اعمال شد');loadOverview();}
+async function toggleBan(eid,banned){await fetch('/api/admin/player/update',{method:'POST',headers:hdr(),body:JSON.stringify({userId:decodeURIComponent(eid),banned})});toast('بروز شد');loadOverview();}
+async function delUser(eid){if(!confirm('حذف دائمی؟'))return;await fetch('/api/admin/player/'+eid,{method:'DELETE',headers:hdr()});toast('حذف شد');loadOverview();}
+async function sendAirdrop(){const r=await fetch('/api/admin/airdrop',{method:'POST',headers:hdr(),body:JSON.stringify({target:airTarget.value,coins:Number(airCoins.value||0),vipDays:Number(airVip.value||0),message:airMsg.value.trim()})});const d=await r.json();toast(d.ok?`ارسال شد (${d.affected})`:d.message);loadOverview();}
+async function createPromo(){const r=await fetch('/api/admin/promo',{method:'POST',headers:hdr(),body:JSON.stringify({code:promoCode.value.trim().toUpperCase(),coins:Number(promoCoins.value||0),vipDays:Number(promoVip.value||0),maxUses:Number(promoMax.value||1),expiresHours:Number(promoHours.value||0)})});const d=await r.json();toast(d.ok?'کد ساخته شد':d.message);loadOverview();}
+async function delPromo(code){await fetch('/api/admin/promo/'+code,{method:'DELETE',headers:hdr()});toast('حذف شد');loadOverview();}
+async function closeRoom(id){await fetch('/api/admin/room/'+id,{method:'DELETE',headers:hdr()});toast('بسته شد');loadOverview();}
+async function triggerBackup(){const r=await fetch('/api/admin/backup/create',{method:'POST',headers:hdr()});const d=await r.json();toast(d.ok?'بکاپ ثبت شد':'خطا');loadBackups();}
+async function downloadDb(){const r=await fetch('/api/admin/backup/download',{headers:hdr()});const b=await r.blob();const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`players_backup_${Date.now()}.json`;a.click();}
+async function loadBackups(){const r=await fetch('/api/admin/backups',{headers:hdr()});const d=await r.json();backupsBody.innerHTML=(d.files||[]).map(f=>`<tr><td><code>${f.name}</code></td><td>${(f.size/1024).toFixed(1)} KB</td><td>${new Date(f.mtime).toLocaleString('fa-IR')}</td><td><button class="gold" onclick="restoreBackup('${encodeURIComponent(f.name)}')">بازگردانی</button></td></tr>`).join('');}
+async function restoreBackup(name){if(!confirm('بازگردانی شود؟'))return;const r=await fetch('/api/admin/backup/restore',{method:'POST',headers:hdr(),body:JSON.stringify({name:decodeURIComponent(name)})});const d=await r.json();toast(d.ok?'بازگردانی شد':d.message);loadOverview();}
+async function loadAudit(){const r=await fetch('/api/admin/audit',{headers:hdr()});const d=await r.json();auditPre.textContent=(d.lines||[]).join('\n')||'خالی';}
+async function saveMaintenance(){const r=await fetch('/api/admin/maintenance',{method:'POST',headers:hdr(),body:JSON.stringify({enabled:maintChk.checked,message:maintMsg.value.trim()})});const d=await r.json();toast(d.ok?'ذخیره شد':'خطا');}
+if(tok)boot();
+</script>
+</body>
+</html>
