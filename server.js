@@ -28,6 +28,11 @@ const RENAME_FIRST_COST = 50;
 const RENAME_NEXT_COST = 75;
 const ONLINE_WIN_COINS = 35;
 
+// تنظیمات چت عمومی
+const MAX_GLOBAL_CHAT = 50;
+const GLOBAL_CHAT_COOLDOWN_MS = 5000;
+const FREE_USER_CHAT_LIMIT = 3;
+
 const AVATAR_PRICES = {
   0: 0, 1: 50, 2: 60, 3: 70, 4: 80, 5: 90, 6: 100, 7: 110, 8: 120, 9: 150,
   10: 0, 11: 50, 12: 60, 13: 70, 14: 80, 15: 90, 16: 100, 17: 110, 18: 120, 19: 150
@@ -57,6 +62,41 @@ const pendingNameLocks = new Set();
 const pendingCodeLocks = new Set();
 const rewardedReferrals = new Set();
 const pendingInvoices = new Map();
+
+// حافظه رم چت عمومی
+const globalChatHistory = [];
+const lastChatAt = new Map();
+
+const BAD_WORDS = [
+  'کیر', 'کس', 'کص', 'کون', 'جنده', 'قحبه', 'حرومزاده', 'حرامزاده', 'دیوث',
+  'مادرجنده', 'گایید', 'گاید', 'سکس', 'پورن', 'لاشی', 'بیشعور', 'احمق',
+  'کثافت', 'گوه', 'عن', 'شاش', 'جاکش', 'ننت', 'مادرتو', 'خواهرتو',
+  'kir', 'kos', 'koon', 'jende', 'haroom', 'dayoos', 'fuck', 'shit', 'bitch', 'asshole'
+];
+
+function normalizeForFilter(str) {
+  return String(str || '')
+    .toLowerCase()
+    .replace(/[\u200c\u200b\s._\-*]/g, '')
+    .replace(/ي/g, 'ی')
+    .replace(/ك/g, 'ک')
+    .replace(/(.)\1{2,}/g, '$1');
+}
+
+function filterChatMessage(text) {
+  const clean = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+  if (!clean) return { ok: false, reason: 'متن پیام نمی‌تواند خالی باشد.' };
+  if (/(https?:\/\/|www\.|ble\.ir|t\.me|instagram|@[a-zA-Z0-9_]+|09\d{9})/i.test(clean)) {
+    return { ok: false, reason: 'ارسال لینک، آیدی و شماره تماس مجاز نیست.' };
+  }
+  const normalized = normalizeForFilter(clean);
+  for (const w of BAD_WORDS) {
+    if (normalized.includes(w)) {
+      return { ok: false, reason: 'پیام شما حاوی کلمات نامناسب است و ارسال نشد.' };
+    }
+  }
+  return { ok: true, text: clean };
+}
 
 function isValidPublicCode(code) {
   return /^[A-Z]\d{5}$/.test(String(code || '').trim().toUpperCase());
@@ -176,7 +216,8 @@ function serializeEconomy(p) {
     wins: p.wins,
     losses: p.losses,
     xp: p.xp,
-    level: p.level
+    level: p.level,
+    freeChatCount: p.freeChatCount || 0
   };
 }
 
@@ -671,7 +712,8 @@ io.on('connection', (socket) => {
           wins: 0,
           losses: 0,
           xp: 0,
-          level: 1
+          level: 1,
+          freeChatCount: 0
         };
         playersDB.set(key, rec);
         codeToUserId.set(cleanCode, key);
@@ -720,6 +762,87 @@ io.on('connection', (socket) => {
 
   socket.on('get_online_users', () => socket.emit('online_users', Array.from(onlineUsers.keys())));
   socket.on('get_leaderboard', () => socket.emit('leaderboard_data', getLeaderboardData()));
+
+  // === رویدادهای چت عمومی ===
+  socket.on('get_global_chat', () => {
+    const p = socket.userId ? getOrCreatePlayer(socket.userId) : null;
+    const freeUsed = p ? (p.freeChatCount || 0) : 0;
+    const isVip = p ? isVipActive(p) : false;
+    const last = socket.userId ? (lastChatAt.get(socket.userId) || 0) : 0;
+    const cooldownLeft = Math.max(0, Math.ceil((GLOBAL_CHAT_COOLDOWN_MS - (Date.now() - last)) / 1000));
+    socket.emit('global_chat_history', {
+      messages: globalChatHistory,
+      freeLeft: isVip ? -1 : Math.max(0, FREE_USER_CHAT_LIMIT - freeUsed),
+      isVip,
+      cooldownLeft: isVip ? cooldownLeft : 0
+    });
+  });
+
+  socket.on('global_chat_send', ({ msg }) => {
+    if (!socket.userId) return;
+    const p = getOrCreatePlayer(socket.userId);
+    if (!p) return;
+
+    const vip = isVipActive(p);
+    if (!vip) {
+      const used = p.freeChatCount || 0;
+      if (used >= FREE_USER_CHAT_LIMIT) {
+        return socket.emit('global_chat_error', {
+          msg: '۳ پیام رایگان شما تمام شد! برای چت نامحدود اشتراک VIP تهیه کنید.',
+          code: 'NEED_VIP',
+          freeLeft: 0
+        });
+      }
+    }
+
+    const now = Date.now();
+    if (vip) {
+      const last = lastChatAt.get(socket.userId) || 0;
+      const diff = now - last;
+      if (diff < GLOBAL_CHAT_COOLDOWN_MS) {
+        const waitSec = Math.ceil((GLOBAL_CHAT_COOLDOWN_MS - diff) / 1000);
+        return socket.emit('global_chat_error', {
+          msg: `لطفاً ${waitSec} ثانیه صبر کنید.`,
+          code: 'COOLDOWN',
+          waitSec
+        });
+      }
+    }
+
+    const check = filterChatMessage(msg);
+    if (!check.ok) {
+      return socket.emit('global_chat_error', { msg: check.reason, code: 'FILTERED' });
+    }
+
+    if (vip) {
+      lastChatAt.set(socket.userId, now);
+    } else {
+      p.freeChatCount = (p.freeChatCount || 0) + 1;
+      saveDB();
+    }
+
+    const item = {
+      id: `${now}_${Math.floor(Math.random() * 1000)}`,
+      userId: p.userId,
+      publicCode: p.publicCode,
+      name: p.name,
+      avatar: p.avatar,
+      isVip: vip,
+      msg: check.text,
+      at: now
+    };
+    globalChatHistory.push(item);
+    if (globalChatHistory.length > MAX_GLOBAL_CHAT) globalChatHistory.shift();
+
+    io.emit('global_chat_msg', item);
+
+    const freeLeft = vip ? -1 : Math.max(0, FREE_USER_CHAT_LIMIT - (p.freeChatCount || 0));
+    socket.emit('global_chat_status', {
+      isVip: vip,
+      freeLeft,
+      cooldownSec: vip ? 5 : 0
+    });
+  });
 
   socket.on('buy_avatar', ({ avatarId }) => {
     if (!socket.userId) return;
@@ -938,4 +1061,4 @@ io.on('connection', (socket) => {
 });
 
 const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => console.log(`Quoridor Pro v4 running on port ${PORT}`));
+server.listen(PORT, () => console.log(`Quoridor Pro v4 + Global Chat running on port ${PORT}`));
