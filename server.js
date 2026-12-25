@@ -16,6 +16,7 @@ const BALE_BOT_TOKEN = process.env.BALE_BOT_TOKEN || '';
 const BALE_PROVIDER_TOKEN = process.env.BALE_PROVIDER_TOKEN || '';
 const BALE_BOT_USERNAME = (process.env.BALE_BOT_USERNAME || 'koridor_bazi_bot').replace(/^@/, '');
 const PUBLIC_URL = process.env.PUBLIC_URL || 'https://mohammad007.liara.run';
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
 
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const DB_FILE = path.join(DATA_DIR, 'players.json');
@@ -57,6 +58,7 @@ const pendingNameLocks = new Set();
 const pendingCodeLocks = new Set();
 const rewardedReferrals = new Set();
 const pendingInvoices = new Map();
+const adminTokens = new Map();
 
 function isValidPublicCode(code) {
   return /^[A-Z]\d{5}$/.test(String(code || '').trim().toUpperCase());
@@ -130,6 +132,7 @@ function loadDB() {
     }
     if (Array.isArray(raw.players)) {
       for (const [k, p] of raw.players) {
+        p.banned = Boolean(p.banned);
         playersDB.set(k, p);
         if (p.publicCode) codeToUserId.set(p.publicCode, k);
         const nk = normalizeNameKey(p.name);
@@ -176,7 +179,8 @@ function serializeEconomy(p) {
     wins: p.wins,
     losses: p.losses,
     xp: p.xp,
-    level: p.level
+    level: p.level,
+    banned: Boolean(p.banned)
   };
 }
 
@@ -184,21 +188,266 @@ function emitEconomy(socket, p) {
   if (socket && p) socket.emit('economy_sync', serializeEconomy(p));
 }
 
+function requireAdminAuth(req, res, next) {
+  if (!ADMIN_PASSWORD) {
+    return res.status(503).json({ ok: false, message: 'ADMIN_PASSWORD در متغیرهای محیطی لیارا تنظیم نشده است.' });
+  }
+  const auth = req.headers.authorization || '';
+  const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+  const expiresAt = adminTokens.get(token);
+  if (!token || !expiresAt || expiresAt < Date.now()) {
+    return res.status(401).json({ ok: false, message: 'نشست ادمین منقضی یا نامعتبر است.' });
+  }
+  next();
+}
+
+app.post('/api/admin/login', (req, res) => {
+  if (!ADMIN_PASSWORD) {
+    return res.status(503).json({ ok: false, message: 'ADMIN_PASSWORD تنظیم نشده است.' });
+  }
+  const password = String(req.body?.password || '');
+  const passBuf = Buffer.from(password);
+  const envBuf = Buffer.from(ADMIN_PASSWORD);
+  if (passBuf.length !== envBuf.length || !crypto.timingSafeEqual(passBuf, envBuf)) {
+    return res.status(401).json({ ok: false, message: 'رمز عبور اشتباه است.' });
+  }
+  const token = crypto.randomBytes(24).toString('hex');
+  adminTokens.set(token, Date.now() + 12 * 60 * 60 * 1000);
+  res.json({ ok: true, token });
+});
+
+app.get('/api/admin/overview', requireAdminAuth, (req, res) => {
+  const q = String(req.query.q || '').trim().toLowerCase();
+  const all = Array.from(playersDB.values());
+  let totalCoins = 0, activeVip = 0, bannedCount = 0;
+  for (const p of all) {
+    totalCoins += Number(p.coins || 0);
+    if (isVipActive(p)) activeVip += 1;
+    if (p.banned) bannedCount += 1;
+  }
+  const filtered = all
+    .filter(p => !q ||
+      String(p.name || '').toLowerCase().includes(q) ||
+      String(p.publicCode || '').toLowerCase().includes(q) ||
+      String(p.userId || '').toLowerCase().includes(q)
+    )
+    .sort((a, b) => (b.elo || 0) - (a.elo || 0))
+    .slice(0, 200)
+    .map(p => ({
+      ...serializeEconomy(p),
+      online: onlineUsers.has(p.userId)
+    }));
+
+  res.json({
+    ok: true,
+    stats: {
+      totalPlayers: all.length,
+      onlinePlayers: onlineUsers.size,
+      activeVip,
+      bannedCount,
+      totalCoins
+    },
+    players: filtered
+  });
+});
+
+app.post('/api/admin/player/update', requireAdminAuth, (req, res) => {
+  const { userId, coins, addVipDays, banned } = req.body || {};
+  const p = playersDB.get(String(userId || ''));
+  if (!p) return res.status(404).json({ ok: false, message: 'کاربر پیدا نشد.' });
+
+  if (coins !== undefined && coins !== null && coins !== '') {
+    const nCoins = Number(coins);
+    if (!Number.isFinite(nCoins) || nCoins < 0) return res.status(400).json({ ok: false, message: 'مقدار سکه نامعتبر است.' });
+    p.coins = Math.floor(nCoins);
+  }
+  if (addVipDays !== undefined && addVipDays !== null && addVipDays !== '') {
+    const days = Number(addVipDays);
+    if (!Number.isFinite(days)) return res.status(400).json({ ok: false, message: 'تعداد روز VIP نامعتبر است.' });
+    if (days === 0) {
+      p.vipUntil = 0;
+    } else {
+      const base = Math.max(Date.now(), p.vipUntil || 0);
+      p.vipUntil = Math.max(0, base + days * 24 * 60 * 60 * 1000);
+    }
+  }
+  if (typeof banned === 'boolean') {
+    p.banned = banned;
+    if (banned) {
+      const sock = onlineUsers.get(p.userId);
+      if (sock) {
+        sock.emit('economy_error', { msg: 'حساب شما توسط مدیریت مسدود شد.' });
+        sock.disconnect(true);
+      }
+    }
+  }
+
+  saveDB();
+  const sock = onlineUsers.get(p.userId);
+  if (sock) emitEconomy(sock, p);
+  res.json({ ok: true, player: serializeEconomy(p) });
+});
+
+app.delete('/api/admin/player/:userId', requireAdminAuth, (req, res) => {
+  const key = decodeURIComponent(req.params.userId || '');
+  const p = playersDB.get(key);
+  if (!p) return res.status(404).json({ ok: false, message: 'کاربر پیدا نشد.' });
+  if (p.publicCode) codeToUserId.delete(p.publicCode);
+  if (p.name) usedNames.delete(normalizeNameKey(p.name));
+  playersDB.delete(key);
+  saveDB();
+  const sock = onlineUsers.get(key);
+  if (sock) {
+    sock.emit('require_registration');
+    sock.userId = null;
+  }
+  res.json({ ok: true });
+});
+
+app.get('/api/admin/backup', requireAdminAuth, (req, res) => {
+  if (!fs.existsSync(DB_FILE)) return res.status(404).json({ ok: false, message: 'فایل دیتابیس یافت نشد.' });
+  res.download(DB_FILE, `players_backup_${Date.now()}.json`);
+});
+
+app.get('/admin', (req, res) => {
+  res.type('html').send(`<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>پنل مدیریت Quoridor Pro</title>
+  <style>
+    body{margin:0;background:#070d19;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;padding:18px;}
+    .box{max-width:980px;margin:0 auto;}
+    .card{background:#0f172a;border:1px solid rgba(148,163,184,.2);border-radius:16px;padding:16px;margin-bottom:14px;}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;}
+    .stat b{display:block;font-size:22px;color:#fde047;}
+    input,button{border-radius:10px;border:1px solid rgba(148,163,184,.25);padding:9px 12px;font-size:13px;}
+    input{background:#070d19;color:#fff;}
+    button{background:#2563eb;color:#fff;border:none;cursor:pointer;font-weight:700;}
+    button.warn{background:#d97706;color:#111;}
+    button.danger{background:#dc2626;}
+    table{width:100%;border-collapse:collapse;font-size:12.5px;}
+    th,td{padding:9px 8px;border-bottom:1px solid rgba(148,163,184,.14);text-align:right;}
+    .row-actions{display:flex;gap:6px;flex-wrap:wrap;}
+    .pill{padding:2px 8px;border-radius:99px;font-size:11px;background:#1e293b;}
+    .ok{color:#4ade80;}.bad{color:#f87171;}
+  </style>
+</head>
+<body>
+<div class="box">
+  <div class="card" id="loginCard">
+    <h2 style="margin:0 0 10px;">ورود به پنل مدیریت Quoridor Pro</h2>
+    <div style="display:flex;gap:8px;">
+      <input id="passInp" type="password" placeholder="رمز ADMIN_PASSWORD" style="flex:1;" />
+      <button onclick="login()">ورود</button>
+    </div>
+    <div id="loginMsg" style="color:#f87171;margin-top:8px;font-size:12px;"></div>
+  </div>
+
+  <div id="panel" style="display:none;">
+    <div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+      <h2 style="margin:0;">داشبورد مدیریت بازیکنان</h2>
+      <div class="row-actions">
+        <button class="warn" onclick="downloadBackup()">دانلود بکاپ JSON</button>
+        <button class="danger" onclick="logout()">خروج</button>
+      </div>
+    </div>
+    <div class="grid" style="margin-bottom:14px;">
+      <div class="card stat"><span>کل بازیکنان</span><b id="stTotal">0</b></div>
+      <div class="card stat"><span>آنلاین</span><b id="stOnline" class="ok">0</b></div>
+      <div class="card stat"><span>VIP فعال</span><b id="stVip">0</b></div>
+      <div class="card stat"><span>مجموع سکه‌ها</span><b id="stCoins">0</b></div>
+    </div>
+    <div class="card">
+      <div style="display:flex;gap:8px;margin-bottom:12px;">
+        <input id="searchInp" placeholder="جستجو با نام، A12345 یا BALE_..." style="flex:1;" oninput="loadOverview()" />
+        <button onclick="loadOverview()">بروزرسانی</button>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead><tr><th>شناسه</th><th>نام</th><th>سکه</th><th>VIP</th><th>ELO</th><th>وضعیت</th><th>عملیات</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+let token = sessionStorage.getItem('qp_admin_tok') || '';
+const hdr = () => ({ 'Content-Type':'application/json', 'Authorization':'Bearer ' + token });
+async function login(){
+  const r = await fetch('/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:document.getElementById('passInp').value})});
+  const d = await r.json();
+  if(!d.ok){document.getElementById('loginMsg').textContent = d.message; return;}
+  token = d.token; sessionStorage.setItem('qp_admin_tok', token); showPanel();
+}
+function logout(){sessionStorage.removeItem('qp_admin_tok');token='';location.reload();}
+function showPanel(){document.getElementById('loginCard').style.display='none';document.getElementById('panel').style.display='block';loadOverview();}
+async function loadOverview(){
+  const q = encodeURIComponent(document.getElementById('searchInp').value.trim());
+  const r = await fetch('/api/admin/overview?q='+q,{headers:hdr()});
+  if(r.status===401){logout();return;}
+  const d = await r.json();
+  document.getElementById('stTotal').textContent = d.stats.totalPlayers;
+  document.getElementById('stOnline').textContent = d.stats.onlinePlayers;
+  document.getElementById('stVip').textContent = d.stats.activeVip;
+  document.getElementById('stCoins').textContent = d.stats.totalCoins;
+  document.getElementById('rows').innerHTML = d.players.map(p=>\`
+    <tr>
+      <td><b>\${p.publicCode||'-'}</b><br><small style="color:#94a3b8">\${p.userId}</small></td>
+      <td>\${p.name} \${p.online?'<span class="pill ok">آنلاین</span>':''}</td>
+      <td><input id="c_\${encodeURIComponent(p.userId)}" type="number" value="\${p.coins}" style="width:82px;" /></td>
+      <td>\${p.isVip?p.vipDays+' روز':'خیر'}</td>
+      <td>\${p.elo}</td>
+      <td>\${p.banned?'<span class="bad">مسدود</span>':'<span class="ok">عادی</span>'}</td>
+      <td class="row-actions">
+        <button onclick="saveUser('\${encodeURIComponent(p.userId)}')">ثبت سکه</button>
+        <button class="warn" onclick="addVip('\${encodeURIComponent(p.userId)}',30)">+30d VIP</button>
+        <button onclick="toggleBan('\${encodeURIComponent(p.userId)}',\${!p.banned})">\${p.banned?'رفع بن':'بن'}</button>
+        <button class="danger" onclick="delUser('\${encodeURIComponent(p.userId)}')">حذف</button>
+      </td>
+    </tr>\`).join('');
+}
+async function saveUser(encId){
+  const coins = document.getElementById('c_'+encId).value;
+  await fetch('/api/admin/player/update',{method:'POST',headers:hdr(),body:JSON.stringify({userId:decodeURIComponent(encId),coins})});
+  loadOverview();
+}
+async function addVip(encId,days){
+  await fetch('/api/admin/player/update',{method:'POST',headers:hdr(),body:JSON.stringify({userId:decodeURIComponent(encId),addVipDays:days})});
+  loadOverview();
+}
+async function toggleBan(encId,banned){
+  await fetch('/api/admin/player/update',{method:'POST',headers:hdr(),body:JSON.stringify({userId:decodeURIComponent(encId),banned})});
+  loadOverview();
+}
+async function delUser(encId){
+  if(!confirm('حذف کامل این کاربر؟')) return;
+  await fetch('/api/admin/player/'+encId,{method:'DELETE',headers:hdr()});
+  loadOverview();
+}
+async function downloadBackup(){
+  const r = await fetch('/api/admin/backup',{headers:hdr()});
+  const blob = await r.blob();
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'players_backup.json'; a.click();
+}
+if(token) showPanel();
+</script>
+</body>
+</html>`);
+});
+
 function refreshRoomPlayersVip(room) {
   if (!room || !room.state || !Array.isArray(room.state.players)) return;
   for (const pl of room.state.players) {
-    if (pl.isBot || !pl.userId) {
-      pl.isVip = false;
-      continue;
-    }
+    if (pl.isBot || !pl.userId) { pl.isVip = false; continue; }
     const dbPlayer = playersDB.get(pl.userId);
     pl.isVip = isVipActive(dbPlayer);
   }
 }
 
-function xpNeededFor(lvl) {
-  return 100 + (lvl - 1) * 20;
-}
+function xpNeededFor(lvl) { return 100 + (lvl - 1) * 20; }
 
 function addServerXp(p, amount) {
   if (!p || p.level >= 500) return false;
@@ -222,13 +471,9 @@ function updateEloRatings(winnerSlot, room) {
     if (!loserIsBot && loserP.userId) {
       const l = playersDB.get(loserP.userId);
       if (l) {
-        l.losses += 1;
-        addServerXp(l, 5);
+        l.losses += 1; addServerXp(l, 5);
         const lSock = onlineUsers.get(loserP.userId);
-        if (lSock) {
-          emitEconomy(lSock, l);
-          lSock.emit('my_elo_update', { elo: l.elo, wins: l.wins, losses: l.losses });
-        }
+        if (lSock) { emitEconomy(lSock, l); lSock.emit('my_elo_update', { elo: l.elo, wins: l.wins, losses: l.losses }); }
       }
     }
     saveDB();
@@ -239,9 +484,7 @@ function updateEloRatings(winnerSlot, room) {
   if (!w) return { rewardCoins: 0, winnerIsBot: false };
 
   const winReward = ONLINE_WIN_COINS + (isVipActive(w) ? Math.round(ONLINE_WIN_COINS * 0.1) : 0);
-  w.coins += winReward;
-  w.wins += 1;
-  addServerXp(w, 40);
+  w.coins += winReward; w.wins += 1; addServerXp(w, 40);
 
   if (!loserIsBot && loserP.userId) {
     const l = playersDB.get(loserP.userId);
@@ -251,83 +494,57 @@ function updateEloRatings(winnerSlot, room) {
       const expectedL = 1 - expectedW;
       w.elo = Math.max(100, Math.round(w.elo + K * (1 - expectedW)));
       l.elo = Math.max(100, Math.round(l.elo + K * (0 - expectedL)));
-      l.losses += 1;
-      addServerXp(l, 10);
+      l.losses += 1; addServerXp(l, 10);
       const lSock = onlineUsers.get(loserP.userId);
-      if (lSock) {
-        emitEconomy(lSock, l);
-        lSock.emit('my_elo_update', { elo: l.elo, wins: l.wins, losses: l.losses });
-      }
+      if (lSock) { emitEconomy(lSock, l); lSock.emit('my_elo_update', { elo: l.elo, wins: l.wins, losses: l.losses }); }
     }
   }
 
   const wSock = onlineUsers.get(winnerP.userId);
-  if (wSock) {
-    emitEconomy(wSock, w);
-    wSock.emit('my_elo_update', { elo: w.elo, wins: w.wins, losses: w.losses });
-  }
+  if (wSock) { emitEconomy(wSock, w); wSock.emit('my_elo_update', { elo: w.elo, wins: w.wins, losses: w.losses }); }
   saveDB();
   return { rewardCoins: winReward, winnerIsBot: false };
 }
 
 function getLeaderboardData() {
   return Array.from(playersDB.values())
-    .filter(p => p.name && p.name.trim().length > 0 && p.publicCode)
+    .filter(p => !p.banned && p.name && p.name.trim().length > 0 && p.publicCode)
     .sort((a, b) => b.elo - a.elo || b.wins - a.wins)
     .slice(0, 50)
-    .map(p => ({
-      userId: p.userId,
-      publicCode: p.publicCode,
-      name: p.name,
-      avatar: p.avatar,
-      elo: p.elo,
-      wins: p.wins,
-      losses: p.losses
-    }));
+    .map(p => ({ userId: p.userId, publicCode: p.publicCode, name: p.name, avatar: p.avatar, elo: p.elo, wins: p.wins, losses: p.losses }));
 }
 
 function wallBlocks(walls, r1, c1, r2, c2) {
   for (const w of walls) {
-    if (w.o === 'h') {
-      if (((r1 === w.r && r2 === w.r + 1) || (r2 === w.r && r1 === w.r + 1)) && (c1 === w.c || c1 === w.c + 1)) return true;
-    } else {
-      if (((c1 === w.c && c2 === w.c + 1) || (c2 === w.c && c1 === w.c + 1)) && (r1 === w.r || r1 === w.r + 1)) return true;
-    }
+    if (w.o === 'h') { if (((r1 === w.r && r2 === w.r + 1) || (r2 === w.r && r1 === w.r + 1)) && (c1 === w.c || c1 === w.c + 1)) return true; }
+    else { if (((c1 === w.c && c2 === w.c + 1) || (c2 === w.c && c1 === w.c + 1)) && (r1 === w.r || r1 === w.r + 1)) return true; }
   }
   return false;
 }
 
 function shortestDist(walls, sr, sc, goalRow) {
-  const dist = Array.from({ length: 9 }, () => Array(9).fill(999));
-  const q = [[sr, sc]];
+  const dist = Array.from({ length: 9 }, () => Array(9).fill(999)), q = [[sr, sc]];
   dist[sr][sc] = 0;
   while (q.length) {
     const [r, c] = q.shift();
     if (r === goalRow) return dist[r][c];
     for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
       const nr = r + dr, nc = c + dc;
-      if (nr >= 0 && nr < 9 && nc >= 0 && nc < 9 && dist[nr][nc] === 999 && !wallBlocks(walls, r, c, nr, nc)) {
-        dist[nr][nc] = dist[r][c] + 1;
-        q.push([nr, nc]);
-      }
+      if (nr >= 0 && nr < 9 && nc >= 0 && nc < 9 && dist[nr][nc] === 999 && !wallBlocks(walls, r, c, nr, nc)) { dist[nr][nc] = dist[r][c] + 1; q.push([nr, nc]); }
     }
   }
   return 999;
 }
 
 function getValidMoves(st, pi) {
-  const p = st.players[pi];
-  const opp = st.players[1 - pi];
-  const out = [];
+  const p = st.players[pi], opp = st.players[1 - pi], out = [];
   [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(([dr, dc]) => {
     const nr = p.r + dr, nc = p.c + dc;
     if (nr < 0 || nr > 8 || nc < 0 || nc > 8 || wallBlocks(st.walls, p.r, p.c, nr, nc)) return;
     if (nr === opp.r && nc === opp.c) {
       const jr = nr + dr, jc = nc + dc;
       if (jr >= 0 && jr <= 8 && jc >= 0 && jc <= 8 && !wallBlocks(st.walls, nr, nc, jr, jc)) out.push([jr, jc]);
-    } else {
-      out.push([nr, nc]);
-    }
+    } else out.push([nr, nc]);
   });
   return out;
 }
@@ -340,8 +557,7 @@ function canPlaceWall(st, r, c, o) {
     if (o === 'v' && w.o === 'v' && w.c === c && Math.abs(w.r - r) === 1) return false;
   }
   const tw = [...st.walls, { r, c, o }];
-  return shortestDist(tw, st.players[0].r, st.players[0].c, 0) < 999 &&
-         shortestDist(tw, st.players[1].r, st.players[1].c, 8) < 999;
+  return shortestDist(tw, st.players[0].r, st.players[0].c, 0) < 999 && shortestDist(tw, st.players[1].r, st.players[1].c, 8) < 999;
 }
 
 function runMidBotTurn(roomId) {
@@ -349,69 +565,38 @@ function runMidBotTurn(roomId) {
   if (!room || room.finished) return;
   const st = room.state;
   if (st.winner !== null) return;
-  const bi = st.turn;
-  const botPlayer = st.players[bi];
+  const bi = st.turn, botPlayer = st.players[bi];
   if (!botPlayer || !botPlayer.isBot) return;
-
-  const hi = 1 - bi;
-  const human = st.players[hi];
-  const moves = getValidMoves(st, bi);
-
+  const hi = 1 - bi, human = st.players[hi], moves = getValidMoves(st, bi);
   let placedWall = false;
   if (botPlayer.walls > 0 && Math.random() < 0.55) {
-    const hCur = shortestDist(st.walls, human.r, human.c, human.goal);
-    const bCur = shortestDist(st.walls, botPlayer.r, botPlayer.c, botPlayer.goal);
+    const hCur = shortestDist(st.walls, human.r, human.c, human.goal), bCur = shortestDist(st.walls, botPlayer.r, botPlayer.c, botPlayer.goal);
     let best = null, bestScore = 0;
-    for (let r = 0; r <= 7; r++) {
-      for (let c = 0; c <= 7; c++) {
-        for (const o of ['h', 'v']) {
-          if (!canPlaceWall(st, r, c, o)) continue;
-          const tw = [...st.walls, { r, c, o }];
-          const hNew = shortestDist(tw, human.r, human.c, human.goal);
-          const bNew = shortestDist(tw, botPlayer.r, botPlayer.c, botPlayer.goal);
-          const score = (hNew - hCur) - (bNew - bCur) * 0.7;
-          if (score > bestScore) { bestScore = score; best = { r, c, o }; }
-        }
-      }
+    for (let r = 0; r <= 7; r++) for (let c = 0; c <= 7; c++) for (const o of ['h', 'v']) {
+      if (!canPlaceWall(st, r, c, o)) continue;
+      const tw = [...st.walls, { r, c, o }];
+      const score = (shortestDist(tw, human.r, human.c, human.goal) - hCur) - (shortestDist(tw, botPlayer.r, botPlayer.c, botPlayer.goal) - bCur) * 0.7;
+      if (score > bestScore) { bestScore = score; best = { r, c, o }; }
     }
-    if (best) {
-      st.walls.push({ r: best.r, c: best.c, o: best.o, by: bi });
-      botPlayer.walls--;
-      st.turn = 1 - bi;
-      placedWall = true;
-    }
+    if (best) { st.walls.push({ r: best.r, c: best.c, o: best.o, by: bi }); botPlayer.walls--; st.turn = 1 - bi; placedWall = true; }
   }
-
   if (!placedWall && moves.length) {
     moves.sort((a, z) => shortestDist(st.walls, a[0], a[1], botPlayer.goal) - shortestDist(st.walls, z[0], z[1], botPlayer.goal));
-    botPlayer.r = moves[0][0];
-    botPlayer.c = moves[0][1];
-    if (botPlayer.r === botPlayer.goal) {
-      st.winner = bi;
-      room.finished = true;
-      updateEloRatings(bi, room);
-    } else {
-      st.turn = 1 - bi;
-    }
+    botPlayer.r = moves[0][0]; botPlayer.c = moves[0][1];
+    if (botPlayer.r === botPlayer.goal) { st.winner = bi; room.finished = true; updateEloRatings(bi, room); }
+    else st.turn = 1 - bi;
   }
-
   refreshRoomPlayersVip(room);
   io.to(roomId).emit('game_update', { ...st, rewardCoins: 0, winnerIsBot: st.winner === bi });
 }
 
 function scheduleBotIfNeeded(roomId) {
   const room = rooms[roomId];
-  if (!room || room.finished || !room.botTakeover) return;
-  if (room.state.winner !== null) return;
-  if (room.state.players[room.state.turn]?.isBot) {
-    setTimeout(() => runMidBotTurn(roomId), 550);
-  }
+  if (!room || room.finished || !room.botTakeover || room.state.winner !== null) return;
+  if (room.state.players[room.state.turn]?.isBot) setTimeout(() => runMidBotTurn(roomId), 550);
 }
 
-function broadcastPresence() {
-  io.emit('online_users', Array.from(onlineUsers.keys()));
-}
-
+function broadcastPresence() { io.emit('online_users', Array.from(onlineUsers.keys())); }
 function assignSides(p1, p2, preferredSide) {
   if (preferredSide === 'blue') return [p1, p2];
   if (preferredSide === 'red') return [p2, p1];
@@ -424,27 +609,14 @@ function tryApplyReferral(inviterRawId, newUserKey, isNewUserRegistration) {
   if (!invKey || !newUserKey || invKey === newUserKey) return false;
   const pairKey = `${invKey}:${newUserKey}`;
   if (rewardedReferrals.has(pairKey)) return false;
-
-  const inviter = playersDB.get(invKey);
-  const invited = playersDB.get(newUserKey);
+  const inviter = playersDB.get(invKey), invited = playersDB.get(newUserKey);
   if (!inviter || !invited || invited.referredBy) return false;
-
-  rewardedReferrals.add(pairKey);
-  invited.referredBy = invKey;
-  inviter.coins += REFERRAL_REWARD;
-  invited.coins += REFERRAL_REWARD;
+  rewardedReferrals.add(pairKey); invited.referredBy = invKey;
+  inviter.coins += REFERRAL_REWARD; invited.coins += REFERRAL_REWARD;
   saveDB();
-
-  const inviterSock = onlineUsers.get(invKey);
-  const invitedSock = onlineUsers.get(newUserKey);
-  if (inviterSock) {
-    emitEconomy(inviterSock, inviter);
-    inviterSock.emit('referral_reward', { amount: REFERRAL_REWARD, from: invited.publicCode, role: 'inviter' });
-  }
-  if (invitedSock) {
-    emitEconomy(invitedSock, invited);
-    invitedSock.emit('referral_reward', { amount: REFERRAL_REWARD, from: inviter.publicCode, role: 'invited' });
-  }
+  const inviterSock = onlineUsers.get(invKey), invitedSock = onlineUsers.get(newUserKey);
+  if (inviterSock) { emitEconomy(inviterSock, inviter); inviterSock.emit('referral_reward', { amount: REFERRAL_REWARD, from: invited.publicCode, role: 'inviter' }); }
+  if (invitedSock) { emitEconomy(invitedSock, invited); invitedSock.emit('referral_reward', { amount: REFERRAL_REWARD, from: inviter.publicCode, role: 'invited' }); }
   return true;
 }
 
@@ -452,128 +624,69 @@ function applyVerifiedPayment(invoiceId) {
   const inv = pendingInvoices.get(invoiceId);
   if (!inv || inv.paid) return null;
   inv.paid = true;
-
   if (inv.kind === 'vip_gift') {
     const recipient = playersDB.get(inv.recipientUserId);
     if (!recipient) return null;
-    const baseTime = Math.max(Date.now(), recipient.vipUntil || 0);
-    recipient.vipUntil = baseTime + inv.vipDays * 24 * 60 * 60 * 1000;
-    const giftRecord = {
-      fromUserId: inv.userId,
-      fromCode: inv.senderCode,
-      fromName: inv.senderName || inv.senderCode,
-      vipDays: inv.vipDays,
-      at: Date.now()
-    };
+    recipient.vipUntil = Math.max(Date.now(), recipient.vipUntil || 0) + inv.vipDays * 24 * 60 * 60 * 1000;
+    const giftRecord = { fromUserId: inv.userId, fromCode: inv.senderCode, fromName: inv.senderName || inv.senderCode, vipDays: inv.vipDays, at: Date.now() };
     recipient.giftsReceived.push(giftRecord);
     saveDB();
-
     const recSock = onlineUsers.get(recipient.userId);
-    if (recSock) {
-      emitEconomy(recSock, recipient);
-      recSock.emit('vip_gift_received', giftRecord);
-    }
-    const sender = playersDB.get(inv.userId);
-    const senderSock = onlineUsers.get(inv.userId);
+    if (recSock) { emitEconomy(recSock, recipient); recSock.emit('vip_gift_received', giftRecord); }
+    const sender = playersDB.get(inv.userId), senderSock = onlineUsers.get(inv.userId);
     if (sender && senderSock) emitEconomy(senderSock, sender);
     return { gift: true, recipientUserId: recipient.userId, recipientCode: recipient.publicCode };
   }
-
   const p = playersDB.get(inv.userId);
   if (!p) return null;
   const bonus = inv.kind === 'coins' && isVipActive(p) ? Math.round(inv.coins * 0.1) : 0;
   const totalCoins = inv.coins + bonus;
   p.coins += totalCoins;
-  if (inv.vipDays > 0) {
-    const baseTime = Math.max(Date.now(), p.vipUntil || 0);
-    p.vipUntil = baseTime + inv.vipDays * 24 * 60 * 60 * 1000;
-  }
+  if (inv.vipDays > 0) p.vipUntil = Math.max(Date.now(), p.vipUntil || 0) + inv.vipDays * 24 * 60 * 60 * 1000;
   saveDB();
-
   const sock = onlineUsers.get(inv.userId);
-  if (sock) {
-    emitEconomy(sock, p);
-    sock.emit('bale_payment_confirmed', { invoiceId, coins: totalCoins, vipDays: inv.vipDays, packName: inv.packName });
-  }
+  if (sock) { emitEconomy(sock, p); sock.emit('bale_payment_confirmed', { invoiceId, coins: totalCoins, vipDays: inv.vipDays, packName: inv.packName }); }
   return serializeEconomy(p);
 }
 
 app.get('/api/bale/config', (req, res) => {
-  res.json({
-    ok: true,
-    botUsername: BALE_BOT_USERNAME,
-    publicUrl: PUBLIC_URL,
-    paymentConfigured: Boolean(BALE_BOT_TOKEN && BALE_PROVIDER_TOKEN)
-  });
+  res.json({ ok: true, botUsername: BALE_BOT_USERNAME, publicUrl: PUBLIC_URL, paymentConfigured: Boolean(BALE_BOT_TOKEN && BALE_PROVIDER_TOKEN) });
 });
 
 app.post('/api/bale/create-invoice', async (req, res) => {
   try {
     const { userId, chatId, kind, packKey, recipientUserId } = req.body || {};
     if (!userId) return res.status(400).json({ ok: false, message: 'شناسه کاربر نامعتبر است.' });
-    if (!BALE_BOT_TOKEN || !BALE_PROVIDER_TOKEN) {
-      return res.status(503).json({ ok: false, configured: false, message: 'پرداخت کیف پول بله فعال نیست. BALE_PROVIDER_TOKEN را در لیارا تنظیم کنید.' });
-    }
-
+    if (!BALE_BOT_TOKEN || !BALE_PROVIDER_TOKEN) return res.status(503).json({ ok: false, configured: false, message: 'پرداخت کیف پول بله فعال نیست.' });
     const sender = getOrCreatePlayer(userId);
     if (!sender) return res.status(404).json({ ok: false, message: 'ابتدا ثبت‌نام خود را تکمیل کنید.' });
-
+    if (sender.banned) return res.status(403).json({ ok: false, message: 'حساب شما مسدود است.' });
     const isGift = kind === 'vip_gift';
-    const recipientKey = isGift ? normalizeUserId(recipientUserId) : '';
-    const recipient = isGift ? playersDB.get(recipientKey) : null;
-    if (isGift && !recipient) {
-      return res.status(404).json({ ok: false, message: 'کاربری با این شناسه در بازی پیدا نشد.' });
-    }
-
+    const recipient = isGift ? playersDB.get(normalizeUserId(recipientUserId)) : null;
+    if (isGift && !recipient) return res.status(404).json({ ok: false, message: 'کاربری با این شناسه پیدا نشد.' });
     const spec = (kind === 'vip' || isGift) ? VIP_PLANS[String(packKey || '30')] : COIN_PACKS[Number(packKey)];
     if (!spec) return res.status(400).json({ ok: false, message: 'بسته انتخاب‌شده معتبر نیست.' });
-
     const targetChatId = chatId || (String(userId).startsWith('BALE_') ? String(userId).replace('BALE_', '') : '');
-    if (!targetChatId) return res.status(400).json({ ok: false, message: 'لطفاً بازی را از داخل ربات بله باز کنید تا فاکتور ارسال شود.' });
-
+    if (!targetChatId) return res.status(400).json({ ok: false, message: 'بازی را از داخل ربات بله باز کنید.' });
     const invoiceId = crypto.randomBytes(12).toString('hex');
-    pendingInvoices.set(invoiceId, {
-      invoiceId,
-      userId: sender.userId,
-      senderCode: sender.publicCode,
-      senderName: sender.name || sender.publicCode,
-      recipientUserId: recipient ? recipient.userId : '',
-      recipientCode: recipient ? recipient.publicCode : '',
-      kind: isGift ? 'vip_gift' : (kind === 'vip' ? 'vip' : 'coins'),
-      coins: isGift ? 0 : spec.coins,
-      vipDays: spec.vipDays,
-      packName: isGift ? `هدیه ${spec.name} به ${recipient.publicCode}` : spec.name,
-      paid: false,
-      createdAt: Date.now()
-    });
-
-    const rialAmount = Math.round(spec.amountToman * 10);
-    const payloadObj = {
-      chat_id: Number(targetChatId) || targetChatId,
-      title: isGift ? `هدیه VIP به ${recipient.publicCode}` : spec.name,
-      description: isGift
-        ? `ارسال ${spec.vipDays} روز اشتراک VIP برای ${recipient.name || recipient.publicCode} (${recipient.publicCode})`
-        : (spec.coins > 0 ? `خرید ${spec.coins} سکه${spec.vipDays ? ` + ${spec.vipDays} روز VIP` : ''}` : `فعال‌سازی ${spec.name}`),
-      payload: JSON.stringify({ invoiceId }),
-      provider_token: BALE_PROVIDER_TOKEN,
-      currency: 'IRR',
-      prices: [{ label: isGift ? `هدیه VIP (${recipient.publicCode})` : spec.name, amount: rialAmount }]
-    };
-
+    pendingInvoices.set(invoiceId, { invoiceId, userId: sender.userId, senderCode: sender.publicCode, senderName: sender.name || sender.publicCode, recipientUserId: recipient ? recipient.userId : '', recipientCode: recipient ? recipient.publicCode : '', kind: isGift ? 'vip_gift' : (kind === 'vip' ? 'vip' : 'coins'), coins: isGift ? 0 : spec.coins, vipDays: spec.vipDays, packName: isGift ? `هدیه ${spec.name} به ${recipient.publicCode}` : spec.name, paid: false, createdAt: Date.now() });
     const response = await fetch(`https://tapi.bale.ai/bot${BALE_BOT_TOKEN}/sendInvoice`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payloadObj)
+      body: JSON.stringify({
+        chat_id: Number(targetChatId) || targetChatId,
+        title: isGift ? `هدیه VIP به ${recipient.publicCode}` : spec.name,
+        description: isGift ? `ارسال ${spec.vipDays} روز VIP برای ${recipient.publicCode}` : (spec.coins > 0 ? `خرید ${spec.coins} سکه` : `فعال‌سازی ${spec.name}`),
+        payload: JSON.stringify({ invoiceId }),
+        provider_token: BALE_PROVIDER_TOKEN,
+        currency: 'IRR',
+        prices: [{ label: isGift ? `هدیه VIP (${recipient.publicCode})` : spec.name, amount: Math.round(spec.amountToman * 10) }]
+      })
     });
     const data = await response.json();
-    if (!data.ok) {
-      pendingInvoices.delete(invoiceId);
-      return res.status(400).json({ ok: false, message: data.description || 'خطا در ارسال فاکتور بله.' });
-    }
-
+    if (!data.ok) { pendingInvoices.delete(invoiceId); return res.status(400).json({ ok: false, message: data.description || 'خطا در ارسال فاکتور بله.' }); }
     res.json({ ok: true, invoiceId, recipientCode: recipient ? recipient.publicCode : '', sentToChat: true, message: 'فاکتور پرداخت به چت ربات ارسال شد!' });
   } catch (err) {
-    console.error('[INVOICE_EXCEPTION]', err);
     res.status(500).json({ ok: false, message: 'خطای ارتباط با سرور بله.' });
   }
 });
@@ -583,75 +696,26 @@ app.post('/api/bale/webhook', async (req, res) => {
     const update = req.body || {};
     if (update.pre_checkout_query && BALE_BOT_TOKEN) {
       let ok = false;
-      try {
-        const parsed = JSON.parse(update.pre_checkout_query.invoice_payload || '{}');
-        const inv = pendingInvoices.get(parsed.invoiceId);
-        ok = Boolean(inv && !inv.paid);
-      } catch (e) {}
-      await fetch(`https://tapi.bale.ai/bot${BALE_BOT_TOKEN}/answerPreCheckoutQuery`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pre_checkout_query_id: update.pre_checkout_query.id, ok })
-      });
+      try { const parsed = JSON.parse(update.pre_checkout_query.invoice_payload || '{}'); ok = Boolean(pendingInvoices.get(parsed.invoiceId) && !pendingInvoices.get(parsed.invoiceId).paid); } catch (_) {}
+      await fetch(`https://tapi.bale.ai/bot${BALE_BOT_TOKEN}/answerPreCheckoutQuery`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pre_checkout_query_id: update.pre_checkout_query.id, ok }) });
       return res.json({ ok: true });
     }
-
     const msg = update.message;
     if (msg && msg.successful_payment && BALE_BOT_TOKEN) {
       let invoiceId = '';
-      try {
-        const parsed = JSON.parse(msg.successful_payment.invoice_payload || '{}');
-        invoiceId = parsed.invoiceId || '';
-      } catch (e) {}
+      try { invoiceId = JSON.parse(msg.successful_payment.invoice_payload || '{}').invoiceId || ''; } catch (_) {}
       const inv = pendingInvoices.get(invoiceId);
       const applied = applyVerifiedPayment(invoiceId);
-
-      if (inv && inv.kind === 'vip_gift' && String(inv.recipientUserId).startsWith('BALE_')) {
-        const recChatId = String(inv.recipientUserId).replace('BALE_', '');
-        await fetch(`https://tapi.bale.ai/bot${BALE_BOT_TOKEN}/sendMessage`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            chat_id: Number(recChatId) || recChatId,
-            text: `🎁 ${inv.senderName || inv.senderCode} (${inv.senderCode}) برای شما ${inv.vipDays} روز اشتراک VIP هدیه فرستاد!`
-          })
-        });
-      }
-
-      await fetch(`https://tapi.bale.ai/bot${BALE_BOT_TOKEN}/sendMessage`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          chat_id: msg.chat.id,
-          text: applied
-            ? (inv?.kind === 'vip_gift'
-              ? `✅ هدیه VIP با موفقیت برای ${applied.recipientCode} فعال شد!`
-              : '✅ پرداخت شما تأیید شد! سکه‌ها و اشتراک به حساب شما اضافه شدند.')
-            : '⚠️ پرداخت دریافت شد؛ در حال بررسی وضعیت فاکتور.'
-        })
-      });
+      await fetch(`https://tapi.bale.ai/bot${BALE_BOT_TOKEN}/sendMessage`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: msg.chat.id, text: applied ? '✅ پرداخت تأیید شد و به حساب اعمال گردید.' : '⚠️ پرداخت دریافت شد.' }) });
       return res.json({ ok: true });
     }
-
     if (msg && typeof msg.text === 'string' && msg.text.startsWith('/start') && BALE_BOT_TOKEN) {
       const parts = msg.text.trim().split(/\s+/);
-      const refParam = parts[1] ? `?ref=${encodeURIComponent(parts[1])}` : '';
-      const webAppUrl = `${PUBLIC_URL}/${refParam}`;
-      await fetch(`https://tapi.bale.ai/bot${BALE_BOT_TOKEN}/sendMessage`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          chat_id: msg.chat.id,
-          text: '🎮 به Quoridor Pro خوش آمدی! برای شروع بازی روی دکمه زیر بزن:',
-          reply_markup: { inline_keyboard: [[{ text: '🚀 ورود به بازی', web_app: { url: webAppUrl } }]] }
-        })
-      });
+      const webAppUrl = `${PUBLIC_URL}/${parts[1] ? `?ref=${encodeURIComponent(parts[1])}` : ''}`;
+      await fetch(`https://tapi.bale.ai/bot${BALE_BOT_TOKEN}/sendMessage`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: msg.chat.id, text: '🎮 به Quoridor Pro خوش آمدی!', reply_markup: { inline_keyboard: [[{ text: '🚀 ورود به بازی', web_app: { url: webAppUrl } }]] } }) });
     }
     res.json({ ok: true });
-  } catch (err) {
-    console.error('[WEBHOOK_EXCEPTION]', err);
-    res.status(500).json({ ok: false });
-  }
+  } catch (err) { res.status(500).json({ ok: false }); }
 });
 
 io.on('connection', (socket) => {
@@ -661,95 +725,44 @@ io.on('connection', (socket) => {
     const cleanName = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 16);
     const cleanCode = String(publicCode || '').trim().toUpperCase();
     const key = normalizeUserId(userId || socket.id);
-
-    if (cleanName.length < 2) {
-      return socket.emit('register_error', { msg: 'نام کاربری باید حداقل ۲ حرف باشد.' });
-    }
-    if (!isValidPublicCode(cleanCode)) {
-      return socket.emit('register_error', { msg: 'شناسه باید یک حرف انگلیسی بزرگ و ۵ رقم باشد (مثلاً A12345).' });
-    }
-
+    if (cleanName.length < 2) return socket.emit('register_error', { msg: 'نام کاربری باید حداقل ۲ حرف باشد.' });
+    if (!isValidPublicCode(cleanCode)) return socket.emit('register_error', { msg: 'شناسه باید یک حرف انگلیسی بزرگ و ۵ رقم باشد (مثلاً A12345).' });
     const existing = playersDB.get(key);
-    if (existing && existing.publicCode && existing.publicCode !== cleanCode) {
-      return socket.emit('register_error', { msg: `شناسه کاربری شما (${existing.publicCode}) ثابت است و قابل تغییر نیست.` });
-    }
-
+    if (existing?.banned) return socket.emit('register_error', { msg: 'حساب شما مسدود است.' });
+    if (existing && existing.publicCode && existing.publicCode !== cleanCode) return socket.emit('register_error', { msg: `شناسه شما (${existing.publicCode}) ثابت است.` });
     const nameKey = normalizeNameKey(cleanName);
-    if (isNameTaken(nameKey, key)) {
-      return socket.emit('register_error', { msg: 'این نام کاربری قبلاً انتخاب شده است!' });
-    }
-    if (isCodeTaken(cleanCode, key)) {
-      return socket.emit('register_error', { msg: 'این شناسه کاربری قبلاً ثبت شده است! شناسه دیگری بزنید.' });
-    }
-
-    pendingNameLocks.add(nameKey);
-    pendingCodeLocks.add(cleanCode);
+    if (isNameTaken(nameKey, key)) return socket.emit('register_error', { msg: 'این نام کاربری قبلاً انتخاب شده است!' });
+    if (isCodeTaken(cleanCode, key)) return socket.emit('register_error', { msg: 'این شناسه کاربری قبلاً ثبت شده است!' });
+    pendingNameLocks.add(nameKey); pendingCodeLocks.add(cleanCode);
     try {
       if (!existing) {
-        const rec = {
-          userId: key,
-          publicCode: cleanCode,
-          name: cleanName,
-          avatar: 0,
-          ownedAvatars: [0, 10],
-          coins: BASE_START_COINS,
-          vipUntil: 0,
-          giftsReceived: [],
-          renameCount: 0,
-          referredBy: null,
-          elo: 1000,
-          wins: 0,
-          losses: 0,
-          xp: 0,
-          level: 1
-        };
-        playersDB.set(key, rec);
-        codeToUserId.set(cleanCode, key);
-        usedNames.add(nameKey);
-        saveDB();
-        socket.userId = key;
-        onlineUsers.set(key, socket);
-
-        // اعمال جایزه ۳۰ سکه برای هر دو طرف فقط برای کاربر جدید
-        if (inviterId) {
-          tryApplyReferral(inviterId, key, true);
-        }
-
+        const rec = { userId: key, publicCode: cleanCode, name: cleanName, avatar: 0, ownedAvatars: [0, 10], coins: BASE_START_COINS, vipUntil: 0, giftsReceived: [], renameCount: 0, referredBy: null, elo: 1000, wins: 0, losses: 0, xp: 0, level: 1, banned: false };
+        playersDB.set(key, rec); codeToUserId.set(cleanCode, key); usedNames.add(nameKey); saveDB();
+        socket.userId = key; onlineUsers.set(key, socket);
+        if (inviterId) tryApplyReferral(inviterId, key, true);
         const updatedRec = playersDB.get(key);
         socket.emit('register_ok', serializeEconomy(updatedRec));
         socket.emit('my_elo_update', { elo: updatedRec.elo, wins: updatedRec.wins, losses: updatedRec.losses });
         broadcastPresence();
       } else {
-        if (existing.name && normalizeNameKey(existing.name) !== nameKey) {
-          usedNames.delete(normalizeNameKey(existing.name));
-        }
+        if (existing.name && normalizeNameKey(existing.name) !== nameKey) usedNames.delete(normalizeNameKey(existing.name));
         existing.name = cleanName;
-        if (!existing.publicCode) {
-          existing.publicCode = cleanCode;
-          codeToUserId.set(cleanCode, key);
-        }
-        usedNames.add(nameKey);
-        saveDB();
-        socket.userId = key;
-        onlineUsers.set(key, socket);
+        if (!existing.publicCode) { existing.publicCode = cleanCode; codeToUserId.set(cleanCode, key); }
+        usedNames.add(nameKey); saveDB();
+        socket.userId = key; onlineUsers.set(key, socket);
         socket.emit('register_ok', serializeEconomy(existing));
         socket.emit('my_elo_update', { elo: existing.elo, wins: existing.wins, losses: existing.losses });
         broadcastPresence();
       }
-    } finally {
-      pendingNameLocks.delete(nameKey);
-      pendingCodeLocks.delete(cleanCode);
-    }
+    } finally { pendingNameLocks.delete(nameKey); pendingCodeLocks.delete(cleanCode); }
   });
 
   socket.on('auth', ({ userId }) => {
     const key = normalizeUserId(userId || socket.id);
     const p = playersDB.get(key);
-    if (!p || !p.publicCode || !p.name) {
-      return socket.emit('require_registration');
-    }
-    socket.userId = p.userId;
-    onlineUsers.set(p.userId, socket);
+    if (!p || !p.publicCode || !p.name) return socket.emit('require_registration');
+    if (p.banned) { socket.emit('economy_error', { msg: 'حساب شما مسدود است.' }); return socket.disconnect(true); }
+    socket.userId = p.userId; onlineUsers.set(p.userId, socket);
     emitEconomy(socket, p);
     socket.emit('my_elo_update', { elo: p.elo, wins: p.wins, losses: p.losses });
     broadcastPresence();
@@ -763,7 +776,7 @@ io.on('connection', (socket) => {
     const id = Number(avatarId);
     if (!Object.prototype.hasOwnProperty.call(AVATAR_PRICES, id)) return socket.emit('economy_error', { msg: 'آواتار نامعتبر است.' });
     const p = getOrCreatePlayer(socket.userId);
-    if (!p) return;
+    if (!p || p.banned) return;
     if (p.ownedAvatars.includes(id) || AVATAR_PRICES[id] === 0) {
       if (!p.ownedAvatars.includes(id)) p.ownedAvatars.push(id);
       p.avatar = id; saveDB(); emitEconomy(socket, p);
@@ -780,48 +793,32 @@ io.on('connection', (socket) => {
     const clean = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 16);
     if (clean.length < 2) return socket.emit('economy_error', { msg: 'نام باید حداقل ۲ حرف باشد.' });
     const nameKey = normalizeNameKey(clean);
-    if (isNameTaken(nameKey, socket.userId)) {
-      return socket.emit('economy_error', { msg: 'این نام کاربری قبلاً انتخاب شده است!' });
-    }
+    if (isNameTaken(nameKey, socket.userId)) return socket.emit('economy_error', { msg: 'این نام کاربری قبلاً انتخاب شده است!' });
     pendingNameLocks.add(nameKey);
     try {
       const p = getOrCreatePlayer(socket.userId);
-      if (!p) return;
+      if (!p || p.banned) return;
       const cost = p.renameCount === 0 ? RENAME_FIRST_COST : RENAME_NEXT_COST;
       if (p.coins < cost) return socket.emit('economy_error', { msg: `سکه کافی نیست! (${cost} سکه لازم است)` });
       if (p.name) usedNames.delete(normalizeNameKey(p.name));
-      p.coins -= cost; p.name = clean; p.renameCount += 1;
-      usedNames.add(nameKey);
+      p.coins -= cost; p.name = clean; p.renameCount += 1; usedNames.add(nameKey);
       saveDB(); emitEconomy(socket, p);
       socket.emit('economy_notice', { msg: 'نام کاربری تغییر کرد ✅' });
-    } finally {
-      pendingNameLocks.delete(nameKey);
-    }
+    } finally { pendingNameLocks.delete(nameKey); }
   });
 
   socket.on('report_bot_win', ({ elo }) => {
     if (!socket.userId) return;
     const p = getOrCreatePlayer(socket.userId);
-    if (!p) return;
+    if (!p || p.banned) return;
     const botElo = Number(elo) || 1275;
     addServerXp(p, botElo <= 950 ? 15 : botElo <= 1550 ? 25 : 35);
     saveDB(); emitEconomy(socket, p);
   });
 
-  socket.on('referral_joined', () => {
-    // جایزه دعوت فقط هنگام ثبت‌نام اولیه در register_player پرداخت می‌شود تا باگ نگیرد
-  });
-
-  socket.on('friend_request', ({ toUserId, from }) => {
-    const target = onlineUsers.get(normalizeUserId(toUserId));
-    if (target) target.emit('friend_request_received', { from });
-  });
-
-  socket.on('friend_accept', ({ toUserId, by }) => {
-    const target = onlineUsers.get(normalizeUserId(toUserId));
-    if (target) target.emit('friend_accepted', { friend: by });
-  });
-
+  socket.on('referral_joined', () => {});
+  socket.on('friend_request', ({ toUserId, from }) => { const target = onlineUsers.get(normalizeUserId(toUserId)); if (target) target.emit('friend_request_received', { from }); });
+  socket.on('friend_accept', ({ toUserId, by }) => { const target = onlineUsers.get(normalizeUserId(toUserId)); if (target) target.emit('friend_accepted', { friend: by }); });
   socket.on('invite_friend_game', ({ toUserId, from, side }) => {
     const me = socket.userId ? getOrCreatePlayer(socket.userId) : null;
     if (!me || me.coins < ONLINE_MATCH_COST) return socket.emit('invite_error', { msg: `برای بازی آنلاین ${ONLINE_MATCH_COST} سکه لازم است.` });
@@ -831,21 +828,15 @@ io.on('connection', (socket) => {
   });
 
   function createMatchRoom(p1, p2, side, prefix) {
-    const d1 = getOrCreatePlayer(p1.userId);
-    const d2 = getOrCreatePlayer(p2.userId);
+    const d1 = getOrCreatePlayer(p1.userId), d2 = getOrCreatePlayer(p2.userId);
     if (!d1 || !d2) return;
-    d1.coins -= ONLINE_MATCH_COST; d2.coins -= ONLINE_MATCH_COST;
-    saveDB();
+    d1.coins -= ONLINE_MATCH_COST; d2.coins -= ONLINE_MATCH_COST; saveDB();
     emitEconomy(p1, d1); emitEconomy(p2, d2);
-
     const [blueP, redP] = assignSides(p1, p2, side);
     const roomId = `${prefix}_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
     blueP.join(roomId); redP.join(roomId);
     socketToRoom.set(blueP.id, roomId); socketToRoom.set(redP.id, roomId);
-
-    const bStats = getOrCreatePlayer(blueP.userId);
-    const rStats = getOrCreatePlayer(redP.userId);
-
+    const bStats = getOrCreatePlayer(blueP.userId), rStats = getOrCreatePlayer(redP.userId);
     const state = {
       turn: 0, winner: null, walls: [], botTakeover: false,
       players: [
@@ -859,10 +850,9 @@ io.on('connection', (socket) => {
   }
 
   socket.on('accept_friend_game', ({ inviterId, side }) => {
-    const p1 = onlineUsers.get(normalizeUserId(inviterId));
-    const p2 = socket;
+    const p1 = onlineUsers.get(normalizeUserId(inviterId)), p2 = socket;
     if (!p1 || !p1.connected || !p1.userId || !p2.userId) return socket.emit('invite_error', { msg: 'دوستت آفلاین شده است.' });
-    const d1 = getOrCreatePlayer(p1.userId); const d2 = getOrCreatePlayer(p2.userId);
+    const d1 = getOrCreatePlayer(p1.userId), d2 = getOrCreatePlayer(p2.userId);
     if (!d1 || !d2 || d1.coins < ONLINE_MATCH_COST || d2.coins < ONLINE_MATCH_COST) return socket.emit('invite_error', { msg: `هر دو بازیکن باید حداقل ${ONLINE_MATCH_COST} سکه داشته باشند.` });
     createMatchRoom(p1, p2, side, 'priv');
   });
@@ -870,13 +860,11 @@ io.on('connection', (socket) => {
   socket.on('find_match', ({ side = 'random' } = {}) => {
     const me = socket.userId ? getOrCreatePlayer(socket.userId) : null;
     if (!me || me.coins < ONLINE_MATCH_COST) return socket.emit('match_error', { msg: `برای بازی آنلاین ${ONLINE_MATCH_COST} سکه لازم است.` });
-    const tc = 'random';
-    const queued = waitingPlayers[tc];
+    const tc = 'random', queued = waitingPlayers[tc];
     if (queued && queued.id !== socket.id && queued.connected && queued.userId) {
       const qData = getOrCreatePlayer(queued.userId);
       if (!qData || qData.coins < ONLINE_MATCH_COST) { delete waitingPlayers[tc]; waitingPlayers[tc] = socket; return; }
-      delete waitingPlayers[tc];
-      createMatchRoom(queued, socket, side, 'room');
+      delete waitingPlayers[tc]; createMatchRoom(queued, socket, side, 'room');
     } else {
       for (const k of Object.keys(waitingPlayers)) if (waitingPlayers[k]?.id === socket.id) delete waitingPlayers[k];
       waitingPlayers[tc] = socket;
@@ -895,11 +883,8 @@ io.on('connection', (socket) => {
     if (p.id !== socket.id || p.isBot) return;
     p.r = r; p.c = c;
     let rewardCoins = 0, winnerIsBot = false;
-    if (p.r === p.goal) {
-      st.winner = st.turn; room.finished = true;
-      const res = updateEloRatings(st.winner, room);
-      rewardCoins = res.rewardCoins; winnerIsBot = res.winnerIsBot;
-    } else st.turn = 1 - st.turn;
+    if (p.r === p.goal) { st.winner = st.turn; room.finished = true; const res = updateEloRatings(st.winner, room); rewardCoins = res.rewardCoins; winnerIsBot = res.winnerIsBot; }
+    else st.turn = 1 - st.turn;
     refreshRoomPlayersVip(room);
     io.to(roomId).emit('game_update', { ...st, rewardCoins, winnerIsBot });
     scheduleBotIfNeeded(roomId);
@@ -911,10 +896,8 @@ io.on('connection', (socket) => {
     const st = room.state;
     if (st.winner !== null) return;
     const p = st.players[st.turn];
-    if (p.id !== socket.id || p.isBot || p.walls <= 0) return;
-    if (!canPlaceWall(st, r, c, o)) return;
-    st.walls.push({ r, c, o, by: st.turn });
-    p.walls--; st.turn = 1 - st.turn;
+    if (p.id !== socket.id || p.isBot || p.walls <= 0 || !canPlaceWall(st, r, c, o)) return;
+    st.walls.push({ r, c, o, by: st.turn }); p.walls--; st.turn = 1 - st.turn;
     refreshRoomPlayersVip(room);
     io.to(roomId).emit('game_update', { ...st, rewardCoins: 0, winnerIsBot: false });
     scheduleBotIfNeeded(roomId);
@@ -929,34 +912,24 @@ io.on('connection', (socket) => {
     if (!rId) return;
     const room = rooms[rId];
     if (!room || room.finished) return;
-    const st = room.state;
-    const leavingSlot = st.players.findIndex(p => p.id === sock.id);
+    const st = room.state, leavingSlot = st.players.findIndex(p => p.id === sock.id);
     if (leavingSlot === -1) return;
     const remainingPlayer = st.players[1 - leavingSlot];
     if (!remainingPlayer || remainingPlayer.isBot) { room.finished = true; return; }
-    st.players[leavingSlot].isBot = true;
-    st.players[leavingSlot].isVip = false;
-    st.players[leavingSlot].name = 'ربات متوسط 🤖';
-    st.players[leavingSlot].avatar = 'bot';
+    st.players[leavingSlot].isBot = true; st.players[leavingSlot].isVip = false; st.players[leavingSlot].name = 'ربات متوسط 🤖'; st.players[leavingSlot].avatar = 'bot';
     st.botTakeover = true; room.botTakeover = true;
     refreshRoomPlayersVip(room);
     const remSock = onlineUsers.get(remainingPlayer.userId);
-    if (remSock) {
-      remSock.emit('opponent_left_bot_takeover', { message: 'حریف بازیو ترک کرد — ادامه بازی با ربات متوسط 🤖' });
-      remSock.emit('game_update', { ...st, rewardCoins: 0, winnerIsBot: false });
-    }
+    if (remSock) { remSock.emit('opponent_left_bot_takeover', { message: 'حریف بازیو ترک کرد — ادامه بازی با ربات متوسط 🤖' }); remSock.emit('game_update', { ...st, rewardCoins: 0, winnerIsBot: false }); }
     scheduleBotIfNeeded(rId);
   }
 
   socket.on('disconnect', () => {
     for (const k of Object.keys(waitingPlayers)) if (waitingPlayers[k]?.id === socket.id) delete waitingPlayers[k];
     handlePlayerExitRoom(socket);
-    if (socket.userId && onlineUsers.get(socket.userId)?.id === socket.id) {
-      onlineUsers.delete(socket.userId);
-      broadcastPresence();
-    }
+    if (socket.userId && onlineUsers.get(socket.userId)?.id === socket.id) { onlineUsers.delete(socket.userId); broadcastPresence(); }
   });
 });
 
 const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => console.log(`Quoridor Pro v4 running on port ${PORT}`));
+server.listen(PORT, () => console.log(`Quoridor Pro v4 + Admin running on port ${PORT}`));
