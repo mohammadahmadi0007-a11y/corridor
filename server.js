@@ -175,6 +175,15 @@ function serializeEconomy(p) {
 }
 function emitEconomy(socket, p) { if (socket && p) socket.emit('economy_sync', serializeEconomy(p)); }
 
+function ensureNotBannedSocket(socket, p, eventTarget = 'economy_error') {
+  if (!p || !p.banned) return true;
+  const msg = 'حساب شما مسدود است.';
+  socket.emit('account_banned', { msg, banned: true });
+  socket.emit(eventTarget, { msg });
+  try { socket.disconnect(true); } catch (_) {}
+  return false;
+}
+
 function requireAdminAuth(req, res, next) {
   if (!ADMIN_PASSWORD) return res.status(503).json({ ok: false, message: 'ADMIN_PASSWORD تنظیم نشده است.' });
   const auth = req.headers.authorization || '';
@@ -246,11 +255,19 @@ app.post('/api/admin/player/update', requireAdminAuth, (req, res) => {
   }
   if (typeof banned === 'boolean') {
     p.banned = banned;
-    if (banned) { const s = onlineUsers.get(p.userId); if (s) { s.emit('economy_error', { msg: 'حساب شما مسدود شد.' }); s.disconnect(true); } }
+    if (banned) {
+      for (const k of Object.keys(waitingPlayers)) if (waitingPlayers[k]?.userId === p.userId) delete waitingPlayers[k];
+      const s = onlineUsers.get(p.userId);
+      if (s) {
+        s.emit('account_banned', { msg: 'حساب شما مسدود شد.', banned: true });
+        s.emit('economy_error', { msg: 'حساب شما مسدود شد.' });
+        s.disconnect(true);
+      }
+    }
   }
   saveDB();
   writeAudit('PLAYER_UPDATE', `${p.userId} coins=${p.coins} vipUntil=${p.vipUntil} banned=${p.banned}`);
-  const s = onlineUsers.get(p.userId); if (s) emitEconomy(s, p);
+  const s = onlineUsers.get(p.userId); if (s && !p.banned) emitEconomy(s, p);
   res.json({ ok: true, player: serializeEconomy(p) });
 });
 
@@ -273,6 +290,7 @@ app.post('/api/admin/airdrop', requireAdminAuth, (req, res) => {
   const msg = String(req.body?.message || '').trim();
   let affected = 0;
   for (const p of playersDB.values()) {
+    if (p.banned) continue;
     const isOn = onlineUsers.has(p.userId);
     if (target === 'online' && !isOn) continue;
     if (target === 'vip' && !isVipActive(p)) continue;
@@ -379,7 +397,7 @@ function refreshRoomPlayersVip(room) {
 function xpNeededFor(lvl) { return 100 + (lvl - 1) * 20; }
 
 function addServerXp(p, amount) {
-  if (!p || p.level >= 500) return false;
+  if (!p || p.banned || p.level >= 500) return false;
   p.xp += amount;
   let leveled = false;
   while (p.level < 500 && p.xp >= xpNeededFor(p.level)) {
@@ -393,17 +411,17 @@ function updateEloRatings(winnerSlot, room) {
   if (winnerP.isBot) {
     if (!loserP.isBot && loserP.userId) {
       const l = playersDB.get(loserP.userId);
-      if (l) { l.losses += 1; addServerXp(l, 5); const s = onlineUsers.get(loserP.userId); if (s) { emitEconomy(s, l); s.emit('my_elo_update', { elo: l.elo, wins: l.wins, losses: l.losses }); } }
+      if (l && !l.banned) { l.losses += 1; addServerXp(l, 5); const s = onlineUsers.get(loserP.userId); if (s) { emitEconomy(s, l); s.emit('my_elo_update', { elo: l.elo, wins: l.wins, losses: l.losses }); } }
     }
     saveDB(); return { rewardCoins: 0, winnerIsBot: true };
   }
   const w = playersDB.get(winnerP.userId);
-  if (!w) return { rewardCoins: 0, winnerIsBot: false };
+  if (!w || w.banned) return { rewardCoins: 0, winnerIsBot: false };
   const winReward = ONLINE_WIN_COINS + (isVipActive(w) ? Math.round(ONLINE_WIN_COINS * 0.1) : 0);
   w.coins += winReward; w.wins += 1; addServerXp(w, 40);
   if (!loserP.isBot && loserP.userId) {
     const l = playersDB.get(loserP.userId);
-    if (l) {
+    if (l && !l.banned) {
       const K = 32, expW = 1 / (1 + Math.pow(10, (l.elo - w.elo) / 400));
       w.elo = Math.max(100, Math.round(w.elo + K * (1 - expW)));
       l.elo = Math.max(100, Math.round(l.elo + K * (0 - (1 - expW))));
@@ -497,7 +515,7 @@ function tryApplyReferral(inviterRawId, newUserKey, isNew) {
   const pair = `${invKey}:${newUserKey}`;
   if (rewardedReferrals.has(pair)) return false;
   const inviter = playersDB.get(invKey), invited = playersDB.get(newUserKey);
-  if (!inviter || !invited || invited.referredBy) return false;
+  if (!inviter || !invited || invited.referredBy || inviter.banned || invited.banned) return false;
   rewardedReferrals.add(pair); invited.referredBy = invKey;
   inviter.coins += REFERRAL_REWARD; invited.coins += REFERRAL_REWARD; saveDB();
   const s1 = onlineUsers.get(invKey), s2 = onlineUsers.get(newUserKey);
@@ -592,7 +610,12 @@ io.on('connection', (socket) => {
     if (cleanName.length < 2) return socket.emit('register_error', { msg: 'نام کاربری باید حداقل ۲ حرف باشد.' });
     if (!isValidPublicCode(cleanCode)) return socket.emit('register_error', { msg: 'شناسه باید یک حرف بزرگ انگلیسی و ۵ رقم باشد (مثلاً A12345).' });
     const existing = playersDB.get(key);
-    if (existing?.banned) return socket.emit('register_error', { msg: 'حساب شما مسدود است.' });
+    if (existing?.banned) {
+      socket.emit('account_banned', { msg: 'حساب شما مسدود است.', banned: true });
+      socket.emit('register_error', { msg: 'حساب شما مسدود است.' });
+      try { socket.disconnect(true); } catch (_) {}
+      return;
+    }
     if (existing && existing.publicCode && existing.publicCode !== cleanCode) return socket.emit('register_error', { msg: `شناسه شما (${existing.publicCode}) ثابت است.` });
     const nameKey = normalizeNameKey(cleanName);
     if (isNameTaken(nameKey, key)) return socket.emit('register_error', { msg: 'این نام کاربری قبلاً انتخاب شده است!' });
@@ -627,7 +650,7 @@ io.on('connection', (socket) => {
     const key = normalizeUserId(userId || socket.id);
     const p = playersDB.get(key);
     if (!p || !p.publicCode || !p.name) return socket.emit('require_registration');
-    if (p.banned) { socket.emit('economy_error', { msg: 'حساب شما مسدود است.' }); return socket.disconnect(true); }
+    if (!ensureNotBannedSocket(socket, p)) return;
     socket.userId = p.userId; onlineUsers.set(p.userId, socket);
     emitEconomy(socket, p);
     socket.emit('my_elo_update', { elo: p.elo, wins: p.wins, losses: p.losses });
@@ -638,7 +661,7 @@ io.on('connection', (socket) => {
   socket.on('redeem_promo', ({ code }) => {
     if (!socket.userId) return;
     const p = getOrCreatePlayer(socket.userId);
-    if (!p || p.banned) return;
+    if (!ensureNotBannedSocket(socket, p)) return;
     const clean = String(code || '').trim().toUpperCase();
     const pr = promoCodes.get(clean);
     if (!pr) return socket.emit('economy_error', { msg: 'کد هدیه معتبر نیست.' });
@@ -661,7 +684,8 @@ io.on('connection', (socket) => {
     if (!socket.userId) return;
     const id = Number(avatarId);
     if (!Object.prototype.hasOwnProperty.call(AVATAR_PRICES, id)) return socket.emit('economy_error', { msg: 'آواتار نامعتبر است.' });
-    const p = getOrCreatePlayer(socket.userId); if (!p || p.banned) return;
+    const p = getOrCreatePlayer(socket.userId);
+    if (!ensureNotBannedSocket(socket, p)) return;
     if (p.ownedAvatars.includes(id) || AVATAR_PRICES[id] === 0) {
       if (!p.ownedAvatars.includes(id)) p.ownedAvatars.push(id);
       p.avatar = id; saveDB(); emitEconomy(socket, p); return socket.emit('economy_notice', { msg: 'آواتار فعال شد ✅' });
@@ -680,7 +704,8 @@ io.on('connection', (socket) => {
     if (isNameTaken(nameKey, socket.userId)) return socket.emit('economy_error', { msg: 'این نام کاربری قبلاً انتخاب شده است!' });
     pendingNameLocks.add(nameKey);
     try {
-      const p = getOrCreatePlayer(socket.userId); if (!p || p.banned) return;
+      const p = getOrCreatePlayer(socket.userId);
+      if (!ensureNotBannedSocket(socket, p)) return;
       const cost = p.renameCount === 0 ? RENAME_FIRST_COST : RENAME_NEXT_COST;
       if (p.coins < cost) return socket.emit('economy_error', { msg: `سکه کافی نیست! (${cost} سکه لازم است)` });
       if (p.name) usedNames.delete(normalizeNameKey(p.name));
@@ -691,17 +716,27 @@ io.on('connection', (socket) => {
 
   socket.on('report_bot_win', ({ elo }) => {
     if (!socket.userId) return;
-    const p = getOrCreatePlayer(socket.userId); if (!p || p.banned) return;
+    const p = getOrCreatePlayer(socket.userId);
+    if (!ensureNotBannedSocket(socket, p)) return;
     const botElo = Number(elo) || 1275;
     addServerXp(p, botElo <= 950 ? 15 : botElo <= 1550 ? 25 : 35);
     saveDB(); emitEconomy(socket, p);
   });
 
   socket.on('referral_joined', () => {});
-  socket.on('friend_request', ({ toUserId, from }) => { const t = onlineUsers.get(normalizeUserId(toUserId)); if (t) t.emit('friend_request_received', { from }); });
-  socket.on('friend_accept', ({ toUserId, by }) => { const t = onlineUsers.get(normalizeUserId(toUserId)); if (t) t.emit('friend_accepted', { friend: by }); });
+  socket.on('friend_request', ({ toUserId, from }) => {
+    const me = socket.userId ? getOrCreatePlayer(socket.userId) : null;
+    if (!ensureNotBannedSocket(socket, me)) return;
+    const t = onlineUsers.get(normalizeUserId(toUserId)); if (t) t.emit('friend_request_received', { from });
+  });
+  socket.on('friend_accept', ({ toUserId, by }) => {
+    const me = socket.userId ? getOrCreatePlayer(socket.userId) : null;
+    if (!ensureNotBannedSocket(socket, me)) return;
+    const t = onlineUsers.get(normalizeUserId(toUserId)); if (t) t.emit('friend_accepted', { friend: by });
+  });
   socket.on('invite_friend_game', ({ toUserId, from, side }) => {
     const me = socket.userId ? getOrCreatePlayer(socket.userId) : null;
+    if (!ensureNotBannedSocket(socket, me, 'invite_error')) return;
     if (!me || me.coins < ONLINE_MATCH_COST) return socket.emit('invite_error', { msg: `برای بازی آنلاین ${ONLINE_MATCH_COST} سکه لازم است.` });
     const t = onlineUsers.get(normalizeUserId(toUserId));
     if (t && t.connected) t.emit('game_invite_received', { from, side: side || 'random' });
@@ -710,7 +745,7 @@ io.on('connection', (socket) => {
 
   function createMatchRoom(p1, p2, side, prefix) {
     const d1 = getOrCreatePlayer(p1.userId), d2 = getOrCreatePlayer(p2.userId);
-    if (!d1 || !d2) return;
+    if (!d1 || !d2 || d1.banned || d2.banned) return;
     d1.coins -= ONLINE_MATCH_COST; d2.coins -= ONLINE_MATCH_COST; saveDB();
     emitEconomy(p1, d1); emitEconomy(p2, d2);
     const [blueP, redP] = assignSides(p1, p2, side);
@@ -734,17 +769,21 @@ io.on('connection', (socket) => {
     const p1 = onlineUsers.get(normalizeUserId(inviterId)), p2 = socket;
     if (!p1 || !p1.connected || !p1.userId || !p2.userId) return socket.emit('invite_error', { msg: 'دوستت آفلاین شده است.' });
     const d1 = getOrCreatePlayer(p1.userId), d2 = getOrCreatePlayer(p2.userId);
+    if (!ensureNotBannedSocket(p2, d2, 'invite_error')) return;
+    if (d1?.banned) return socket.emit('invite_error', { msg: 'حساب دعوت‌کننده مسدود است.' });
     if (!d1 || !d2 || d1.coins < ONLINE_MATCH_COST || d2.coins < ONLINE_MATCH_COST) return socket.emit('invite_error', { msg: `هر دو بازیکن باید حداقل ${ONLINE_MATCH_COST} سکه داشته باشند.` });
     createMatchRoom(p1, p2, side, 'priv');
   });
 
   socket.on('find_match', ({ side = 'random' } = {}) => {
     const me = socket.userId ? getOrCreatePlayer(socket.userId) : null;
+    if (!ensureNotBannedSocket(socket, me, 'match_error')) return;
     if (!me || me.coins < ONLINE_MATCH_COST) return socket.emit('match_error', { msg: `برای بازی آنلاین ${ONLINE_MATCH_COST} سکه لازم است.` });
     const tc = 'random', queued = waitingPlayers[tc];
     if (queued && queued.id !== socket.id && queued.connected && queued.userId) {
       const qData = getOrCreatePlayer(queued.userId);
-      if (!qData || qData.coins < ONLINE_MATCH_COST) { delete waitingPlayers[tc]; waitingPlayers[tc] = socket; return; }
+      if (!qData || qData.banned) { delete waitingPlayers[tc]; waitingPlayers[tc] = socket; return; }
+      if (qData.coins < ONLINE_MATCH_COST) { delete waitingPlayers[tc]; waitingPlayers[tc] = socket; return; }
       delete waitingPlayers[tc]; createMatchRoom(queued, socket, side, 'room');
     } else {
       for (const k of Object.keys(waitingPlayers)) if (waitingPlayers[k]?.id === socket.id) delete waitingPlayers[k];
@@ -756,6 +795,8 @@ io.on('connection', (socket) => {
   socket.on('leave_match', ({ roomId }) => handlePlayerExitRoom(socket, roomId));
 
   socket.on('move', ({ roomId, r, c }) => {
+    const me = socket.userId ? getOrCreatePlayer(socket.userId) : null;
+    if (!ensureNotBannedSocket(socket, me, 'match_error')) return;
     const room = rooms[roomId]; if (!room || room.finished) return;
     const st = room.state; if (st.winner !== null) return;
     const p = st.players[st.turn]; if (p.id !== socket.id || p.isBot) return;
@@ -769,6 +810,8 @@ io.on('connection', (socket) => {
   });
 
   socket.on('place_wall', ({ roomId, r, c, o }) => {
+    const me = socket.userId ? getOrCreatePlayer(socket.userId) : null;
+    if (!ensureNotBannedSocket(socket, me, 'match_error')) return;
     const room = rooms[roomId]; if (!room || room.finished) return;
     const st = room.state; if (st.winner !== null) return;
     const p = st.players[st.turn]; if (p.id !== socket.id || p.isBot || p.walls <= 0 || !canPlaceWall(st, r, c, o)) return;
