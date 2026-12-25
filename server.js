@@ -418,6 +418,36 @@ function assignSides(p1, p2, preferredSide) {
   return Math.random() < 0.5 ? [p1, p2] : [p2, p1];
 }
 
+function tryApplyReferral(inviterRawId, newUserKey, isNewUserRegistration) {
+  if (!isNewUserRegistration) return false;
+  const invKey = normalizeUserId(inviterRawId);
+  if (!invKey || !newUserKey || invKey === newUserKey) return false;
+  const pairKey = `${invKey}:${newUserKey}`;
+  if (rewardedReferrals.has(pairKey)) return false;
+
+  const inviter = playersDB.get(invKey);
+  const invited = playersDB.get(newUserKey);
+  if (!inviter || !invited || invited.referredBy) return false;
+
+  rewardedReferrals.add(pairKey);
+  invited.referredBy = invKey;
+  inviter.coins += REFERRAL_REWARD;
+  invited.coins += REFERRAL_REWARD;
+  saveDB();
+
+  const inviterSock = onlineUsers.get(invKey);
+  const invitedSock = onlineUsers.get(newUserKey);
+  if (inviterSock) {
+    emitEconomy(inviterSock, inviter);
+    inviterSock.emit('referral_reward', { amount: REFERRAL_REWARD, from: invited.publicCode, role: 'inviter' });
+  }
+  if (invitedSock) {
+    emitEconomy(invitedSock, invited);
+    invitedSock.emit('referral_reward', { amount: REFERRAL_REWARD, from: inviter.publicCode, role: 'invited' });
+  }
+  return true;
+}
+
 function applyVerifiedPayment(invoiceId) {
   const inv = pendingInvoices.get(invoiceId);
   if (!inv || inv.paid) return null;
@@ -627,7 +657,7 @@ app.post('/api/bale/webhook', async (req, res) => {
 io.on('connection', (socket) => {
   socket.userId = null;
 
-  socket.on('register_player', ({ userId, name, publicCode }) => {
+  socket.on('register_player', ({ userId, name, publicCode, inviterId }) => {
     const cleanName = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 16);
     const cleanCode = String(publicCode || '').trim().toUpperCase();
     const key = normalizeUserId(userId || socket.id);
@@ -679,8 +709,15 @@ io.on('connection', (socket) => {
         saveDB();
         socket.userId = key;
         onlineUsers.set(key, socket);
-        socket.emit('register_ok', serializeEconomy(rec));
-        socket.emit('my_elo_update', { elo: rec.elo, wins: rec.wins, losses: rec.losses });
+
+        // اعمال جایزه ۳۰ سکه برای هر دو طرف فقط برای کاربر جدید
+        if (inviterId) {
+          tryApplyReferral(inviterId, key, true);
+        }
+
+        const updatedRec = playersDB.get(key);
+        socket.emit('register_ok', serializeEconomy(updatedRec));
+        socket.emit('my_elo_update', { elo: updatedRec.elo, wins: updatedRec.wins, losses: updatedRec.losses });
         broadcastPresence();
       } else {
         if (existing.name && normalizeNameKey(existing.name) !== nameKey) {
@@ -771,24 +808,8 @@ io.on('connection', (socket) => {
     saveDB(); emitEconomy(socket, p);
   });
 
-  socket.on('referral_joined', ({ inviterId, newUserId }) => {
-    const invKey = normalizeUserId(inviterId);
-    const newKey = normalizeUserId(newUserId);
-    if (!invKey || !newKey || invKey === newKey) return;
-    const pairKey = `${invKey}:${newKey}`;
-    if (rewardedReferrals.has(pairKey)) return;
-    const inviter = playersDB.get(invKey);
-    const invited = playersDB.get(newKey);
-    if (!inviter || !invited || invited.referredBy) return;
-    rewardedReferrals.add(pairKey);
-    invited.referredBy = invKey;
-    inviter.coins += REFERRAL_REWARD;
-    invited.coins += REFERRAL_REWARD;
-    saveDB();
-    const inviterSock = onlineUsers.get(invKey);
-    const invitedSock = onlineUsers.get(newKey);
-    if (inviterSock) { emitEconomy(inviterSock, inviter); inviterSock.emit('referral_reward', { amount: REFERRAL_REWARD, from: invited.publicCode }); }
-    if (invitedSock) { emitEconomy(invitedSock, invited); invitedSock.emit('referral_reward', { amount: REFERRAL_REWARD, from: inviter.publicCode }); }
+  socket.on('referral_joined', () => {
+    // جایزه دعوت فقط هنگام ثبت‌نام اولیه در register_player پرداخت می‌شود تا باگ نگیرد
   });
 
   socket.on('friend_request', ({ toUserId, from }) => {
