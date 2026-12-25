@@ -535,7 +535,40 @@
   <div class="modal-bg" id="buyConfirmModal" style="z-index:3500;"><div class="confirm-box"><div class="confirm-av av-sprite" id="confirmAvPreview"></div><div id="confirmAvText" style="font-size:13px;font-weight:800;color:#f8fafc;"></div><div class="confirm-btns"><button class="btn-buy-yes" onclick="confirmBuyAvatar()">خرید</button><button class="btn-buy-no" onclick="closeBuyConfirm()">انصراف</button></div></div></div>
   <div class="modal-bg" id="winModal"><div class="go-card"><div id="winTitle" style="font-size:26px;font-weight:900;">Blue wins</div><div id="winReward" style="font-size:12px;color:var(--gold);font-weight:800;margin-top:6px;"></div><div class="go-stats"><div><small>MOVES</small><div id="goMoves" style="font-size:18px;font-weight:900;">0</div></div><div><small>WALLS</small><div id="goWalls" style="font-size:18px;font-weight:900;">0·0</div></div><div><small>TURNS</small><div id="goTurns" style="font-size:18px;font-weight:900;">0/0</div></div></div><div class="post-chat-box" id="postChatBox" style="display:none;"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;"><span style="font-size:11px;font-weight:800;color:var(--gold);">چت آخر بازی با حریف</span><span class="post-chat-timer" id="postChatTimer">01:30</span></div><div class="post-chat-log" id="postChatLog"></div><div class="inp-row" style="margin-top:0;"><input id="postChatInp" type="text" placeholder="پیام..." /><button class="btn-sm gold" onclick="sendPostChat()">ارسال</button></div></div><button class="go-play-btn" onclick="stopPostChatTimer();closeWin();restartCurrent();">↻ Play again</button><button class="go-home-btn" onclick="stopPostChatTimer();closeWin();openScreen('home');">Home</button></div></div>
 
+  <!-- قفل تمام‌صفحه حساب مسدودشده -->
+  <div id="banOverlay" style="display:none;position:fixed;inset:0;background:rgba(6,11,22,0.97);z-index:999999;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;color:#fff;">
+    <div style="font-size:52px;margin-bottom:12px;">⛔</div>
+    <h2 style="margin:0 0 10px;color:#f87171;">حساب شما مسدود شده است</h2>
+    <p id="banOverlayMsg" style="margin:0 0 18px;color:#cbd5e1;font-size:14px;max-width:320px;line-height:1.8;">
+      دسترسی شما به بازی آنلاین، آفلاین و امکانات حساب توسط مدیریت محدود شده است.
+    </p>
+    <button onclick="location.reload()" style="background:#2563eb;color:#fff;border:none;border-radius:12px;padding:10px 22px;font-size:14px;font-weight:700;cursor:pointer;">
+      بررسی مجدد
+    </button>
+  </div>
+
   <script>
+    window.QP_BANNED = false;
+
+    function applyBanLock(msg) {
+      window.QP_BANNED = true;
+      stopLobbyTimer();
+      stopPostChatTimer();
+      const ov = document.getElementById('banOverlay');
+      const txt = document.getElementById('banOverlayMsg');
+      if (txt && msg) txt.textContent = msg;
+      if (ov) ov.style.display = 'flex';
+      document.querySelectorAll('button').forEach(btn => {
+        if (!ov || !ov.contains(btn)) btn.disabled = true;
+      });
+      if (socket) {
+        try {
+          if (socket.io && socket.io.opts) socket.io.opts.reconnection = false;
+          socket.disconnect();
+        } catch (_) {}
+      }
+    }
+
     const ONLINE_MATCH_COST = 15, BASE_START_COINS = 100, REFERRAL_REWARD = 30;
     const COL_LABELS = ['i','h','g','f','e','d','c','b','a'], COL_X = [6.1,28.1,50,71.9,93.9], ROW_Y = [7.3,35.8,64.2,92.7];
     const FREE_EMOJIS = ['😍','😅'], FREE_PHRASES = ['سلام','زودباش'];
@@ -589,7 +622,6 @@
     let sfxEnabled = localStorage.getItem('qp_sfx_enabled') !== '0';
     let lang = localStorage.getItem('qp_lang') === 'en' ? 'en' : 'fa';
 
-    // جداسازی و ریست جایزه روزانه برای هر اکانت از روز ۱
     const dailyStreakKey = () => `qp_daily_idx_${myPlayerId}`;
     const dailyTsKey = () => `qp_daily_ts_${myPlayerId}`;
     if (localStorage.getItem('qp_daily_reset_v4') !== '1') {
@@ -795,7 +827,7 @@
     }
 
     function hasEnoughOnlineCoins() { if (coins < ONLINE_MATCH_COST) { playSfx('error'); showToast(`حداقل ${ONLINE_MATCH_COST} سکه لازم است!`, '#fde047', 4500); openCoinShop('coins'); return false; } return true; }
-    function tryOpenCreateLobby() { if (hasEnoughOnlineCoins()) openCreateLobbyModal(); }
+    function tryOpenCreateLobby() { if (window.QP_BANNED) return applyBanLock(); if (hasEnoughOnlineCoins()) openCreateLobbyModal(); }
     function xpNeededFor(lvl) { return 100 + (lvl - 1) * 20; }
     function closeLevelUp() { document.getElementById('levelUpOverlay').style.display = 'none'; }
 
@@ -817,7 +849,7 @@
     function closeCreateLobbyModal() { document.getElementById('createLobbyModal').style.display = 'none'; }
     function selectOnlineSide(side) { selectedOnlineSide = side; ['Random','Red','Blue'].forEach(x=>document.getElementById('clSide'+x).classList.toggle('active', side===x.toLowerCase())); }
     function togglePrivateRoom() { isPrivateRoom = !isPrivateRoom; document.getElementById('privateRoomSwitch').classList.toggle('on', isPrivateRoom); }
-    function submitCreateLobby() { if (!hasEnoughOnlineCoins()) return; closeCreateLobbyModal(); if (isPrivateRoom) openPrivateLobby(); else startOnline(selectedOnlineSide); }
+    function submitCreateLobby() { if (window.QP_BANNED) return applyBanLock(); if (!hasEnoughOnlineCoins()) return; closeCreateLobbyModal(); if (isPrivateRoom) openPrivateLobby(); else startOnline(selectedOnlineSide); }
 
     function getInviteLink() { return `https://ble.ir/${botUsername}?start=ref_${encodeURIComponent(myPlayerId)}`; }
     function shareInvite(platform) {
@@ -978,10 +1010,12 @@
     let lastUpdateMeta={rewardCoins:0,winnerIsBot:false};
     if(socket){
       socket.on('connect',()=>{
+        if (window.QP_BANNED) return applyBanLock();
         if(pendingRegisterName&&pendingRegisterCode)socket.emit('register_player',{userId:myPlayerId,name:pendingRegisterName,publicCode:pendingRegisterCode,inviterId:pendingInviterId});
         else if(nameSet&&playerName&&myPublicCode)socket.emit('auth',{userId:myPlayerId,name:playerName});
         socket.emit('get_online_users');
       });
+      socket.on('account_banned',d=>{applyBanLock(d?.msg||'حساب شما مسدود است.');});
       socket.on('require_registration',()=>{
         nameSet=false; playerName=''; myPublicCode=''; saveEconomy();
         document.getElementById('welcomeModal').style.display='flex';
@@ -993,7 +1027,7 @@
         document.getElementById('welcomeModal').style.display='flex'; playSfx('error'); showToast(msg||'نام یا شناسه تکراری است.','#fde047',4500);
       });
       socket.on('register_ok',d=>{ finishLocalRegistration(d.name||pendingRegisterName,d.publicCode); showToast(`خوش آمدی! شناسه ثابت شما: ${myPublicCode}`,'#fde047',4500); });
-      socket.on('economy_sync',d=>{if(d.name){playerName=d.name;nameSet=true;}if(d.publicCode){myPublicCode=d.publicCode;localStorage.setItem('qp_public_code',myPublicCode);}playerAvatarId=d.avatar??0;ownedAvatars=d.ownedAvatars||[0,10];coins=d.coins??coins;isVip=Boolean(d.isVip);vipDays=d.vipDays??0;giftsReceived=d.giftsReceived||giftsReceived;renameCount=d.renameCount??renameCount;myElo=d.elo||myElo;stats={wins:d.wins??stats.wins,losses:d.losses??stats.losses};level=d.level||level;xp=d.xp??xp;saveEconomy();syncPlayerUI();checkBalePaymentConfig();});
+      socket.on('economy_sync',d=>{if(d && d.banned){applyBanLock('حساب شما مسدود است.');return;}if(d.name){playerName=d.name;nameSet=true;}if(d.publicCode){myPublicCode=d.publicCode;localStorage.setItem('qp_public_code',myPublicCode);}playerAvatarId=d.avatar??0;ownedAvatars=d.ownedAvatars||[0,10];coins=d.coins??coins;isVip=Boolean(d.isVip);vipDays=d.vipDays??0;giftsReceived=d.giftsReceived||giftsReceived;renameCount=d.renameCount??renameCount;myElo=d.elo||myElo;stats={wins:d.wins??stats.wins,losses:d.losses??stats.losses};level=d.level||level;xp=d.xp??xp;saveEconomy();syncPlayerUI();checkBalePaymentConfig();});
       socket.on('vip_gift_received',g=>{playVictoryWaveMusic();showToast(`🎁 ${g.fromName||g.fromCode} (${g.fromCode||''}) برای شما ${g.vipDays} روز VIP هدیه داد!`,'#fde047',6500);});
       socket.on('opponent_left_bot_takeover',({message})=>{playSfx('error');showToast(message||'حریف بازیو ترک کرد','#fde047',5500);});
       socket.on('economy_error',({msg})=>{playSfx('error');showToast(msg);});
@@ -1021,19 +1055,19 @@
     let userSide='blue',botElo=1275,gameMode='bot',wallMode=null,roomId=null,myIndex=0,gs=null,movesHistory=[],lobbyTimerId=null,lobbySeconds=0;
     function isFlipped(){return gameMode!=='local'&&myIndex===1;}
     function getBotTier(elo){if(elo<=950)return{key:'easy',label:'آسان',xp:15,desc:'ربات آسان: دیوارگذاری گهگاه +15 XP'};if(elo<=1550)return{key:'mid',label:'متوسط',xp:25,desc:'ربات متوسط: دیوارگذاری هدفمند +25 XP'};return{key:'hard',label:'سخت',xp:35,desc:'ربات سخت: اسکن کامل و بلوک حرفه‌ای +35 XP'};}
-    function openScreen(n){document.querySelectorAll('.app .screen').forEach(s=>s.classList.remove('active'));document.getElementById('screen-'+n)?.classList.add('active');}
+    function openScreen(n){if(window.QP_BANNED)return applyBanLock();document.querySelectorAll('.app .screen').forEach(s=>s.classList.remove('active'));document.getElementById('screen-'+n)?.classList.add('active');}
     function selectSide(s){userSide=s;document.getElementById('pickBlue').classList.toggle('sel-blue',s==='blue');document.getElementById('pickRed').classList.toggle('sel-red',s==='red');}
     function updateElo(v){botElo=+v;document.getElementById('eloDisplay').textContent=botElo;const t=getBotTier(botElo);const b=document.getElementById('tierBadge');b.textContent=t.label;b.className='tier-badge '+t.key;document.getElementById('tierDesc').textContent=t.desc;}
     function stopLobbyTimer(){clearInterval(lobbyTimerId);lobbyTimerId=null;}
     function formatTime(s){return `${Math.floor(s/60)}:${s%60<10?'0':''}${s%60}`;}
-    function startOnline(side='random'){if(!hasEnoughOnlineCoins()||!socket)return;gameMode='online';lobbySeconds=0;openScreen('lobby');stopLobbyTimer();lobbyTimerId=setInterval(()=>{lobbySeconds++;document.getElementById('lobbyTimer').textContent=formatTime(lobbySeconds);},1000);socket.emit('find_match',{side});}
+    function startOnline(side='random'){if(window.QP_BANNED)return applyBanLock();if(!hasEnoughOnlineCoins()||!socket)return;gameMode='online';lobbySeconds=0;openScreen('lobby');stopLobbyTimer();lobbyTimerId=setInterval(()=>{lobbySeconds++;document.getElementById('lobbyTimer').textContent=formatTime(lobbySeconds);},1000);socket.emit('find_match',{side});}
     function cancelLobby(){stopLobbyTimer();socket?.emit('cancel_match');openScreen('home');}
 
     function playVsCurtain(oppText,oppAv,oppElo,oppWr,youText,youAv,onDone){const vs=document.getElementById('screen-vs');document.getElementById('vsOppName').textContent=oppText;applyAvatarToEl(document.getElementById('vsOppAvatar'),oppAv);document.getElementById('vsOppElo').textContent=oppElo||'—';document.getElementById('vsOppWr').textContent=oppWr||'—';document.getElementById('vsYouName').textContent=youText;document.getElementById('vsYouLvl').textContent=level;applyAvatarToEl(document.getElementById('vsYouAvatar'),youAv);vs.classList.remove('in','out');vs.classList.add('active');requestAnimationFrame(()=>requestAnimationFrame(()=>vs.classList.add('in')));setTimeout(()=>{vs.classList.remove('in');vs.classList.add('out');setTimeout(()=>{vs.classList.remove('active','out');onDone?.();},680);},2000);}
     function newState(){const t=getBotTier(botElo),nm=playerName||'Player',oppNm=gameMode==='bot'?`Bot (${t.label})`:(localOppName||'Player 2'),oppAv=gameMode==='bot'?'bot':localOppAvatarId;return{turn:0,winner:null,walls:[],players:[{name:userSide==='blue'||gameMode!=='bot'?nm:oppNm,publicCode:userSide==='blue'||gameMode!=='bot'?myPublicCode:'BOT',avatar:userSide==='blue'||gameMode!=='bot'?playerAvatarId:oppAv,r:8,c:4,walls:10,goal:0,color:'blue',isVip:userSide==='blue'||gameMode!=='bot'?isVip:false},{name:gameMode==='bot'?(userSide==='blue'?oppNm:nm):oppNm,publicCode:gameMode==='bot'?(userSide==='blue'?'BOT':myPublicCode):'LOCAL',avatar:gameMode==='bot'?(userSide==='blue'?oppAv:playerAvatarId):oppAv,r:0,c:4,walls:10,goal:8,color:'red',isVip:gameMode==='bot'?(userSide==='blue'?false:isVip):false}]};}
-    function startBotGame(){gameMode='bot';myIndex=userSide==='blue'?0:1;gs=newState();movesHistory=[];wallMode=null;dragWall=null;document.getElementById('gameModeTitle').textContent=`VS BOT (${getBotTier(botElo).label})`;document.getElementById('btnAddFriend').style.display='none';openScreen('game');render();playVsCurtain(`Bot (${getBotTier(botElo).label})`,'bot',botElo,'—',playerName||'Player',playerAvatarId,()=>{if(gs.turn!==myIndex)setTimeout(botMove,450);});}
-    function startLocal(){const v=document.getElementById('localOppNameInp').value.trim();if(v)localOppName=v;saveEconomy();closeLocalSetup();gameMode='local';myIndex=0;gs=newState();movesHistory=[];wallMode=null;dragWall=null;document.getElementById('gameModeTitle').textContent='LOCAL 2P';document.getElementById('btnAddFriend').style.display='none';openScreen('game');render();playVsCurtain(localOppName,localOppAvatarId,'1000','—',playerName||'Player',playerAvatarId);}
-    function restartCurrent(){if(gameMode==='bot')startBotGame();else if(gameMode==='local')openLocalSetup();else openCreateLobbyModal();}
+    function startBotGame(){if(window.QP_BANNED)return applyBanLock();gameMode='bot';myIndex=userSide==='blue'?0:1;gs=newState();movesHistory=[];wallMode=null;dragWall=null;document.getElementById('gameModeTitle').textContent=`VS BOT (${getBotTier(botElo).label})`;document.getElementById('btnAddFriend').style.display='none';openScreen('game');render();playVsCurtain(`Bot (${getBotTier(botElo).label})`,'bot',botElo,'—',playerName||'Player',playerAvatarId,()=>{if(gs.turn!==myIndex)setTimeout(botMove,450);});}
+    function startLocal(){if(window.QP_BANNED)return applyBanLock();const v=document.getElementById('localOppNameInp').value.trim();if(v)localOppName=v;saveEconomy();closeLocalSetup();gameMode='local';myIndex=0;gs=newState();movesHistory=[];wallMode=null;dragWall=null;document.getElementById('gameModeTitle').textContent='LOCAL 2P';document.getElementById('btnAddFriend').style.display='none';openScreen('game');render();playVsCurtain(localOppName,localOppAvatarId,'1000','—',playerName||'Player',playerAvatarId);}
+    function restartCurrent(){if(window.QP_BANNED)return applyBanLock();if(gameMode==='bot')startBotGame();else if(gameMode==='local')openLocalSetup();else openCreateLobbyModal();}
 
     function wallBlocks(walls,r1,c1,r2,c2){for(const w of walls){if(w.o==='h'){if(((r1===w.r&&r2===w.r+1)||(r2===w.r&&r1===w.r+1))&&(c1===w.c||c1===w.c+1))return true;}else{if(((c1===w.c&&c2===w.c+1)||(c2===w.c&&c1===w.c+1))&&(r1===w.r||r1===w.r+1))return true;}}return false;}
     function shortestDist(walls,sr,sc,goalRow){const dist=Array.from({length:9},()=>Array(9).fill(999)),q=[[sr,sc]];dist[sr][sc]=0;while(q.length){const[r,c]=q.shift();if(r===goalRow)return dist[r][c];for(const[dr,dc]of[[-1,0],[1,0],[0,-1],[0,1]]){const nr=r+dr,nc=c+dc;if(nr>=0&&nr<9&&nc>=0&&nc<9&&dist[nr][nc]===999&&!wallBlocks(walls,r,c,nr,nc)){dist[nr][nc]=dist[r][c]+1;q.push([nr,nc]);}}}return 999;}
@@ -1041,11 +1075,12 @@
     function canPlaceWall(st,r,c,o){if(r<0||r>7||c<0||c>7)return false;for(const w of st.walls){if(w.r===r&&w.c===c)return false;if(o==='h'&&w.o==='h'&&w.r===r&&Math.abs(w.c-c)===1)return false;if(o==='v'&&w.o==='v'&&w.c===c&&Math.abs(w.r-r)===1)return false;}const tw=[...st.walls,{r,c,o}];return shortestDist(tw,st.players[0].r,st.players[0].c,0)<999&&shortestDist(tw,st.players[1].r,st.players[1].c,8)<999;}
     function coordName(r,c){return COL_LABELS[c]+(9-r);}
 
-    function onCellClick(r,c){if(!gs||gs.winner!==null||(gameMode!=='local'&&gs.turn!==myIndex)||wallMode||!getValidMoves(gs,gs.turn).some(([mr,mc])=>mr===r&&mc===c))return;const cur=gs.turn;gs.players[cur].r=r;gs.players[cur].c=c;movesHistory.push({text:coordName(r,c),p:cur});playSfx('move');if(gameMode==='online'&&socket){if(gs.players[cur].r===gs.players[cur].goal)gs.winner=cur;else gs.turn=1-cur;render();socket.emit('move',{roomId,r,c});}else endTurn();}
+    function onCellClick(r,c){if(window.QP_BANNED||!gs||gs.winner!==null||(gameMode!=='local'&&gs.turn!==myIndex)||wallMode||!getValidMoves(gs,gs.turn).some(([mr,mc])=>mr===r&&mc===c))return;const cur=gs.turn;gs.players[cur].r=r;gs.players[cur].c=c;movesHistory.push({text:coordName(r,c),p:cur});playSfx('move');if(gameMode==='online'&&socket){if(gs.players[cur].r===gs.players[cur].goal)gs.winner=cur;else gs.turn=1-cur;render();socket.emit('move',{roomId,r,c});}else endTurn();}
     function triggerWinWave(wi,onDone){playVictoryWaveMusic();const p=gs.players[wi],cls=wi===0?'win-tile-blue':'win-tile-red';let maxD=0;document.querySelectorAll('#board .cell').forEach(cell=>{const d=(Math.abs(+cell.dataset.r-p.r)+Math.abs(+cell.dataset.c-p.c))*65;if(d>maxD)maxD=d;setTimeout(()=>cell.classList.add(cls),d);});setTimeout(()=>onDone?.(),maxD+450);}
     function endTurn(){const p=gs.players[gs.turn];if(p.r===p.goal){gs.winner=gs.turn;render();triggerWinWave(gs.winner,()=>showWin(gs.winner));return;}gs.turn=1-gs.turn;render();if(gameMode==='bot'&&gs.turn!==myIndex&&gs.winner===null)setTimeout(botMove,450);}
 
     function botMove(){
+      if(window.QP_BANNED)return;
       const bi=1-myIndex, hi=myIndex, b=gs.players[bi], h=gs.players[hi], tier=getBotTier(botElo), moves=getValidMoves(gs,bi);
       const wallProb = tier.key === 'easy' ? 0.2 : tier.key === 'mid' ? 0.55 : 0.85;
       if(b.walls > 0 && Math.random() < wallProb){
@@ -1150,7 +1185,7 @@
     }
 
     let dragWall=null;
-    function placeWallDirect(wr,wc,o){if(!gs||gs.winner!==null||gs.players[gs.turn].walls<=0||!canPlaceWall(gs,wr,wc,o)){wallMode=null;playSfx('error');return showToast('امکان قرار دادن دیوار نیست');}wallMode=null;const cur=gs.turn;gs.walls.push({r:wr,c:wc,o,by:cur});gs.players[cur].walls--;movesHistory.push({text:coordName(wr,wc)+o,p:cur});playSfx('wall');if(gameMode==='online'&&socket){gs.turn=1-cur;render();socket.emit('place_wall',{roomId,r:wr,c:wc,o});}else endTurn();}
+    function placeWallDirect(wr,wc,o){if(window.QP_BANNED||!gs||gs.winner!==null||gs.players[gs.turn].walls<=0||!canPlaceWall(gs,wr,wc,o)){wallMode=null;playSfx('error');return showToast('امکان قرار دادن دیوار نیست');}wallMode=null;const cur=gs.turn;gs.walls.push({r:wr,c:wc,o,by:cur});gs.players[cur].walls--;movesHistory.push({text:coordName(wr,wc)+o,p:cur});playSfx('wall');if(gameMode==='online'&&socket){gs.turn=1-cur;render();socket.emit('place_wall',{roomId,r:wr,c:wc,o});}else endTurn();}
     function updateWallPreviewEl(){
       const wl=document.getElementById('wallLayer');wl.querySelector('.wall-bar.preview')?.remove();if(!dragWall||dragWall.r===null)return;
       const flip = isFlipped();
@@ -1170,7 +1205,7 @@
       const c = flip ? 7 - dc : dc;
       return{r,c,valid:canPlaceWall(gs,r,c,o)};
     }
-    function bindWallDrag(id,o){const btn=document.getElementById(id);if(!btn)return;btn.addEventListener('pointerdown',e=>{if(!gs||gs.winner!==null||(gameMode!=='local'&&gs.turn!==myIndex))return;e.preventDefault();btn.setPointerCapture(e.pointerId);btn.classList.add('active');wallMode=o;dragWall={o,...calcWallFromPoint(e.clientX,e.clientY,o)};updateWallPreviewEl();});btn.addEventListener('pointermove',e=>{if(!dragWall||dragWall.o!==o)return;e.preventDefault();Object.assign(dragWall,calcWallFromPoint(e.clientX,e.clientY,o));updateWallPreviewEl();});const end=()=>{if(!dragWall||dragWall.o!==o)return;btn.classList.remove('active');if(dragWall.r!==null&&dragWall.valid)placeWallDirect(dragWall.r,dragWall.c,o);else wallMode=null;dragWall=null;updateWallPreviewEl();render();};btn.addEventListener('pointerup',end);btn.addEventListener('pointercancel',end);}
+    function bindWallDrag(id,o){const btn=document.getElementById(id);if(!btn)return;btn.addEventListener('pointerdown',e=>{if(window.QP_BANNED||!gs||gs.winner!==null||(gameMode!=='local'&&gs.turn!==myIndex))return;e.preventDefault();btn.setPointerCapture(e.pointerId);btn.classList.add('active');wallMode=o;dragWall={o,...calcWallFromPoint(e.clientX,e.clientY,o)};updateWallPreviewEl();});btn.addEventListener('pointermove',e=>{if(!dragWall||dragWall.o!==o)return;e.preventDefault();Object.assign(dragWall,calcWallFromPoint(e.clientX,e.clientY,o));updateWallPreviewEl();});const end=()=>{if(!dragWall||dragWall.o!==o)return;btn.classList.remove('active');if(dragWall.r!==null&&dragWall.valid)placeWallDirect(dragWall.r,dragWall.c,o);else wallMode=null;dragWall=null;updateWallPreviewEl();render();};btn.addEventListener('pointerup',end);btn.addEventListener('pointercancel',end);}
     bindWallDrag('btnWallH','h');bindWallDrag('btnWallV','v');
     window.addEventListener('resize',()=>{if(gs)render();});
   </script>
