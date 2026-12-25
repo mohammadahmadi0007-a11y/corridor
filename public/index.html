@@ -588,8 +588,20 @@
     let chatMuted = localStorage.getItem('qp_chat_muted') === '1';
     let sfxEnabled = localStorage.getItem('qp_sfx_enabled') !== '0';
     let lang = localStorage.getItem('qp_lang') === 'en' ? 'en' : 'fa';
-    let dailyStreakIdx = parseInt(localStorage.getItem('qp_daily_idx') || '0', 10);
-    let lastDailyClaimTs = parseInt(localStorage.getItem('qp_daily_ts') || '0', 10);
+
+    // جداسازی و ریست جایزه روزانه برای هر اکانت از روز ۱
+    const dailyStreakKey = () => `qp_daily_idx_${myPlayerId}`;
+    const dailyTsKey = () => `qp_daily_ts_${myPlayerId}`;
+    if (localStorage.getItem('qp_daily_reset_v4') !== '1') {
+      localStorage.removeItem('qp_daily_idx');
+      localStorage.removeItem('qp_daily_ts');
+      localStorage.removeItem(dailyStreakKey());
+      localStorage.removeItem(dailyTsKey());
+      localStorage.setItem('qp_daily_reset_v4', '1');
+    }
+    let dailyStreakIdx = parseInt(localStorage.getItem(dailyStreakKey()) || '0', 10);
+    let lastDailyClaimTs = parseInt(localStorage.getItem(dailyTsKey()) || '0', 10);
+
     let stats = JSON.parse(localStorage.getItem('qp_stats') || '{"wins":0,"losses":0}');
     let localOppName = localStorage.getItem('qp_local_opp_name') || 'Player 2';
     let localOppAvatarId = parseInt(localStorage.getItem('qp_local_opp_av') || '1', 10);
@@ -600,7 +612,6 @@
 
     localStorage.setItem('qp_ref_code', myPlayerId);
 
-    // استخراج و ذخیره فوری شناسه دعوت‌کننده
     const pendingInviterId = (() => {
       const p = new URLSearchParams(window.location.search);
       const r = p.get('ref') || baleWebApp?.initDataUnsafe?.start_param || '';
@@ -657,8 +668,10 @@
       localStorage.setItem('qp_public_code', myPublicCode); localStorage.setItem('qp_vip', isVip ? '1' : '0');
       localStorage.setItem('qp_vip_days', String(vipDays)); localStorage.setItem('qp_gifts_recv', JSON.stringify(giftsReceived));
       localStorage.setItem('qp_chat_muted', chatMuted ? '1' : '0'); localStorage.setItem('qp_sfx_enabled', sfxEnabled ? '1' : '0');
-      localStorage.setItem('qp_lang', lang); localStorage.setItem('qp_daily_idx', String(dailyStreakIdx));
-      localStorage.setItem('qp_daily_ts', String(lastDailyClaimTs)); localStorage.setItem('qp_stats', JSON.stringify(stats));
+      localStorage.setItem('qp_lang', lang);
+      localStorage.setItem(dailyStreakKey(), String(dailyStreakIdx));
+      localStorage.setItem(dailyTsKey(), String(lastDailyClaimTs));
+      localStorage.setItem('qp_stats', JSON.stringify(stats));
       localStorage.setItem('qp_local_opp_name', localOppName); localStorage.setItem('qp_local_opp_av', String(localOppAvatarId));
       localStorage.setItem('qp_friends', JSON.stringify(friendsList)); localStorage.setItem('qp_friend_reqs', JSON.stringify(friendRequests));
     }
