@@ -25,33 +25,38 @@
     .screen.active { display: flex; }
     .av-sprite { background-image: url('/avatars.jpg?v=4'); background-size: 665% 536%; background-repeat: no-repeat; border-radius: 50%; display: inline-block; background-color: #090d1a; }
 
-    .top-header-pro { flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 9px 10px; background: linear-gradient(180deg, #162447 0%, #0b132b 100%); border-bottom: 1.5px solid rgba(59, 130, 246, 0.35); direction: ltr; }
-    .th-left { display: flex; align-items: center; gap: 7px; min-width: 0; flex: 1; cursor: pointer; }
-    .th-av-box { width: 46px; height: 46px; border-radius: 10px; border: 2px solid #d4af37; background-color: #090d1a; overflow: hidden; flex-shrink: 0; }
+    .top-header-pro { flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 5px; padding: 9px 10px; background: linear-gradient(180deg, #162447 0%, #0b132b 100%); border-bottom: 1.5px solid rgba(59, 130, 246, 0.35); direction: ltr; }
+    .th-left { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1; cursor: pointer; }
+    .th-av-box { width: 44px; height: 44px; border-radius: 10px; border: 2px solid #d4af37; background-color: #090d1a; overflow: hidden; flex-shrink: 0; }
     .th-av-box.av-sprite { border-radius: 10px; }
     .th-user-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-    .th-username { font-size: 12.5px; font-weight: 900; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 118px; }
-    .th-code { font-size: 9.5px; font-weight: 800; color: #93c5fd; letter-spacing: 0.4px; direction: ltr; line-height: 1.1; cursor: pointer; width: fit-content; }
+    .th-username { font-size: 12px; font-weight: 900; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 105px; }
+    .th-code { font-size: 9px; font-weight: 800; color: #93c5fd; letter-spacing: 0.4px; direction: ltr; line-height: 1.1; cursor: pointer; width: fit-content; }
 
     .th-xp-row { display: flex; align-items: center; position: relative; height: 20px; }
-    .th-xp-star { width: 24px; height: 24px; position: relative; z-index: 2; flex-shrink: 0; margin-right: -8px; }
+    .th-xp-star { width: 22px; height: 22px; position: relative; z-index: 2; flex-shrink: 0; margin-right: -7px; }
     .th-xp-star svg { width: 100%; height: 100%; }
-    .th-xp-star span { position: absolute; top: 53%; left: 50%; transform: translate(-50%, -50%); font-size: 9px; font-weight: 900; color: #3b1d00; line-height: 1; }
-    .th-xp-bar { width: 82px; height: 13px; background: #060b16; border: 1.5px solid #d4af37; border-radius: 99px; overflow: hidden; position: relative; display: flex; align-items: center; justify-content: center; }
+    .th-xp-star span { position: absolute; top: 53%; left: 50%; transform: translate(-50%, -50%); font-size: 8.5px; font-weight: 900; color: #3b1d00; line-height: 1; }
+    .th-xp-bar { width: 76px; height: 13px; background: #060b16; border: 1.5px solid #d4af37; border-radius: 99px; overflow: hidden; position: relative; display: flex; align-items: center; justify-content: center; }
     .th-xp-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0%; background: linear-gradient(90deg, #d97706 0%, #f59e0b 55%, #fde047 100%); transition: width 0.45s ease; }
-    .th-xp-txt { position: relative; z-index: 2; font-size: 8px; font-weight: 900; color: #fff; text-shadow: 0 1px 2px #000; padding-left: 6px; }
+    .th-xp-txt { position: relative; z-index: 2; font-size: 7.5px; font-weight: 900; color: #fff; text-shadow: 0 1px 2px #000; padding-left: 5px; }
 
-    .th-vip-wrap { width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; position: relative; cursor: pointer; flex-shrink: 0; }
+    .th-mid-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+    .th-bell-btn { width: 34px; height: 34px; border-radius: 50%; background: rgba(15, 23, 42, 0.9); border: 1.5px solid #facc15; color: #fde047; font-size: 16px; display: flex; align-items: center; justify-content: center; cursor: pointer; position: relative; flex-shrink: 0; }
+    .th-bell-btn:active { transform: scale(0.92); }
+    .bell-badge { position: absolute; top: -4px; right: -4px; min-width: 16px; height: 16px; border-radius: 99px; background: #ef4444; color: #fff; font-size: 9px; font-weight: 900; display: none; align-items: center; justify-content: center; padding: 0 3px; border: 1.5px solid #0b132b; }
+
+    .th-vip-wrap { width: 42px; height: 42px; display: flex; align-items: center; justify-content: center; position: relative; cursor: pointer; flex-shrink: 0; }
     .th-vip-wrap svg { width: 100%; height: 100%; }
     .th-vip-wrap.active svg { filter: drop-shadow(0 0 10px rgba(250, 204, 21, 0.75)); }
-    .th-vip-txt { position: absolute; top: 47%; left: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; font-size: 8px; font-weight: 900; line-height: 1.15; color: #f1f5f9; pointer-events: none; }
+    .th-vip-txt { position: absolute; top: 47%; left: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; font-size: 7px; font-weight: 900; line-height: 1.1; color: #f1f5f9; pointer-events: none; }
     .th-vip-wrap.active .th-vip-txt { color: #fef08a; }
 
     .th-right { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
-    .th-pill { display: flex; align-items: center; justify-content: space-between; gap: 5px; min-width: 102px; height: 25px; background: linear-gradient(180deg, #101935 0%, #070c1c 100%); border: 1.5px solid #d4af37; border-radius: 99px; padding: 0 2px 0 6px; cursor: pointer; }
-    .th-pill-icon { font-size: 13px; line-height: 1; }
-    .th-pill-val { flex: 1; font-size: 11px; font-weight: 900; color: #fde047; text-align: right; padding-right: 2px; }
-    .th-pill-plus { width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #a3e635, #16a34a); border: 1px solid #dcfce7; color: #fff; font-size: 12px; font-weight: 900; display: flex; align-items: center; justify-content: center; line-height: 1; }
+    .th-pill { display: flex; align-items: center; justify-content: space-between; gap: 4px; min-width: 92px; height: 24px; background: linear-gradient(180deg, #101935 0%, #070c1c 100%); border: 1.5px solid #d4af37; border-radius: 99px; padding: 0 2px 0 5px; cursor: pointer; }
+    .th-pill-icon { font-size: 12px; line-height: 1; }
+    .th-pill-val { flex: 1; font-size: 10.5px; font-weight: 900; color: #fde047; text-align: right; padding-right: 2px; }
+    .th-pill-plus { width: 17px; height: 17px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #a3e635, #16a34a); border: 1px solid #dcfce7; color: #fff; font-size: 11px; font-weight: 900; display: flex; align-items: center; justify-content: center; line-height: 1; }
 
     .lvl-star { position: relative; width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
     .lvl-star svg { width: 100%; height: 100%; }
@@ -87,6 +92,36 @@
     .req-badge { position: absolute; top: 2px; right: 4px; background: #ef4444; color: #fff; font-size: 10px; font-weight: 900; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 99px; display: none; align-items: center; justify-content: center; }
     .daily-dot { position: absolute; top: 4px; left: 6px; width: 10px; height: 10px; border-radius: 50%; background: #c084fc; display: none; }
 
+    /* Announcements modal */
+    .ann-item { background: #121a2e; border: 1px solid rgba(250, 204, 21, 0.35); border-radius: 14px; padding: 11px 12px; margin-bottom: 8px; }
+    .ann-msg { font-size: 13px; color: #f8fafc; line-height: 1.65; word-break: break-word; }
+    .ann-meta { font-size: 10px; color: #94a3b8; margin-top: 6px; display: flex; justify-content: space-between; direction: ltr; }
+
+    /* Compact Friends Table */
+    .friends-table { width: 100%; border-collapse: collapse; margin-top: 4px; }
+    .friends-table td { padding: 6px 4px; border-bottom: 1px solid rgba(148, 163, 184, 0.12); vertical-align: middle; }
+    .f-mini-av { width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid var(--blue-glow); position: relative; display: inline-block; vertical-align: middle; }
+    .f-mini-name { font-size: 12px; font-weight: 800; color: #fff; max-width: 120px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .f-mini-sub { font-size: 9.5px; color: #93c5fd; direction: ltr; display: inline-block; }
+    .f-act-wrap { display: flex; align-items: center; justify-content: flex-end; gap: 5px; }
+    .btn-f-icon { width: 30px; height: 30px; border-radius: 9px; border: none; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+    .btn-f-chat { background: rgba(37, 99, 235, 0.25); border: 1px solid #3b82f6; color: #93c5fd; }
+    .btn-f-del { background: rgba(239, 68, 68, 0.2); border: 1px solid #ef4444; color: #fca5a5; }
+
+    /* Private DM Chat Modal */
+    .dm-box { width: 100%; max-width: 390px; max-height: 88dvh; background: #0d1424; border: 1.5px solid rgba(59, 130, 246, 0.55); border-radius: 22px; padding: 14px 12px; display: flex; flex-direction: column; gap: 8px; }
+    .dm-meta-bar { display: flex; align-items: center; justify-content: space-between; font-size: 10.5px; background: #121a2e; border: 1px solid var(--border); border-radius: 10px; padding: 6px 10px; color: #cbd5e1; }
+    .dm-timer { color: #fde047; font-weight: 900; direction: ltr; }
+    .dm-log { flex: 1; min-height: 170px; max-height: 300px; overflow-y: auto; background: #070c18; border: 1px solid var(--border); border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+    .dm-msg { max-width: 82%; padding: 6px 10px; border-radius: 12px; font-size: 12.5px; line-height: 1.5; word-break: break-word; }
+    .dm-msg.me { align-self: flex-start; background: #1d4ed8; color: #fff; border-bottom-right-radius: 4px; }
+    .dm-msg.peer { align-self: flex-end; background: #1e293b; color: #f8fafc; border-bottom-left-radius: 4px; }
+    .dm-input-row { display: flex; gap: 6px; align-items: center; }
+    .dm-input-row input { flex: 1; background: #090e1a; border: 1px solid var(--border); border-radius: 11px; padding: 9px 10px; color: #fff; font-size: 13px; outline: none; }
+    .dm-char-left { font-size: 11px; font-weight: 900; color: #93c5fd; min-width: 24px; text-align: center; direction: ltr; }
+    .dm-char-left.warn { color: #f87171; }
+    .btn-dm-end { background: rgba(239, 68, 68, 0.2); border: 1px solid #ef4444; color: #fca5a5; border-radius: 10px; padding: 7px 10px; font-size: 11px; font-weight: 800; cursor: pointer; }
+
     .lb-row { background: linear-gradient(90deg, rgba(16, 26, 48, 0.95), rgba(12, 18, 34, 0.95)); border: 1px solid rgba(59, 130, 246, 0.28); border-radius: 14px; padding: 9px 10px; display: flex; align-items: center; gap: 8px; margin-bottom: 8px; direction: ltr; }
     .lb-row.rank-1 { border-color: rgba(245, 197, 66, 0.75); }
     .lb-rank { width: 22px; text-align: center; font-size: 13px; font-weight: 900; color: #cbd5e1; flex-shrink: 0; }
@@ -119,7 +154,7 @@
 
     .friend-row { background: #121a2e; border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
     .friend-av { width: 42px; height: 42px; border-radius: 50%; border: 2px solid var(--blue-glow); flex-shrink: 0; position: relative; }
-    .status-dot { width: 11px; height: 11px; border-radius: 50%; border: 2px solid #0d1424; position: absolute; bottom: -1px; right: -1px; }
+    .status-dot { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid #0d1424; position: absolute; bottom: -1px; right: -1px; }
     .status-dot.online { background: #22c55e; }
     .status-dot.offline { background: #64748b; }
     .friend-info { flex: 1; min-width: 0; }
@@ -387,7 +422,12 @@
             <div class="th-code" id="homeCode" onclick="event.stopPropagation();copyMyCode();">A00000</div>
           </div>
         </div>
-        <div class="th-vip-wrap" id="homeVipShield" onclick="openCoinShop('vip')"><svg viewBox="0 0 120 110"><path d="M60 12 L92 22 C92 58, 82 82, 60 96 C38 82, 28 58, 28 22 Z" fill="url(#vipSilverGrad)" stroke="#e2e8f0" stroke-width="3"/><path d="M60 18 L86 26 C86 55, 78 76, 60 89 C42 76, 34 55, 34 26 Z" fill="#1e293b" opacity="0.65"/></svg><div class="th-vip-txt"><span>اشتراک</span><span style="font-size:10px;">VIP</span></div></div>
+        <div class="th-mid-actions">
+          <button class="th-bell-btn" id="homeBellBtn" onclick="openAnnouncementsModal()" title="اعلان‌ها">
+            🔔<span class="bell-badge" id="bellBadge">0</span>
+          </button>
+          <div class="th-vip-wrap" id="homeVipShield" onclick="openCoinShop('vip')"><svg viewBox="0 0 120 110"><path d="M60 12 L92 22 C92 58, 82 82, 60 96 C38 82, 28 58, 28 22 Z" fill="url(#vipSilverGrad)" stroke="#e2e8f0" stroke-width="3"/><path d="M60 18 L86 26 C86 55, 78 76, 60 89 C42 76, 34 55, 34 26 Z" fill="#1e293b" opacity="0.65"/></svg><div class="th-vip-txt"><span>اشتراک</span><span style="font-size:9px;">VIP</span></div></div>
+        </div>
         <div class="th-right">
           <div class="th-pill" onclick="openCoinShop('coins')"><span class="th-pill-icon">🪙</span><span class="th-pill-val" id="homeCoins">100</span><span class="th-pill-plus">+</span></div>
           <div class="th-xp-row">
@@ -466,7 +506,51 @@
     </div>
   </div>
 
-  <!-- مودال ثبت‌نام با نام کاربری + شناسه ثابت ۵ رقمی -->
+  <!-- مودال اعلان‌های ادمین (حذف خودکار پس از ۳ روز) -->
+  <div class="modal-bg" id="announcementsModal" style="z-index:3420;" onclick="if(event.target===this)closeAnnouncementsModal()">
+    <div class="av-modal-box">
+      <div class="av-modal-head">
+        <div>
+          <div style="font-size:17px;font-weight:900;color:#fde047;">🔔 اعلان‌ها و پیام ادمین</div>
+          <div style="font-size:10.5px;color:var(--muted);">پیام‌ها پس از ۳ روز خودکار پاک می‌شوند</div>
+        </div>
+        <button class="close-btn" onclick="closeAnnouncementsModal()">✕</button>
+      </div>
+      <div class="av-scroll" style="max-height:60dvh;" id="announcementsList"></div>
+      <button class="start-btn" style="width:100%;height:42px;font-size:13px;flex:none;" onclick="closeAnnouncementsModal()">بستن</button>
+    </div>
+  </div>
+
+  <!-- مودال چت خصوصی دو نفره با دوستان -->
+  <div class="modal-bg" id="dmModal" style="z-index:3450;" onclick="if(event.target===this)closeDmModal()">
+    <div class="dm-box">
+      <div class="av-modal-head" style="margin-bottom:2px;">
+        <div>
+          <div style="font-size:15px;font-weight:900;" id="dmPeerName">چت با دوست</div>
+          <div style="font-size:10px;color:#93c5fd;" id="dmPeerCode">VIP • خصوصی</div>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <button class="btn-dm-end" onclick="endDmChat()">پایان چت</button>
+          <button class="close-btn" style="width:32px;height:32px;font-size:14px;" onclick="closeDmModal()">✕</button>
+        </div>
+      </div>
+      <div class="dm-meta-bar">
+        <span id="dmQuotaTxt">باقی‌مانده امروز: شما ۲۰ | دوست ۲۰</span>
+        <span class="dm-timer" id="dmResetTimer">24:00:00</span>
+      </div>
+      <div class="dm-log" id="dmLog"></div>
+      <div id="dmVipLockHint" style="display:none;font-size:11px;color:#fbbf24;text-align:center;">
+        برای ارسال پیام در چت خصوصی باید اشتراک VIP فعال داشته باشید.
+      </div>
+      <div class="dm-input-row">
+        <input id="dmInp" type="text" maxlength="30" placeholder="پیام (حداکثر ۳۰ حرف)..." oninput="updateDmCharCount()" onkeydown="if(event.key==='Enter')sendDmMessage()" />
+        <span class="dm-char-left" id="dmCharLeft">30</span>
+        <button class="btn-sm gold" style="height:38px;" id="dmSendBtn" onclick="sendDmMessage()">ارسال</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- مودال ثبت‌نام -->
   <div class="modal-bg" id="welcomeModal" style="z-index:4500;backdrop-filter:blur(8px);">
     <div class="confirm-box">
       <div style="font-size:36px;">🎮</div>
@@ -494,7 +578,7 @@
         <div style="font-size:10.5px;color:var(--muted);margin-top:6px;">شناسه شما: <b id="myIdForGift" style="color:#fde047;direction:ltr;cursor:pointer;" onclick="copyMyCode()">A00000</b></div>
       </div>
       <div class="section-box" id="giftsReceivedBox" style="display:none;"><h4>آخرین هدیه‌های VIP دریافتی</h4><div id="giftsReceivedList" style="font-size:11.5px;color:#e2e8f0;line-height:1.7;"></div></div>
-      <button class="btn-buy-yes" style="width:100%;flex:none;height:46px;font-size:14px;margin-top:14px;" onclick="sendVipGiftInvoice()">ارسال فاکتور هدیه VIP (۳۰ روز • ۲۵,۰۰۰ تومان)</button>
+      <button class="btn-buy-yes" style="width:100%;flex:none;height:46px;font-size:14px;margin-top:14px;" onclick="sendVipGiftInvoice()">ارسال فاکتور هدیه VIP (۳۰ روز • ۳۲,۰۰۰ تومان)</button>
     </div>
   </div>
 
@@ -521,7 +605,27 @@
   <div class="modal-bg" id="leaderboardModal" style="z-index:3350;"><div class="av-modal-box" style="max-height:90dvh;"><div class="av-modal-head"><div><div style="font-size:19px;font-weight:900;color:var(--gold);">🏆 Leaderboard</div><div style="font-size:11px;color:var(--muted);" id="lbSubText">رتبه‌بندی بازیکنان بر اساس امتیاز ELO</div></div><button class="close-btn" onclick="closeLeaderboardModal()">✕</button></div><div class="av-scroll" style="max-height:66dvh;" id="leaderboardList"></div><button class="start-btn" style="width:100%;height:44px;font-size:14px;flex:none;" onclick="closeLeaderboardModal()">بستن</button></div></div>
   <div class="modal-bg" id="createLobbyModal" style="z-index:3250;align-items:flex-end;padding:0;" onclick="if(event.target===this)closeCreateLobbyModal()"><div class="cl-sheet"><div class="cl-head"><div class="cl-title">CREATE LOBBY</div><button class="close-btn" onclick="closeCreateLobbyModal()">✕</button></div><div class="cl-label">MATCH TYPE (هزینه ورودی: ۱۵ سکه)</div><div class="cl-tc-grid"><button class="cl-opt-btn active" id="tcRandom">تصادفی👸🤴</button></div><div class="cl-label">PLAY AS</div><div class="cl-side-grid"><button class="cl-opt-btn active" id="clSideRandom" onclick="selectOnlineSide('random')">رندوم</button><button class="cl-opt-btn" id="clSideRed" onclick="selectOnlineSide('red')"><span class="side-mini-dot red"></span>Red</button><button class="cl-opt-btn" id="clSideBlue" onclick="selectOnlineSide('blue')"><span class="side-mini-dot blue"></span>Blue</button></div><div class="cl-private-card" onclick="togglePrivateRoom()"><div><div style="font-size:14px;font-weight:900;">Private room (اتاق خصوصی)</div><div style="font-size:11px;color:#94a3b8;">فقط با دعوت از لیست دوستان</div></div><div class="cl-switch" id="privateRoomSwitch"></div></div><button class="cl-create-btn" onclick="submitCreateLobby()">CREATE GAME (۱۵ سکه)</button></div></div>
   <div class="modal-bg" id="privateLobbyModal" style="z-index:3350;"><div class="av-modal-box"><div class="av-modal-head"><div><div style="font-size:17px;font-weight:900;">دعوت دوست به اتاق خصوصی</div><div style="font-size:11px;color:var(--muted);">ورودی: <b style="color:var(--gold);">۱۵ سکه</b></div></div><button class="close-btn" onclick="closePrivateLobby()">✕</button></div><div class="av-scroll" style="max-height:60dvh;" id="privateFriendsList"></div><button class="start-btn" style="width:100%;height:44px;font-size:14px;flex:none;" onclick="closePrivateLobby()">بستن</button></div></div>
-  <div class="modal-bg" id="friendsModal" style="z-index:3300;"><div class="av-modal-box"><div class="av-modal-head"><div><div style="font-size:17px;font-weight:900;">دوستان و درخواست‌ها</div></div><button class="close-btn" onclick="closeFriendsModal()">✕</button></div><div class="av-scroll" style="max-height:60dvh;"><div class="av-cat-title"><span>درخواست‌های دوستی دریافت‌شده</span></div><div id="friendRequestsList"></div><div class="av-cat-title" style="margin-top:14px;"><span>لیست دوستان من</span></div><div id="friendsListContainer"></div></div><button class="start-btn" style="width:100%;height:44px;font-size:14px;flex:none;" onclick="closeFriendsModal()">بستن</button></div></div>
+
+  <!-- مودال دوستان با جدول جمع‌وجور و ظرفیت ۲۰ نفر -->
+  <div class="modal-bg" id="friendsModal" style="z-index:3300;">
+    <div class="av-modal-box">
+      <div class="av-modal-head">
+        <div>
+          <div style="font-size:17px;font-weight:900;">دوستان و درخواست‌ها</div>
+          <div style="font-size:10.5px;color:#93c5fd;" id="friendsCapacityTxt">ظرفیت: 0 / 20</div>
+        </div>
+        <button class="close-btn" onclick="closeFriendsModal()">✕</button>
+      </div>
+      <div class="av-scroll" style="max-height:60dvh;">
+        <div class="av-cat-title"><span>درخواست‌های دوستی دریافت‌شده</span></div>
+        <div id="friendRequestsList"></div>
+        <div class="av-cat-title" style="margin-top:12px;"><span>لیست دوستان من (چت VIP • حذف)</span></div>
+        <div id="friendsListContainer"></div>
+      </div>
+      <button class="start-btn" style="width:100%;height:44px;font-size:14px;flex:none;" onclick="closeFriendsModal()">بستن</button>
+    </div>
+  </div>
+
   <div class="modal-bg" id="incomingInviteModal" style="z-index:4200;"><div class="confirm-box"><div class="confirm-av av-sprite" id="inviteFromAv"></div><div style="font-size:17px;font-weight:900;">دعوت به اتاق خصوصی!</div><div id="inviteFromText" style="font-size:13px;color:var(--muted);margin-top:6px;"></div><div class="confirm-btns"><button class="btn-buy-yes" style="background:#16a34a;color:#fff;" onclick="acceptGameInvite()">✓ قبول</button><button class="btn-buy-no" onclick="rejectGameInvite()">✕ رد</button></div></div></div>
   <div class="modal-bg" id="localSetupModal" style="z-index:3200;"><div class="av-modal-box"><div class="av-modal-head"><div style="font-size:17px;font-weight:900;">تنظیمات بازی ۲ نفره حضوری</div><button class="close-btn" onclick="closeLocalSetup()">✕</button></div><div class="section-box"><div class="inp-row" style="margin-top:0;"><input id="localOppNameInp" type="text" maxlength="16" placeholder="مثلاً: Ali" /></div></div><div class="av-scroll" style="max-height:48dvh;"><div class="avatar-grid" id="localOppAvGrid"></div></div><button class="start-btn" style="width:100%;height:46px;font-size:15px;flex:none;" onclick="startLocal()">شروع بازی ۲ نفره ›</button></div></div>
 
@@ -569,7 +673,7 @@
       }
     }
 
-    const ONLINE_MATCH_COST = 15, BASE_START_COINS = 100, REFERRAL_REWARD = 30;
+    const ONLINE_MATCH_COST = 15, BASE_START_COINS = 100, REFERRAL_REWARD = 30, MAX_FRIENDS = 20, MAX_DM_LEN = 30;
     const COL_LABELS = ['i','h','g','f','e','d','c','b','a'], COL_X = [6.1,28.1,50,71.9,93.9], ROW_Y = [7.3,35.8,64.2,92.7];
     const FREE_EMOJIS = ['😍','😅'], FREE_PHRASES = ['سلام','زودباش'];
     const QUICK_PHRASES = ['سلام','زودباش','هنوز زوده برات','ای بابا','اینکاره نیستی','کارت تمومه','رحم کن','بعد بازی حرف میزنیم','باشه','عجب','ایول','حال احوال'];
@@ -641,6 +745,15 @@
     let friendsList = JSON.parse(localStorage.getItem('qp_friends') || '[]');
     let friendRequests = JSON.parse(localStorage.getItem('qp_friend_reqs') || '[]');
     let onlineUserIds = new Set(), pendingGameInvite = null, selectedOnlineSide = 'random', isPrivateRoom = false;
+
+    // اعلان‌های ادمین
+    let announcementsList = [];
+    let seenAnnIds = new Set(JSON.parse(localStorage.getItem('qp_seen_anns') || '[]'));
+
+    // وضعیت چت خصوصی دو نفره
+    let activeDmPeer = null;
+    let dmState = null;
+    let dmTimerInterval = null;
 
     localStorage.setItem('qp_ref_code', myPlayerId);
 
@@ -730,6 +843,121 @@
       const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
       const s = String(totalSec % 60).padStart(2, '0');
       return `${h}:${m}:${s}`;
+    }
+
+    // --- مدیریت اعلان‌ها (زنگوله) ---
+    function updateBellBadge() {
+      const now = Date.now();
+      const valid = announcementsList.filter(a => a && a.expiresAt > now);
+      const unread = valid.filter(a => !seenAnnIds.has(String(a.id))).length;
+      const b = document.getElementById('bellBadge');
+      if (!b) return;
+      b.textContent = unread;
+      b.style.display = unread > 0 ? 'inline-flex' : 'none';
+    }
+    function renderAnnouncementsModal() {
+      const now = Date.now();
+      const valid = announcementsList.filter(a => a && a.expiresAt > now);
+      const box = document.getElementById('announcementsList');
+      if (!valid.length) {
+        box.innerHTML = '<div style="text-align:center;color:var(--muted);font-size:12.5px;padding:24px 0;">اعلان فعالی وجود ندارد.</div>';
+        return;
+      }
+      box.innerHTML = valid.map(a => {
+        const remHrs = Math.max(1, Math.ceil((a.expiresAt - now) / 3600000));
+        const remTxt = remHrs >= 24 ? `${Math.ceil(remHrs / 24)} روز مانده` : `${remHrs} ساعت مانده`;
+        const dt = new Date(a.createdAt).toLocaleString('fa-IR', { hour:'2-digit', minute:'2-digit', month:'short', day:'numeric' });
+        return `<div class="ann-item"><div class="ann-msg">📢 ${escapeHtml(a.message)}</div><div class="ann-meta"><span>${dt}</span><span style="color:#fde047;">${remTxt}</span></div></div>`;
+      }).join('');
+    }
+    function openAnnouncementsModal() {
+      if (socket) socket.emit('get_announcements');
+      announcementsList.forEach(a => seenAnnIds.add(String(a.id)));
+      localStorage.setItem('qp_seen_anns', JSON.stringify(Array.from(seenAnnIds).slice(-60)));
+      updateBellBadge();
+      renderAnnouncementsModal();
+      document.getElementById('announcementsModal').style.display = 'flex';
+    }
+    function closeAnnouncementsModal() { document.getElementById('announcementsModal').style.display = 'none'; }
+    function escapeHtml(s) {
+      return String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    // --- مدیریت چت خصوصی دو نفره ---
+    function openDmChat(peerId) {
+      const f = friendsList.find(x => x.userId === peerId);
+      if (!f) return;
+      activeDmPeer = f;
+      dmState = null;
+      document.getElementById('dmPeerName').textContent = `چت با ${f.name}`;
+      document.getElementById('dmPeerCode').textContent = `${f.publicCode || ''} • خصوصی و رمزگذاری‌شده`;
+      document.getElementById('dmLog').innerHTML = '<div style="text-align:center;color:var(--muted);font-size:11.5px;margin:auto;">در حال دریافت وضعیت چت...</div>';
+      document.getElementById('dmInp').value = '';
+      updateDmCharCount();
+      const lockHint = document.getElementById('dmVipLockHint');
+      const inp = document.getElementById('dmInp');
+      const btn = document.getElementById('dmSendBtn');
+      lockHint.style.display = isVip ? 'none' : 'block';
+      inp.disabled = !isVip;
+      btn.disabled = !isVip;
+      document.getElementById('dmModal').style.display = 'flex';
+      if (socket) socket.emit('dm_open', { peerId: f.userId });
+      startDmTimerLoop();
+    }
+    function closeDmModal() {
+      document.getElementById('dmModal').style.display = 'none';
+      activeDmPeer = null;
+      if (dmTimerInterval) { clearInterval(dmTimerInterval); dmTimerInterval = null; }
+    }
+    function updateDmCharCount() {
+      const inp = document.getElementById('dmInp');
+      const left = Math.max(0, MAX_DM_LEN - (inp?.value?.length || 0));
+      const el = document.getElementById('dmCharLeft');
+      if (el) {
+        el.textContent = left;
+        el.classList.toggle('warn', left <= 5);
+      }
+    }
+    function renderDmState() {
+      if (!dmState) return;
+      const quotaEl = document.getElementById('dmQuotaTxt');
+      if (quotaEl) quotaEl.textContent = `باقی‌مانده: شما ${dmState.myRemaining} | دوست ${dmState.peerRemaining}`;
+      const log = document.getElementById('dmLog');
+      if (!dmState.messages || !dmState.messages.length) {
+        log.innerHTML = `<div style="text-align:center;color:var(--muted);font-size:11.5px;margin:auto;">${dmState.ended ? 'چت پایان یافته و پیام‌ها پاک شده‌اند.' : 'هنوز پیامی ارسال نشده است.'}</div>`;
+      } else {
+        log.innerHTML = dmState.messages.map(m => `<div class="dm-msg ${m.from === myPlayerId ? 'me' : 'peer'}">${escapeHtml(m.text)}</div>`).join('');
+        log.scrollTop = log.scrollHeight;
+      }
+      const canType = isVip && dmState.myRemaining > 0;
+      document.getElementById('dmInp').disabled = !canType;
+      document.getElementById('dmSendBtn').disabled = !canType;
+    }
+    function startDmTimerLoop() {
+      if (dmTimerInterval) clearInterval(dmTimerInterval);
+      const tick = () => {
+        if (!dmState || !dmState.resetAt) return;
+        const rem = Math.max(0, dmState.resetAt - Date.now());
+        const el = document.getElementById('dmResetTimer');
+        if (el) el.textContent = formatCountdown(rem);
+      };
+      tick();
+      dmTimerInterval = setInterval(tick, 1000);
+    }
+    function sendDmMessage() {
+      if (!activeDmPeer || !socket) return;
+      if (!isVip) { playSfx('error'); return showToast('چت خصوصی مخصوص VIP است.', '#fde047', 3500); }
+      const inp = document.getElementById('dmInp');
+      const txt = inp.value.trim();
+      if (!txt) return;
+      if (txt.length > MAX_DM_LEN) { playSfx('error'); return showToast(`حداکثر ${MAX_DM_LEN} کاراکتر مجاز است.`, '#fde047', 3500); }
+      socket.emit('dm_send', { peerId: activeDmPeer.userId, msg: txt });
+      inp.value = '';
+      updateDmCharCount();
+    }
+    function endDmChat() {
+      if (!activeDmPeer || !socket) return;
+      socket.emit('dm_end', { peerId: activeDmPeer.userId });
     }
 
     function applyLanguageUI() {
@@ -834,7 +1062,7 @@
     async function checkBalePaymentConfig() {
       try { const res = await fetch('/api/bale/config'); const data = await res.json(); paymentConfigured = Boolean(data && data.paymentConfigured); if (data?.botUsername) botUsername = data.botUsername; } catch (e) {}
       const vipBtn = document.getElementById('btnVipShop');
-      if (vipBtn) vipBtn.textContent = isVip ? `👑 VIP فعال (${vipDays} روز)` : paymentConfigured ? '👑 خرید VIP (۲۵,۰۰۰ تومان)' : '🔒 خرید VIP غیرفعال';
+      if (vipBtn) vipBtn.textContent = isVip ? `👑 VIP فعال (${vipDays} روز)` : paymentConfigured ? '👑 خرید VIP (۳۲,۰۰۰ تومان)' : '🔒 خرید VIP غیرفعال';
     }
 
     function openLeaderboardModal() { document.getElementById('leaderboardModal').style.display = 'flex'; if (socket) socket.emit('get_leaderboard'); }
@@ -879,23 +1107,48 @@
       document.getElementById('recTotal').textContent = total; document.getElementById('recWins').textContent = stats.wins; document.getElementById('recLosses').textContent = stats.losses; document.getElementById('recWr').textContent = total ? Math.round((stats.wins/total)*100)+'%' : '0%';
       document.getElementById('proRecordContent').style.display = isVip ? 'block' : 'none'; document.getElementById('proRecordLocked').style.display = isVip ? 'none' : 'block';
       applyAvatarToEl(document.getElementById('homeAvatar'), playerAvatarId); applyAvatarToEl(document.getElementById('profAvatar'), playerAvatarId); applyAvatarToEl(document.getElementById('vsYouAvatar'), playerAvatarId);
-      applyLanguageUI();
+      applyLanguageUI(); updateBellBadge();
       if (document.getElementById('avatarModal')?.style.display === 'flex') renderAvatarGrid();
     }
 
     function openFriendsModal() { renderFriendsModal(); document.getElementById('friendsModal').style.display = 'flex'; if (socket) socket.emit('get_online_users'); }
     function closeFriendsModal() { document.getElementById('friendsModal').style.display = 'none'; }
-    function renderFriendsModal() {
-      document.getElementById('friendRequestsList').innerHTML = friendRequests.length ? friendRequests.map(r=>`<div class="friend-row"><div class="friend-av av-sprite" style="background-position:${spritePos(r.avatar||0)}"></div><div class="friend-info"><div class="friend-name">${r.name}</div><div class="friend-status-txt">${r.publicCode||''}</div></div><button class="btn-acc" onclick="acceptFriendReq('${r.userId}')">✓</button><button class="btn-rej" onclick="rejectFriendReq('${r.userId}')">✕</button></div>`).join('') : '<div style="font-size:12px;color:var(--muted);text-align:center;">درخواستی نیست.</div>';
-      document.getElementById('friendsListContainer').innerHTML = friendsList.length ? friendsList.map(f=>{const on=onlineUserIds.has(f.userId);return `<div class="friend-row"><div class="friend-av av-sprite" style="background-position:${spritePos(f.avatar||0)}"><span class="status-dot ${on?'online':'offline'}"></span></div><div class="friend-info"><div class="friend-name">${f.name}</div><div class="friend-status-txt" style="cursor:pointer;color:#93c5fd;" onclick="copyText('${f.publicCode||''}')">${f.publicCode||''} • ${on?'آنلاین':'آفلاین'}</div></div></div>`;}).join('') : '<div style="font-size:12px;color:var(--muted);text-align:center;">دوستی نیست.</div>';
+    function removeFriend(userId) {
+      friendsList = friendsList.filter(f => f.userId !== userId);
+      saveEconomy(); syncPlayerUI(); renderFriendsModal();
+      showToast('دوست از لیست حذف شد.', '#fde047', 2500);
     }
-    function acceptFriendReq(id){const r=friendRequests.find(x=>x.userId===id);if(!r)return;friendRequests=friendRequests.filter(x=>x.userId!==id);friendsList.push(r);saveEconomy();syncPlayerUI();renderFriendsModal();socket?.emit('friend_accept',{toUserId:id,by:{userId:myPlayerId,publicCode:myPublicCode,name:playerName||'Player',avatar:playerAvatarId}});}
+    function renderFriendsModal() {
+      const capEl = document.getElementById('friendsCapacityTxt');
+      if (capEl) capEl.textContent = `ظرفیت: ${friendsList.length} / ${MAX_FRIENDS}`;
+      document.getElementById('friendRequestsList').innerHTML = friendRequests.length ? friendRequests.map(r=>`<div class="friend-row"><div class="friend-av av-sprite" style="background-position:${spritePos(r.avatar||0)}"></div><div class="friend-info"><div class="friend-name">${escapeHtml(r.name)}</div><div class="friend-status-txt">${r.publicCode||''}</div></div><button class="btn-acc" onclick="acceptFriendReq('${r.userId}')">✓</button><button class="btn-rej" onclick="rejectFriendReq('${r.userId}')">✕</button></div>`).join('') : '<div style="font-size:11.5px;color:var(--muted);text-align:center;">درخواستی نیست.</div>';
+      if (!friendsList.length) {
+        document.getElementById('friendsListContainer').innerHTML = '<div style="font-size:11.5px;color:var(--muted);text-align:center;padding:8px 0;">هنوز دوستی اضافه نشده است.</div>';
+        return;
+      }
+      document.getElementById('friendsListContainer').innerHTML = `<table class="friends-table">${friendsList.map(f => {
+        const on = onlineUserIds.has(f.userId);
+        return `<tr>
+          <td style="width:38px;"><div class="f-mini-av av-sprite" style="background-position:${spritePos(f.avatar||0)}"><span class="status-dot ${on?'online':'offline'}"></span></div></td>
+          <td><div class="f-mini-name">${escapeHtml(f.name)}</div><span class="f-mini-sub" onclick="copyText('${f.publicCode||''}')">${f.publicCode||''} • ${on?'آنلاین':'آفلاین'}</span></td>
+          <td style="width:72px;"><div class="f-act-wrap"><button class="btn-f-icon btn-f-chat" title="چت خصوصی" onclick="openDmChat('${f.userId}')">💬</button><button class="btn-f-icon btn-f-del" title="حذف دوست" onclick="removeFriend('${f.userId}')">❌</button></div></td>
+        </tr>`;
+      }).join('')}</table>`;
+    }
+    function acceptFriendReq(id){
+      if (friendsList.length >= MAX_FRIENDS) { playSfx('error'); return showToast(`ظرفیت لیست دوستان (${MAX_FRIENDS} نفر) پر است.`, '#fde047', 4000); }
+      const r=friendRequests.find(x=>x.userId===id);if(!r)return;
+      friendRequests=friendRequests.filter(x=>x.userId!==id);
+      if (!friendsList.some(f=>f.userId===r.userId)) friendsList.push(r);
+      saveEconomy();syncPlayerUI();renderFriendsModal();
+      socket?.emit('friend_accept',{toUserId:id,by:{userId:myPlayerId,publicCode:myPublicCode,name:playerName||'Player',avatar:playerAvatarId}});
+    }
     function rejectFriendReq(id){friendRequests=friendRequests.filter(x=>x.userId!==id);saveEconomy();syncPlayerUI();renderFriendsModal();}
-    function sendFriendRequestInGame(){if(gameMode!=='online'||!gs||!socket)return;const opp=gs.players[1-myIndex];if(!opp?.userId||opp.isBot)return;socket.emit('friend_request',{toUserId:opp.userId,from:{userId:myPlayerId,publicCode:myPublicCode,name:playerName||'Player',avatar:playerAvatarId}});showToast('درخواست ارسال شد');}
+    function sendFriendRequestInGame(){if(gameMode!=='online'||!gs||!socket)return;const opp=gs.players[1-myIndex];if(!opp?.userId||opp.isBot)return;if(friendsList.length>=MAX_FRIENDS){playSfx('error');return showToast(`ظرفیت لیست دوستان (${MAX_FRIENDS} نفر) پر است.`,'#fde047',4000);}socket.emit('friend_request',{toUserId:opp.userId,from:{userId:myPlayerId,publicCode:myPublicCode,name:playerName||'Player',avatar:playerAvatarId}});showToast('درخواست ارسال شد');}
 
     function openPrivateLobby(){renderPrivateLobby();document.getElementById('privateLobbyModal').style.display='flex';socket?.emit('get_online_users');}
     function closePrivateLobby(){document.getElementById('privateLobbyModal').style.display='none';}
-    function renderPrivateLobby(){document.getElementById('privateFriendsList').innerHTML=friendsList.map(f=>{const on=onlineUserIds.has(f.userId);return `<div class="friend-row"><div class="friend-info"><div class="friend-name">${f.name}</div><div class="friend-status-txt">${f.publicCode||''}</div></div><button class="btn-invite" ${on?'':'disabled'} onclick="inviteFriendToGame('${f.userId}','${f.name}')">دعوت</button></div>`;}).join('');}
+    function renderPrivateLobby(){document.getElementById('privateFriendsList').innerHTML=friendsList.map(f=>{const on=onlineUserIds.has(f.userId);return `<div class="friend-row"><div class="friend-info"><div class="friend-name">${escapeHtml(f.name)}</div><div class="friend-status-txt">${f.publicCode||''}</div></div><button class="btn-invite" ${on?'':'disabled'} onclick="inviteFriendToGame('${f.userId}','${escapeHtml(f.name)}')">دعوت</button></div>`;}).join('');}
     function inviteFriendToGame(id,name){if(!hasEnoughOnlineCoins()||!socket)return;socket.emit('invite_friend_game',{toUserId:id,from:{userId:myPlayerId,publicCode:myPublicCode,name:playerName||'Player',avatar:playerAvatarId},side:selectedOnlineSide});showToast(`دعوت برای ${name} ارسال شد`);}
     function acceptGameInvite(){if(!pendingGameInvite||!hasEnoughOnlineCoins()||!socket)return;socket.emit('accept_friend_game',{inviterId:pendingGameInvite.from.userId,side:pendingGameInvite.side});pendingGameInvite=null;document.getElementById('incomingInviteModal').style.display='none';}
     function rejectGameInvite(){pendingGameInvite=null;document.getElementById('incomingInviteModal').style.display='none';}
@@ -927,7 +1180,7 @@
     function showBubble(side,msg,isEmoji){if(side==='top'&&chatMuted)return;const el=document.getElementById(side==='top'?'bubbleTop':'bubbleBot');if(!el)return;el.textContent=msg;el.classList.toggle('emoji-only',!!isEmoji);el.classList.add('show');clearTimeout(bubbleTimers[side]);bubbleTimers[side]=setTimeout(()=>el.classList.remove('show'),3500);}
     function sendQuickChat(msg,isEmoji){closeQuickChat();const side=(gameMode==='local')?(gs?.turn===1?'top':'bot'):'bot';showBubble(side,msg,isEmoji);if(gameMode==='online'&&socket&&roomId)socket.emit('quick_chat',{roomId,msg,isEmoji});}
     function sendPostChat(){if(!isVip)return showToast('مخصوص VIP','#fde047',3500);const inp=document.getElementById('postChatInp'),txt=inp.value.trim();if(!txt)return;inp.value='';appendPostChat(playerName||'شما',txt);if(gameMode==='online'&&socket&&roomId)socket.emit('post_chat',{roomId,name:playerName||'حریف',msg:txt});}
-    function appendPostChat(s,m){const l=document.getElementById('postChatLog');l.innerHTML+=`<div><b>${s}:</b> ${m}</div>`;l.scrollTop=l.scrollHeight;}
+    function appendPostChat(s,m){const l=document.getElementById('postChatLog');l.innerHTML+=`<div><b>${escapeHtml(s)}:</b> ${escapeHtml(m)}</div>`;l.scrollTop=l.scrollHeight;}
 
     let postChatInterval = null;
     function startPostChatTimer() {
@@ -1014,15 +1267,40 @@
         if(pendingRegisterName&&pendingRegisterCode)socket.emit('register_player',{userId:myPlayerId,name:pendingRegisterName,publicCode:pendingRegisterCode,inviterId:pendingInviterId});
         else if(nameSet&&playerName&&myPublicCode)socket.emit('auth',{userId:myPlayerId,name:playerName});
         socket.emit('get_online_users');
+        socket.emit('get_announcements');
       });
       socket.on('account_banned',d=>{applyBanLock(d?.msg||'حساب شما مسدود است.');});
-      socket.on('admin_broadcast',({id,message})=>{
-        if(!message)return;
-        const bid=String(id||message);
+      socket.on('announcements_sync',list=>{
+        announcementsList=Array.isArray(list)?list:[];
+        updateBellBadge();
+        if(document.getElementById('announcementsModal')?.style.display==='flex')renderAnnouncementsModal();
+      });
+      socket.on('admin_broadcast',ann=>{
+        if(!ann||!ann.message)return;
+        const bid=String(ann.id||ann.message);
         if(localStorage.getItem('qp_last_broadcast_id')===bid)return;
         localStorage.setItem('qp_last_broadcast_id',bid);
         playVictoryWaveMusic();
-        showToast(`📢 ${message}`,'#fde047',6500);
+        showToast(`📢 ${ann.message}`,'#fde047',6000);
+      });
+      socket.on('dm_state',st=>{
+        if(!st)return;
+        if(activeDmPeer && activeDmPeer.userId===st.peerId){
+          dmState=st;
+          renderDmState();
+          startDmTimerLoop();
+        }
+      });
+      socket.on('dm_incoming',d=>{
+        if(!activeDmPeer || activeDmPeer.userId!==d.fromId){
+          showToast(`💬 پیام جدید از ${d.fromName}: ${d.text}`,'#93c5fd',4500);
+        }
+      });
+      socket.on('dm_error',({msg})=>{playSfx('error');showToast(msg,'#fde047',4000);});
+      socket.on('dm_ended_notice',({peerId,msg})=>{
+        if(activeDmPeer && activeDmPeer.userId===peerId){
+          showToast(msg,'#fde047',4000);
+        }
       });
       socket.on('require_registration',()=>{
         nameSet=false; playerName=''; myPublicCode=''; saveEconomy();
@@ -1045,7 +1323,7 @@
       socket.on('leaderboard_data',renderLeaderboard);
       socket.on('online_users',ids=>{onlineUserIds=new Set(ids);renderFriendsModal();renderPrivateLobby();});
       socket.on('friend_request_received',({from})=>{if(!friendRequests.some(r=>r.userId===from.userId)){friendRequests.push(from);saveEconomy();syncPlayerUI();showToast(`🤝 ${from.name} درخواست دوستی داد`);}});
-      socket.on('friend_accepted',({friend})=>{if(!friendsList.some(f=>f.userId===friend.userId)){friendsList.push(friend);saveEconomy();}});
+      socket.on('friend_accepted',({friend})=>{if(friendsList.length<MAX_FRIENDS && !friendsList.some(f=>f.userId===friend.userId)){friendsList.push(friend);saveEconomy();syncPlayerUI();}});
       socket.on('game_invite_received',d=>{pendingGameInvite=d;applyAvatarToEl(document.getElementById('inviteFromAv'),d.from.avatar||0);document.getElementById('inviteFromText').textContent=`${d.from.name} دعوتت کرد (۱۵ سکه)`;document.getElementById('incomingInviteModal').style.display='flex';});
       socket.on('invite_error',({msg})=>showToast(msg));
       socket.on('match_error',({msg})=>{stopLobbyTimer();openScreen('home');showToast(msg);});
