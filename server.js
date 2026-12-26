@@ -68,7 +68,9 @@ const COIN_PACKS = {
 };
 
 const VIP_PLANS = {
-  30: { coins: 0, amountToman: 32000, vipDays: 30, name: 'اشتراک VIP ۳۰ روزه' }
+  15: { coins: 0, amountToman: 20000, vipDays: 15, name: 'اشتراک VIP ۱۵ روزه' },
+  30: { coins: 0, amountToman: 27000, vipDays: 30, name: 'اشتراک VIP ۳۰ روزه' },
+  60: { coins: 0, amountToman: 37000, vipDays: 60, name: 'اشتراک VIP ۶۰ روزه' }
 };
 
 const waitingPlayers = {};
@@ -283,7 +285,8 @@ function serializeEconomy(p) {
   return {
     userId: p.userId, publicCode: p.publicCode, name: p.name, avatar: p.avatar,
     ownedAvatars: p.ownedAvatars, coins: p.coins, isVip: isVipActive(p),
-    vipDays: getVipRemainingDays(p), giftsReceived: (p.giftsReceived || []).slice(-10),
+    vipDays: getVipRemainingDays(p), vipExpiresAt: isVipActive(p) ? Number(p.vipUntil) : 0,
+    giftsReceived: (p.giftsReceived || []).slice(-10),
     renameCount: p.renameCount, elo: p.totalCups || 0, totalCups: p.totalCups || 0,
     monthlyCups: p.monthlyCups || 0, wins: p.wins, losses: p.losses,
     xp: p.xp, level: p.level, banned: Boolean(p.banned)
@@ -676,7 +679,8 @@ function getLeaderboardData(viewerUserId) {
   const base = Array.from(playersDB.values()).filter(p => !p.banned && p.name && p.publicCode);
   const mapRow = (p, idx, isMonthly) => ({
     rank: idx + 1, userId: p.userId, publicCode: p.publicCode, name: p.name, avatar: p.avatar,
-    isVip: isVipActive(p), cups: isMonthly ? (p.monthlyCups || 0) : (p.totalCups || 0),
+    isVip: isVipActive(p), vipExpiresAt: isVipActive(p) ? Number(p.vipUntil) : 0,
+    cups: isMonthly ? (p.monthlyCups || 0) : (p.totalCups || 0),
     wins: isMonthly ? (p.monthlyWins || 0) : (p.wins || 0), losses: isMonthly ? (p.monthlyLosses || 0) : (p.losses || 0)
   });
 
@@ -794,7 +798,7 @@ function applyVerifiedPayment(invoiceId) {
   p.coins += inv.coins + bonus;
   if (inv.vipDays > 0) p.vipUntil = Math.max(Date.now(), p.vipUntil || 0) + inv.vipDays * 86400000;
   saveDB();
-  const s = onlineUsers.get(inv.userId); if (s) { emitEconomy(s, p); s.emit('bale_payment_confirmed', { invoiceId, coins: inv.coins + bonus, vipDays: inv.vipDays, packName: inv.packName }); }
+  const s = onlineUsers.get(inv.userId); if (s) { emitEconomy(s, p); s.emit('bale_payment_confirmed', { invoiceId, coins: inv.coins + bonus, vipDays: inv.vipDays, vipExpiresAt: isVipActive(p) ? Number(p.vipUntil) : 0, packName: inv.packName }); }
   return serializeEconomy(p);
 }
 
