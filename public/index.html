@@ -1016,8 +1016,11 @@
         socket.emit('get_online_users');
       });
       socket.on('account_banned',d=>{applyBanLock(d?.msg||'حساب شما مسدود است.');});
-      socket.on('admin_broadcast',({message})=>{
+      socket.on('admin_broadcast',({id,message})=>{
         if(!message)return;
+        const bid=String(id||message);
+        if(localStorage.getItem('qp_last_broadcast_id')===bid)return;
+        localStorage.setItem('qp_last_broadcast_id',bid);
         playVictoryWaveMusic();
         showToast(`📢 ${message}`,'#fde047',6500);
       });
