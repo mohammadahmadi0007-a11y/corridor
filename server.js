@@ -31,6 +31,29 @@ const RENAME_FIRST_COST = 50;
 const RENAME_NEXT_COST = 75;
 const ONLINE_WIN_COINS = 35;
 
+const ANNOUNCEMENT_TTL_MS = 3 * 24 * 60 * 60 * 1000;
+const MAX_CHAT_MSG_LEN = 30;
+const MAX_DAILY_DM_PER_USER = 20;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+const PROFANITY_LIST = [
+  'کیر', 'کوس', 'کسکش', 'جنده', 'بی ناموس', 'بیناموس', 'مادرجنده', 'حرومزاده', 'حرامزاده',
+  'گاییدم', 'گاییدن', 'بگا', 'کون', 'کونی', 'ممه', 'سکس', 'سکسی', 'پورن', 'لاشی', 'دیوث',
+  'پدرسگ', 'قرمساق', 'آشغال', 'عوضی', 'کثافت', 'حرومی', 'تخم سگ', 'خفه شو', 'گوه', 'عن',
+  'fuck', 'shit', 'bitch', 'asshole', 'sex', 'porn', 'dick', 'pussy', 'slut', 'whore'
+];
+
+function containsProfanity(text) {
+  const norm = String(text || '')
+    .toLowerCase()
+    .replace(/[\u200c\u200b\s._\-*]+/g, '');
+  for (const w of PROFANITY_LIST) {
+    const wn = w.toLowerCase().replace(/[\u200c\u200b\s._\-*]+/g, '');
+    if (wn && norm.includes(wn)) return true;
+  }
+  return false;
+}
+
 const AVATAR_PRICES = {
   0: 0, 1: 50, 2: 60, 3: 70, 4: 80, 5: 90, 6: 100, 7: 110, 8: 120, 9: 150,
   10: 0, 11: 50, 12: 60, 13: 70, 14: 80, 15: 90, 16: 100, 17: 110, 18: 120, 19: 150
@@ -46,7 +69,7 @@ const COIN_PACKS = {
 };
 
 const VIP_PLANS = {
-  30: { coins: 0, amountToman: 25000, vipDays: 30, name: 'اشتراک VIP ۳۰ روزه' }
+  30: { coins: 0, amountToman: 32000, vipDays: 30, name: 'اشتراک VIP ۳۰ روزه' }
 };
 
 const waitingPlayers = {};
@@ -62,8 +85,52 @@ const rewardedReferrals = new Set();
 const pendingInvoices = new Map();
 const promoCodes = new Map();
 const adminTokens = new Map();
+const privateChats = new Map();
 let maintenance = { enabled: false, message: 'بازی در حال بروزرسانی است؛ لطفاً کمی بعد تلاش کنید.' };
-let lastBroadcast = null;
+let announcements = [];
+
+function pruneAnnouncements() {
+  const now = Date.now();
+  const prevLen = announcements.length;
+  announcements = announcements.filter(a => a && a.expiresAt > now);
+  return announcements.length !== prevLen;
+}
+
+function pairKeyFor(uidA, uidB) {
+  return [String(uidA), String(uidB)].sort().join('::');
+}
+
+function getOrCreateChatRecord(uidA, uidB) {
+  const key = pairKeyFor(uidA, uidB);
+  const now = Date.now();
+  let rec = privateChats.get(key);
+  if (!rec) {
+    rec = { key, messages: [], counts: {}, resetAt: now + DAY_MS, ended: false };
+    privateChats.set(key, rec);
+  }
+  if (rec.resetAt && now >= rec.resetAt) {
+    rec.messages = [];
+    rec.counts = {};
+    rec.resetAt = now + DAY_MS;
+    rec.ended = false;
+  }
+  return rec;
+}
+
+function serializeChatFor(rec, viewerUid, peerUid) {
+  const mySent = Number(rec.counts[viewerUid] || 0);
+  const peerSent = Number(rec.counts[peerUid] || 0);
+  return {
+    peerId: peerUid,
+    messages: rec.messages,
+    mySent,
+    peerSent,
+    myRemaining: Math.max(0, MAX_DAILY_DM_PER_USER - mySent),
+    peerRemaining: Math.max(0, MAX_DAILY_DM_PER_USER - peerSent),
+    resetAt: rec.resetAt,
+    ended: Boolean(rec.ended)
+  };
+}
 
 function writeAudit(action, detail = '') {
   try {
@@ -103,6 +170,7 @@ function normalizeUserId(raw) {
 
 function saveDB() {
   try {
+    pruneAnnouncements();
     fs.mkdirSync(DATA_DIR, { recursive: true });
     const tmpFile = `${DB_FILE}.tmp`;
     const payload = {
@@ -111,7 +179,7 @@ function saveDB() {
       referrals: Array.from(rewardedReferrals),
       promos: Array.from(promoCodes.entries()),
       maintenance,
-      lastBroadcast
+      announcements
     };
     fs.writeFileSync(tmpFile, JSON.stringify(payload, null, 2), 'utf8');
     fs.renameSync(tmpFile, DB_FILE);
@@ -146,7 +214,10 @@ function rebuildIndexesFromRaw(raw) {
   if (Array.isArray(raw.referrals)) for (const r of raw.referrals) rewardedReferrals.add(r);
   if (Array.isArray(raw.promos)) for (const [c, pr] of raw.promos) promoCodes.set(c, pr);
   if (raw.maintenance && typeof raw.maintenance === 'object') maintenance = { ...maintenance, ...raw.maintenance };
-  if (raw.lastBroadcast && typeof raw.lastBroadcast === 'object') lastBroadcast = raw.lastBroadcast;
+  if (Array.isArray(raw.announcements)) {
+    announcements = raw.announcements;
+    pruneAnnouncements();
+  }
 }
 
 function loadDB() {
@@ -162,6 +233,7 @@ function loadDB() {
 }
 loadDB();
 setInterval(() => createBackupFile('auto'), 6 * 60 * 60 * 1000);
+setInterval(() => { if (pruneAnnouncements()) saveDB(); }, 30 * 60 * 1000);
 
 function isVipActive(p) { return Boolean(p && p.vipUntil && p.vipUntil > Date.now()); }
 function getVipRemainingDays(p) { return isVipActive(p) ? Math.ceil((p.vipUntil - Date.now()) / 86400000) : 0; }
@@ -287,12 +359,17 @@ app.delete('/api/admin/player/:userId', requireAdminAuth, (req, res) => {
 });
 
 app.post('/api/admin/airdrop', requireAdminAuth, (req, res) => {
+  pruneAnnouncements();
   const target = String(req.body?.target || 'all');
   const addCoins = Math.max(0, Math.floor(Number(req.body?.coins || 0)));
   const addVip = Math.floor(Number(req.body?.vipDays || 0));
   const msg = String(req.body?.message || '').trim();
   const bText = msg || `🎁 ایردراپ ویژه: ${addCoins ? `+${addCoins} سکه ` : ''}${addVip ? `+${addVip} روز VIP` : ''}`;
-  lastBroadcast = { id: Date.now(), message: bText, at: Date.now() };
+  const now = Date.now();
+  const ann = { id: now, message: bText, createdAt: now, expiresAt: now + ANNOUNCEMENT_TTL_MS };
+  announcements.unshift(ann);
+  if (announcements.length > 30) announcements = announcements.slice(0, 30);
+
   let affected = 0;
   for (const p of playersDB.values()) {
     if (p.banned) continue;
@@ -305,12 +382,13 @@ app.post('/api/admin/airdrop', requireAdminAuth, (req, res) => {
     const s = onlineUsers.get(p.userId);
     if (s) {
       emitEconomy(s, p);
-      if (lastBroadcast.message) s.emit('admin_broadcast', lastBroadcast);
+      s.emit('admin_broadcast', ann);
+      s.emit('announcements_sync', announcements);
     }
   }
   saveDB();
   writeAudit('AIRDROP', `target=${target} affected=${affected} coins=${addCoins} vip=${addVip}`);
-  res.json({ ok: true, affected });
+  res.json({ ok: true, affected, announcement: ann });
 });
 
 app.post('/api/admin/promo', requireAdminAuth, (req, res) => {
@@ -627,6 +705,7 @@ io.on('connection', (socket) => {
     if (isCodeTaken(cleanCode, key)) return socket.emit('register_error', { msg: 'این شناسه کاربری قبلاً ثبت شده است!' });
     pendingNameLocks.add(nameKey); pendingCodeLocks.add(cleanCode);
     try {
+      pruneAnnouncements();
       if (!existing) {
         const rec = { userId: key, publicCode: cleanCode, name: cleanName, avatar: 0, ownedAvatars: [0, 10], coins: BASE_START_COINS, vipUntil: 0, giftsReceived: [], redeemedPromos: [], renameCount: 0, referredBy: null, elo: 1000, wins: 0, losses: 0, xp: 0, level: 1, banned: false };
         playersDB.set(key, rec); codeToUserId.set(cleanCode, key); usedNames.add(nameKey); saveDB();
@@ -636,7 +715,7 @@ io.on('connection', (socket) => {
         socket.emit('register_ok', serializeEconomy(updated));
         socket.emit('my_elo_update', { elo: updated.elo, wins: updated.wins, losses: updated.losses });
         if (maintenance.enabled) socket.emit('maintenance_mode', maintenance);
-        if (lastBroadcast && lastBroadcast.message) socket.emit('admin_broadcast', lastBroadcast);
+        socket.emit('announcements_sync', announcements);
         broadcastPresence();
       } else {
         if (existing.name && normalizeNameKey(existing.name) !== nameKey) usedNames.delete(normalizeNameKey(existing.name));
@@ -647,7 +726,7 @@ io.on('connection', (socket) => {
         socket.emit('register_ok', serializeEconomy(existing));
         socket.emit('my_elo_update', { elo: existing.elo, wins: existing.wins, losses: existing.losses });
         if (maintenance.enabled) socket.emit('maintenance_mode', maintenance);
-        if (lastBroadcast && lastBroadcast.message) socket.emit('admin_broadcast', lastBroadcast);
+        socket.emit('announcements_sync', announcements);
         broadcastPresence();
       }
     } finally { pendingNameLocks.delete(nameKey); pendingCodeLocks.delete(cleanCode); }
@@ -658,12 +737,91 @@ io.on('connection', (socket) => {
     const p = playersDB.get(key);
     if (!p || !p.publicCode || !p.name) return socket.emit('require_registration');
     if (!ensureNotBannedSocket(socket, p)) return;
+    pruneAnnouncements();
     socket.userId = p.userId; onlineUsers.set(p.userId, socket);
     emitEconomy(socket, p);
-    if (lastBroadcast && lastBroadcast.message) socket.emit('admin_broadcast', lastBroadcast);
+    socket.emit('announcements_sync', announcements);
     socket.emit('my_elo_update', { elo: p.elo, wins: p.wins, losses: p.losses });
     if (maintenance.enabled) socket.emit('maintenance_mode', maintenance);
     broadcastPresence();
+  });
+
+  socket.on('get_announcements', () => {
+    pruneAnnouncements();
+    socket.emit('announcements_sync', announcements);
+  });
+
+  // چت خصوصی دو نفره بین دوستان (مخصوص VIP)
+  socket.on('dm_open', ({ peerId }) => {
+    if (!socket.userId) return;
+    const me = getOrCreatePlayer(socket.userId);
+    if (!ensureNotBannedSocket(socket, me)) return;
+    const peerKey = normalizeUserId(peerId);
+    if (!peerKey || peerKey === socket.userId) return;
+    const rec = getOrCreateChatRecord(socket.userId, peerKey);
+    socket.emit('dm_state', serializeChatFor(rec, socket.userId, peerKey));
+  });
+
+  socket.on('dm_send', ({ peerId, msg }) => {
+    if (!socket.userId) return;
+    const me = getOrCreatePlayer(socket.userId);
+    if (!ensureNotBannedSocket(socket, me)) return;
+    if (!isVipActive(me)) {
+      return socket.emit('dm_error', { msg: 'برای چت خصوصی با دوستان باید اشتراک VIP فعال داشته باشید.' });
+    }
+    const peerKey = normalizeUserId(peerId);
+    if (!peerKey || peerKey === socket.userId) return;
+    const clean = String(msg || '').replace(/[\r\n]+/g, ' ').trim();
+    if (!clean) return socket.emit('dm_error', { msg: 'متن پیام خالی است.' });
+    if (clean.length > MAX_CHAT_MSG_LEN) {
+      return socket.emit('dm_error', { msg: `حداکثر طول پیام ${MAX_CHAT_MSG_LEN} کاراکتر است.` });
+    }
+    if (containsProfanity(clean)) {
+      return socket.emit('dm_error', { msg: 'پیام شما حاوی کلمات نامناسب است و ارسال نشد.' });
+    }
+    const rec = getOrCreateChatRecord(socket.userId, peerKey);
+    const mySent = Number(rec.counts[socket.userId] || 0);
+    if (mySent >= MAX_DAILY_DM_PER_USER) {
+      rec.messages = [];
+      rec.ended = true;
+      socket.emit('dm_state', serializeChatFor(rec, socket.userId, peerKey));
+      return socket.emit('dm_error', { msg: 'سقف ۲۰ پیام روزانه شما تکمیل شد. چت برای امروز بسته شد.' });
+    }
+    rec.ended = false;
+    rec.counts[socket.userId] = mySent + 1;
+    rec.messages.push({
+      from: socket.userId,
+      fromName: me.name || me.publicCode,
+      text: clean,
+      at: Date.now()
+    });
+    const peerSent = Number(rec.counts[peerKey] || 0);
+    if (rec.counts[socket.userId] >= MAX_DAILY_DM_PER_USER && peerSent >= MAX_DAILY_DM_PER_USER) {
+      rec.messages = [];
+      rec.ended = true;
+    }
+    socket.emit('dm_state', serializeChatFor(rec, socket.userId, peerKey));
+    const peerSock = onlineUsers.get(peerKey);
+    if (peerSock) {
+      peerSock.emit('dm_state', serializeChatFor(rec, peerKey, socket.userId));
+      peerSock.emit('dm_incoming', { fromId: socket.userId, fromName: me.name || me.publicCode, text: clean });
+    }
+  });
+
+  socket.on('dm_end', ({ peerId }) => {
+    if (!socket.userId) return;
+    const peerKey = normalizeUserId(peerId);
+    if (!peerKey) return;
+    const rec = getOrCreateChatRecord(socket.userId, peerKey);
+    rec.messages = [];
+    rec.ended = true;
+    socket.emit('dm_state', serializeChatFor(rec, socket.userId, peerKey));
+    socket.emit('dm_ended_notice', { peerId: peerKey, msg: 'چت پایان یافت و تمام پیام‌ها پاک شدند.' });
+    const peerSock = onlineUsers.get(peerKey);
+    if (peerSock) {
+      peerSock.emit('dm_state', serializeChatFor(rec, peerKey, socket.userId));
+      peerSock.emit('dm_ended_notice', { peerId: socket.userId, msg: 'طرف مقابل چت را پایان داد و تمام پیام‌ها پاک شدند.' });
+    }
   });
 
   socket.on('redeem_promo', ({ code }) => {
