@@ -44,9 +44,7 @@ const PROFANITY_LIST = [
 ];
 
 function containsProfanity(text) {
-  const norm = String(text || '')
-    .toLowerCase()
-    .replace(/[\u200c\u200b\s._\-*]+/g, '');
+  const norm = String(text || '').toLowerCase().replace(/[\u200c\u200b\s._\-*]+/g, '');
   for (const w of PROFANITY_LIST) {
     const wn = w.toLowerCase().replace(/[\u200c\u200b\s._\-*]+/g, '');
     if (wn && norm.includes(wn)) return true;
@@ -105,7 +103,7 @@ function getOrCreateChatRecord(uidA, uidB) {
   const now = Date.now();
   let rec = privateChats.get(key);
   if (!rec) {
-    rec = { key, messages: [], counts: {}, resetAt: now + DAY_MS, ended: false };
+    rec = { key, userA: String(uidA), userB: String(uidB), messages: [], counts: {}, resetAt: now + DAY_MS, ended: false };
     privateChats.set(key, rec);
   }
   if (rec.resetAt && now >= rec.resetAt) {
@@ -233,7 +231,7 @@ function loadDB() {
 }
 loadDB();
 setInterval(() => createBackupFile('auto'), 6 * 60 * 60 * 1000);
-setInterval(() => { if (pruneAnnouncements()) saveDB(); }, 30 * 60 * 1000);
+setInterval(() => { if (pruneAnnouncements()) { saveDB(); io.emit('announcements_sync', announcements); } }, 30 * 60 * 1000);
 
 function isVipActive(p) { return Boolean(p && p.vipUntil && p.vipUntil > Date.now()); }
 function getVipRemainingDays(p) { return isVipActive(p) ? Math.ceil((p.vipUntil - Date.now()) / 86400000) : 0; }
@@ -285,6 +283,7 @@ app.post('/api/admin/login', (req, res) => {
 });
 
 app.get('/api/admin/overview', requireAdminAuth, (req, res) => {
+  pruneAnnouncements();
   const q = String(req.query.q || '').trim().toLowerCase();
   const filter = String(req.query.filter || 'all');
   const all = Array.from(playersDB.values());
@@ -307,6 +306,22 @@ app.get('/api/admin/overview', requireAdminAuth, (req, res) => {
     botTakeover: Boolean(r.botTakeover)
   }));
 
+  const dmList = Array.from(privateChats.values()).map(rec => {
+    const [u1, u2] = rec.key.split('::');
+    const p1 = playersDB.get(u1), p2 = playersDB.get(u2);
+    return {
+      key: rec.key,
+      userA: u1,
+      userB: u2,
+      labelA: p1 ? `${p1.name} (${p1.publicCode})` : u1,
+      labelB: p2 ? `${p2.name} (${p2.publicCode})` : u2,
+      msgCount: rec.messages.length,
+      messages: rec.messages.slice(-50),
+      ended: Boolean(rec.ended),
+      resetAt: rec.resetAt
+    };
+  });
+
   res.json({
     ok: true,
     stats: { totalPlayers: all.length, onlinePlayers: onlineUsers.size, activeRooms: activeRooms.length, activeVip, bannedCount, totalCoins },
@@ -314,19 +329,31 @@ app.get('/api/admin/overview', requireAdminAuth, (req, res) => {
     maintenance,
     players: list,
     promos: Array.from(promoCodes.values()),
-    rooms: activeRooms
+    rooms: activeRooms,
+    announcements,
+    dms: dmList
   });
 });
 
 app.post('/api/admin/player/update', requireAdminAuth, (req, res) => {
-  const { userId, coins, deltaCoins, addVipDays, banned } = req.body || {};
+  const { userId, coins, deltaCoins, addVipDays, setVipDays, banned } = req.body || {};
   const p = playersDB.get(String(userId || ''));
   if (!p) return res.status(404).json({ ok: false, message: 'کاربر یافت نشد.' });
   if (coins !== undefined && coins !== '' && Number.isFinite(Number(coins))) p.coins = Math.max(0, Math.floor(Number(coins)));
   if (deltaCoins !== undefined && deltaCoins !== '' && Number.isFinite(Number(deltaCoins))) p.coins = Math.max(0, Math.floor(p.coins + Number(deltaCoins)));
-  if (addVipDays !== undefined && addVipDays !== '' && Number.isFinite(Number(addVipDays))) {
+  if (setVipDays !== undefined && setVipDays !== '' && Number.isFinite(Number(setVipDays))) {
+    const sd = Math.floor(Number(setVipDays));
+    p.vipUntil = sd <= 0 ? 0 : Date.now() + sd * 86400000;
+  } else if (addVipDays !== undefined && addVipDays !== '' && Number.isFinite(Number(addVipDays))) {
     const d = Number(addVipDays);
-    p.vipUntil = d === 0 ? 0 : Math.max(0, Math.max(Date.now(), p.vipUntil || 0) + d * 86400000);
+    if (d === 0) {
+      p.vipUntil = 0;
+    } else if (d > 0) {
+      p.vipUntil = Math.max(Date.now(), p.vipUntil || 0) + d * 86400000;
+    } else {
+      const next = (p.vipUntil || 0) + d * 86400000;
+      p.vipUntil = next <= Date.now() ? 0 : next;
+    }
   }
   if (typeof banned === 'boolean') {
     p.banned = banned;
@@ -341,7 +368,7 @@ app.post('/api/admin/player/update', requireAdminAuth, (req, res) => {
     }
   }
   saveDB();
-  writeAudit('PLAYER_UPDATE', `${p.userId} coins=${p.coins} vipUntil=${p.vipUntil} banned=${p.banned}`);
+  writeAudit('PLAYER_UPDATE', `${p.userId} coins=${p.coins} vipDays=${getVipRemainingDays(p)} banned=${p.banned}`);
   const s = onlineUsers.get(p.userId); if (s && !p.banned) emitEconomy(s, p);
   res.json({ ok: true, player: serializeEconomy(p) });
 });
@@ -389,6 +416,50 @@ app.post('/api/admin/airdrop', requireAdminAuth, (req, res) => {
   saveDB();
   writeAudit('AIRDROP', `target=${target} affected=${affected} coins=${addCoins} vip=${addVip}`);
   res.json({ ok: true, affected, announcement: ann });
+});
+
+// مدیریت اعلان‌های زنگوله توسط ادمین (ویرایش / حذف)
+app.put('/api/admin/announcements/:id', requireAdminAuth, (req, res) => {
+  const id = Number(req.params.id);
+  const newMsg = String(req.body?.message || '').trim();
+  if (!newMsg) return res.status(400).json({ ok: false, message: 'متن پیام نمی‌تواند خالی باشد.' });
+  const ann = announcements.find(a => Number(a.id) === id);
+  if (!ann) return res.status(404).json({ ok: false, message: 'اعلان یافت نشد.' });
+  ann.message = newMsg.slice(0, 400);
+  saveDB();
+  io.emit('announcements_sync', announcements);
+  writeAudit('ANN_EDIT', `id=${id}`);
+  res.json({ ok: true, announcement: ann });
+});
+
+app.delete('/api/admin/announcements/:id', requireAdminAuth, (req, res) => {
+  const id = Number(req.params.id);
+  announcements = announcements.filter(a => Number(a.id) !== id);
+  saveDB();
+  io.emit('announcements_sync', announcements);
+  writeAudit('ANN_DELETE', `id=${id}`);
+  res.json({ ok: true });
+});
+
+// مدیریت چت خصوصی دوستان توسط ادمین
+app.delete('/api/admin/dm/:key', requireAdminAuth, (req, res) => {
+  const key = decodeURIComponent(req.params.key || '');
+  const rec = privateChats.get(key);
+  if (!rec) return res.status(404).json({ ok: false, message: 'مکالمه یافت نشد.' });
+  rec.messages = [];
+  rec.ended = true;
+  const [u1, u2] = key.split('::');
+  const s1 = onlineUsers.get(u1), s2 = onlineUsers.get(u2);
+  if (s1) {
+    s1.emit('dm_state', serializeChatFor(rec, u1, u2));
+    s1.emit('dm_ended_notice', { peerId: u2, msg: 'این چت توسط مدیریت پاک و بسته شد.' });
+  }
+  if (s2) {
+    s2.emit('dm_state', serializeChatFor(rec, u2, u1));
+    s2.emit('dm_ended_notice', { peerId: u1, msg: 'این چت توسط مدیریت پاک و بسته شد.' });
+  }
+  writeAudit('DM_CLEAR', key);
+  res.json({ ok: true });
 });
 
 app.post('/api/admin/promo', requireAdminAuth, (req, res) => {
