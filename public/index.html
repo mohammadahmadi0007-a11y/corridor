@@ -89,26 +89,24 @@
     .circle-tab-btn.neon-purple { border: 2px solid #a855f7; box-shadow: 0 0 13px rgba(168, 85, 247, 0.58); }
     .circle-tab-btn.neon-gold { border: 2px solid #f59e0b; box-shadow: 0 0 13px rgba(245, 158, 11, 0.58); color: #fde047; }
     .circle-tab-btn.neon-cyan { border: 2px solid #06b6d4; box-shadow: 0 0 14px rgba(6, 182, 212, 0.65); color: #67e8f9; }
-    .req-badge { position: absolute; top: 2px; right: 4px; background: #ef4444; color: #fff; font-size: 10px; font-weight: 900; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 99px; display: none; align-items: center; justify-content: center; }
+    .req-badge { position: absolute; top: 2px; right: 4px; background: #ef4444; color: #fff; font-size: 10px; font-weight: 900; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 99px; display: none; align-items: center; justify-content: center; border: 1.5px solid #0b132b; }
     .daily-dot { position: absolute; top: 4px; left: 6px; width: 10px; height: 10px; border-radius: 50%; background: #c084fc; display: none; }
 
-    /* Announcements modal */
     .ann-item { background: #121a2e; border: 1px solid rgba(250, 204, 21, 0.35); border-radius: 14px; padding: 11px 12px; margin-bottom: 8px; }
     .ann-msg { font-size: 13px; color: #f8fafc; line-height: 1.65; word-break: break-word; }
     .ann-meta { font-size: 10px; color: #94a3b8; margin-top: 6px; display: flex; justify-content: space-between; direction: ltr; }
 
-    /* Compact Friends Table */
     .friends-table { width: 100%; border-collapse: collapse; margin-top: 4px; }
     .friends-table td { padding: 6px 4px; border-bottom: 1px solid rgba(148, 163, 184, 0.12); vertical-align: middle; }
     .f-mini-av { width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid var(--blue-glow); position: relative; display: inline-block; vertical-align: middle; }
     .f-mini-name { font-size: 12px; font-weight: 800; color: #fff; max-width: 120px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .f-mini-sub { font-size: 9.5px; color: #93c5fd; direction: ltr; display: inline-block; }
     .f-act-wrap { display: flex; align-items: center; justify-content: flex-end; gap: 5px; }
-    .btn-f-icon { width: 30px; height: 30px; border-radius: 9px; border: none; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+    .btn-f-icon { position: relative; width: 30px; height: 30px; border-radius: 9px; border: none; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
     .btn-f-chat { background: rgba(37, 99, 235, 0.25); border: 1px solid #3b82f6; color: #93c5fd; }
     .btn-f-del { background: rgba(239, 68, 68, 0.2); border: 1px solid #ef4444; color: #fca5a5; }
+    .f-unread-badge { position: absolute; top: -6px; right: -6px; min-width: 16px; height: 16px; border-radius: 99px; background: #ef4444; color: #fff; font-size: 9px; font-weight: 900; display: inline-flex; align-items: center; justify-content: center; padding: 0 3px; border: 1.5px solid #0d1424; }
 
-    /* Private DM Chat Modal */
     .dm-box { width: 100%; max-width: 390px; max-height: 88dvh; background: #0d1424; border: 1.5px solid rgba(59, 130, 246, 0.55); border-radius: 22px; padding: 14px 12px; display: flex; flex-direction: column; gap: 8px; }
     .dm-meta-bar { display: flex; align-items: center; justify-content: space-between; font-size: 10.5px; background: #121a2e; border: 1px solid var(--border); border-radius: 10px; padding: 6px 10px; color: #cbd5e1; }
     .dm-timer { color: #fde047; font-weight: 900; direction: ltr; }
@@ -606,7 +604,7 @@
   <div class="modal-bg" id="createLobbyModal" style="z-index:3250;align-items:flex-end;padding:0;" onclick="if(event.target===this)closeCreateLobbyModal()"><div class="cl-sheet"><div class="cl-head"><div class="cl-title">CREATE LOBBY</div><button class="close-btn" onclick="closeCreateLobbyModal()">✕</button></div><div class="cl-label">MATCH TYPE (هزینه ورودی: ۱۵ سکه)</div><div class="cl-tc-grid"><button class="cl-opt-btn active" id="tcRandom">تصادفی👸🤴</button></div><div class="cl-label">PLAY AS</div><div class="cl-side-grid"><button class="cl-opt-btn active" id="clSideRandom" onclick="selectOnlineSide('random')">رندوم</button><button class="cl-opt-btn" id="clSideRed" onclick="selectOnlineSide('red')"><span class="side-mini-dot red"></span>Red</button><button class="cl-opt-btn" id="clSideBlue" onclick="selectOnlineSide('blue')"><span class="side-mini-dot blue"></span>Blue</button></div><div class="cl-private-card" onclick="togglePrivateRoom()"><div><div style="font-size:14px;font-weight:900;">Private room (اتاق خصوصی)</div><div style="font-size:11px;color:#94a3b8;">فقط با دعوت از لیست دوستان</div></div><div class="cl-switch" id="privateRoomSwitch"></div></div><button class="cl-create-btn" onclick="submitCreateLobby()">CREATE GAME (۱۵ سکه)</button></div></div>
   <div class="modal-bg" id="privateLobbyModal" style="z-index:3350;"><div class="av-modal-box"><div class="av-modal-head"><div><div style="font-size:17px;font-weight:900;">دعوت دوست به اتاق خصوصی</div><div style="font-size:11px;color:var(--muted);">ورودی: <b style="color:var(--gold);">۱۵ سکه</b></div></div><button class="close-btn" onclick="closePrivateLobby()">✕</button></div><div class="av-scroll" style="max-height:60dvh;" id="privateFriendsList"></div><button class="start-btn" style="width:100%;height:44px;font-size:14px;flex:none;" onclick="closePrivateLobby()">بستن</button></div></div>
 
-  <!-- مودال دوستان با جدول جمع‌وجور و ظرفیت ۲۰ نفر -->
+  <!-- مودال دوستان با جدول جمع‌وجور، شمارنده خوانده‌نشده و ظرفیت ۲۰ نفر -->
   <div class="modal-bg" id="friendsModal" style="z-index:3300;">
     <div class="av-modal-box">
       <div class="av-modal-head">
@@ -744,13 +742,12 @@
     let paymentConfigured = false, botUsername = 'koridor_bazi_bot';
     let friendsList = JSON.parse(localStorage.getItem('qp_friends') || '[]');
     let friendRequests = JSON.parse(localStorage.getItem('qp_friend_reqs') || '[]');
+    let unreadDmCounts = JSON.parse(localStorage.getItem('qp_unread_dm') || '{}');
     let onlineUserIds = new Set(), pendingGameInvite = null, selectedOnlineSide = 'random', isPrivateRoom = false;
 
-    // اعلان‌های ادمین
     let announcementsList = [];
     let seenAnnIds = new Set(JSON.parse(localStorage.getItem('qp_seen_anns') || '[]'));
 
-    // وضعیت چت خصوصی دو نفره
     let activeDmPeer = null;
     let dmState = null;
     let dmTimerInterval = null;
@@ -805,6 +802,9 @@
       } catch (e) {}
     }
 
+    function saveUnreadDm() { localStorage.setItem('qp_unread_dm', JSON.stringify(unreadDmCounts)); }
+    function getTotalUnreadDm() { return Object.values(unreadDmCounts).reduce((a, b) => a + Number(b || 0), 0); }
+
     function saveEconomy() {
       localStorage.setItem('qp_uid', playerName); localStorage.setItem('qp_name_set', nameSet ? '1' : '0');
       localStorage.setItem('qp_rename_cnt', String(renameCount)); localStorage.setItem('qp_coins', String(coins));
@@ -845,7 +845,6 @@
       return `${h}:${m}:${s}`;
     }
 
-    // --- مدیریت اعلان‌ها (زنگوله) ---
     function updateBellBadge() {
       const now = Date.now();
       const valid = announcementsList.filter(a => a && a.expiresAt > now);
@@ -883,14 +882,19 @@
       return String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
     }
 
-    // --- مدیریت چت خصوصی دو نفره ---
     function openDmChat(peerId) {
       const f = friendsList.find(x => x.userId === peerId);
       if (!f) return;
+      if (unreadDmCounts[f.userId]) {
+        delete unreadDmCounts[f.userId];
+        saveUnreadDm();
+        syncPlayerUI();
+        renderFriendsModal();
+      }
       activeDmPeer = f;
       dmState = null;
       document.getElementById('dmPeerName').textContent = `چت با ${f.name}`;
-      document.getElementById('dmPeerCode').textContent = `${f.publicCode || ''} • خصوصی و رمزگذاری‌شده`;
+      document.getElementById('dmPeerCode').textContent = `${f.publicCode || ''} • خصوصی`;
       document.getElementById('dmLog').innerHTML = '<div style="text-align:center;color:var(--muted);font-size:11.5px;margin:auto;">در حال دریافت وضعیت چت...</div>';
       document.getElementById('dmInp').value = '';
       updateDmCharCount();
@@ -1098,7 +1102,10 @@
       const need = xpNeededFor(level);
       document.getElementById('profXpText').textContent = `${xp} / ${need}`; document.getElementById('profXpFill').style.width = Math.min(100,(xp/need)*100) + '%';
       document.getElementById('homeXpText').textContent = `${xp}/${need}`; document.getElementById('homeXpFill').style.width = Math.min(100,(xp/need)*100) + '%';
-      const badge = document.getElementById('friendReqBadge'); badge.textContent = friendRequests.length; badge.style.display = friendRequests.length > 0 ? 'inline-flex' : 'none';
+      const totalFriendsNotif = friendRequests.length + getTotalUnreadDm();
+      const badge = document.getElementById('friendReqBadge');
+      badge.textContent = totalFriendsNotif;
+      badge.style.display = totalFriendsNotif > 0 ? 'inline-flex' : 'none';
       document.getElementById('dailyDot').style.display = isDailyAvailableNow() ? 'block' : 'none';
       document.getElementById('homeVipShield').classList.toggle('active', isVip);
       document.getElementById('profVipTag').style.display = isVip ? 'inline-block' : 'none'; document.getElementById('botVipTag').style.display = isVip ? 'inline-block' : 'none';
@@ -1115,6 +1122,7 @@
     function closeFriendsModal() { document.getElementById('friendsModal').style.display = 'none'; }
     function removeFriend(userId) {
       friendsList = friendsList.filter(f => f.userId !== userId);
+      if (unreadDmCounts[userId]) { delete unreadDmCounts[userId]; saveUnreadDm(); }
       saveEconomy(); syncPlayerUI(); renderFriendsModal();
       showToast('دوست از لیست حذف شد.', '#fde047', 2500);
     }
@@ -1128,10 +1136,16 @@
       }
       document.getElementById('friendsListContainer').innerHTML = `<table class="friends-table">${friendsList.map(f => {
         const on = onlineUserIds.has(f.userId);
+        const unread = Number(unreadDmCounts[f.userId] || 0);
         return `<tr>
           <td style="width:38px;"><div class="f-mini-av av-sprite" style="background-position:${spritePos(f.avatar||0)}"><span class="status-dot ${on?'online':'offline'}"></span></div></td>
           <td><div class="f-mini-name">${escapeHtml(f.name)}</div><span class="f-mini-sub" onclick="copyText('${f.publicCode||''}')">${f.publicCode||''} • ${on?'آنلاین':'آفلاین'}</span></td>
-          <td style="width:72px;"><div class="f-act-wrap"><button class="btn-f-icon btn-f-chat" title="چت خصوصی" onclick="openDmChat('${f.userId}')">💬</button><button class="btn-f-icon btn-f-del" title="حذف دوست" onclick="removeFriend('${f.userId}')">❌</button></div></td>
+          <td style="width:78px;"><div class="f-act-wrap">
+            <button class="btn-f-icon btn-f-chat" title="چت خصوصی" onclick="openDmChat('${f.userId}')">
+              💬${unread > 0 ? `<span class="f-unread-badge">${unread}</span>` : ''}
+            </button>
+            <button class="btn-f-icon btn-f-del" title="حذف دوست" onclick="removeFriend('${f.userId}')">❌</button>
+          </div></td>
         </tr>`;
       }).join('')}</table>`;
     }
@@ -1291,10 +1305,14 @@
           startDmTimerLoop();
         }
       });
+      // بدون نوار اعلان بالا؛ فقط افزایش شمارنده پیام‌های خوانده‌نشده روی تب دوستان و داخل لیست
       socket.on('dm_incoming',d=>{
-        if(!activeDmPeer || activeDmPeer.userId!==d.fromId){
-          showToast(`💬 پیام جدید از ${d.fromName}: ${d.text}`,'#93c5fd',4500);
-        }
+        if(!d||!d.fromId)return;
+        if(activeDmPeer && activeDmPeer.userId===d.fromId && document.getElementById('dmModal')?.style.display==='flex') return;
+        unreadDmCounts[d.fromId] = Number(unreadDmCounts[d.fromId] || 0) + 1;
+        saveUnreadDm();
+        syncPlayerUI();
+        if(document.getElementById('friendsModal')?.style.display==='flex') renderFriendsModal();
       });
       socket.on('dm_error',({msg})=>{playSfx('error');showToast(msg,'#fde047',4000);});
       socket.on('dm_ended_notice',({peerId,msg})=>{
