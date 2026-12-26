@@ -63,6 +63,7 @@ const pendingInvoices = new Map();
 const promoCodes = new Map();
 const adminTokens = new Map();
 let maintenance = { enabled: false, message: 'بازی در حال بروزرسانی است؛ لطفاً کمی بعد تلاش کنید.' };
+let lastBroadcast = null;
 
 function writeAudit(action, detail = '') {
   try {
@@ -109,7 +110,8 @@ function saveDB() {
       players: Array.from(playersDB.entries()),
       referrals: Array.from(rewardedReferrals),
       promos: Array.from(promoCodes.entries()),
-      maintenance
+      maintenance,
+      lastBroadcast
     };
     fs.writeFileSync(tmpFile, JSON.stringify(payload, null, 2), 'utf8');
     fs.renameSync(tmpFile, DB_FILE);
@@ -144,6 +146,7 @@ function rebuildIndexesFromRaw(raw) {
   if (Array.isArray(raw.referrals)) for (const r of raw.referrals) rewardedReferrals.add(r);
   if (Array.isArray(raw.promos)) for (const [c, pr] of raw.promos) promoCodes.set(c, pr);
   if (raw.maintenance && typeof raw.maintenance === 'object') maintenance = { ...maintenance, ...raw.maintenance };
+  if (raw.lastBroadcast && typeof raw.lastBroadcast === 'object') lastBroadcast = raw.lastBroadcast;
 }
 
 function loadDB() {
@@ -288,6 +291,8 @@ app.post('/api/admin/airdrop', requireAdminAuth, (req, res) => {
   const addCoins = Math.max(0, Math.floor(Number(req.body?.coins || 0)));
   const addVip = Math.floor(Number(req.body?.vipDays || 0));
   const msg = String(req.body?.message || '').trim();
+  const bText = msg || `🎁 ایردراپ ویژه: ${addCoins ? `+${addCoins} سکه ` : ''}${addVip ? `+${addVip} روز VIP` : ''}`;
+  lastBroadcast = { id: Date.now(), message: bText, at: Date.now() };
   let affected = 0;
   for (const p of playersDB.values()) {
     if (p.banned) continue;
@@ -300,7 +305,7 @@ app.post('/api/admin/airdrop', requireAdminAuth, (req, res) => {
     const s = onlineUsers.get(p.userId);
     if (s) {
       emitEconomy(s, p);
-      if (msg || addCoins || addVip) s.emit('admin_broadcast', { message: msg || `🎁 ایردراپ ویژه: ${addCoins ? `+${addCoins} سکه ` : ''}${addVip ? `+${addVip} روز VIP` : ''}` });
+      if (lastBroadcast.message) s.emit('admin_broadcast', lastBroadcast);
     }
   }
   saveDB();
@@ -631,6 +636,7 @@ io.on('connection', (socket) => {
         socket.emit('register_ok', serializeEconomy(updated));
         socket.emit('my_elo_update', { elo: updated.elo, wins: updated.wins, losses: updated.losses });
         if (maintenance.enabled) socket.emit('maintenance_mode', maintenance);
+        if (lastBroadcast && lastBroadcast.message) socket.emit('admin_broadcast', lastBroadcast);
         broadcastPresence();
       } else {
         if (existing.name && normalizeNameKey(existing.name) !== nameKey) usedNames.delete(normalizeNameKey(existing.name));
@@ -641,6 +647,7 @@ io.on('connection', (socket) => {
         socket.emit('register_ok', serializeEconomy(existing));
         socket.emit('my_elo_update', { elo: existing.elo, wins: existing.wins, losses: existing.losses });
         if (maintenance.enabled) socket.emit('maintenance_mode', maintenance);
+        if (lastBroadcast && lastBroadcast.message) socket.emit('admin_broadcast', lastBroadcast);
         broadcastPresence();
       }
     } finally { pendingNameLocks.delete(nameKey); pendingCodeLocks.delete(cleanCode); }
@@ -653,6 +660,7 @@ io.on('connection', (socket) => {
     if (!ensureNotBannedSocket(socket, p)) return;
     socket.userId = p.userId; onlineUsers.set(p.userId, socket);
     emitEconomy(socket, p);
+    if (lastBroadcast && lastBroadcast.message) socket.emit('admin_broadcast', lastBroadcast);
     socket.emit('my_elo_update', { elo: p.elo, wins: p.wins, losses: p.losses });
     if (maintenance.enabled) socket.emit('maintenance_mode', maintenance);
     broadcastPresence();
