@@ -92,12 +92,13 @@
     .req-badge { position: absolute; top: 2px; right: 4px; background: #ef4444; color: #fff; font-size: 10px; font-weight: 900; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 99px; display: none; align-items: center; justify-content: center; border: 1.5px solid #0b132b; }
     .daily-dot { position: absolute; top: 4px; left: 6px; width: 10px; height: 10px; border-radius: 50%; background: #c084fc; display: none; }
 
-    /* رتبه‌بندی دوگانه و کادرهای طلایی / نقره‌ای / برنزی / فیروزه‌ای نئونی */
+    /* رتبه‌بندی دوگانه و کادر جوایز مرتب زیرهم */
     .lb-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
     .lb-tab-btn { height: 34px; border-radius: 10px; border: 1px solid var(--border); background: #121a2e; color: #cbd5e1; font-size: 11.5px; font-weight: 900; cursor: pointer; }
     .lb-tab-btn.active { background: linear-gradient(90deg, #0891b2, #2563eb); border-color: #22d3ee; color: #fff; }
-    .lb-info-strip { background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(250, 204, 21, 0.3); border-radius: 11px; padding: 6px 8px; font-size: 10px; color: #cbd5e1; text-align: center; margin-bottom: 8px; line-height: 1.6; }
-    .lb-info-strip b { color: #fde047; }
+    .lb-info-strip { background: rgba(15, 23, 42, 0.96); border: 1.2px solid rgba(250, 204, 21, 0.35); border-radius: 14px; padding: 10px 12px; font-size: 11px; color: #e2e8f0; margin-bottom: 10px; display: flex; flex-direction: column; gap: 6px; }
+    .lb-prize-line { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12.5px; font-weight: 900; color: #fde047; direction: ltr; background: rgba(255,255,255,0.03); border-radius: 8px; padding: 5px 8px; }
+    .lb-vip-note { font-size: 10.5px; color: #cbd5e1; text-align: center; line-height: 1.5; }
     .lb-row { background: linear-gradient(90deg, rgba(16, 26, 48, 0.95), rgba(12, 18, 34, 0.95)); border: 1px solid rgba(59, 130, 246, 0.25); border-radius: 12px; padding: 6px 9px; display: flex; align-items: center; gap: 7px; margin-bottom: 5px; direction: ltr; }
     .lb-row.rank-1 { border: 1.8px solid #facc15; box-shadow: 0 0 10px rgba(250, 204, 21, 0.35); }
     .lb-row.rank-2 { border: 1.8px solid #cbd5e1; box-shadow: 0 0 8px rgba(203, 213, 225, 0.3); }
@@ -605,7 +606,6 @@
       <div class="daily-timer-txt" id="dailyTimerTxt">⏳ 00:00:00</div>
       <button class="btn-buy-yes" style="width:100%;flex:none;height:46px;font-size:14px;background:linear-gradient(90deg,#9333ea,#c084fc);color:#fff;" id="claimDailyStreakBtn" onclick="claimDailyStreak()">دریافت جایزه امروز</button>
 
-      <!-- کادر وارد کردن کد هدیه (هر کاربر هر کد یک‌بار) -->
       <div class="section-box" style="margin-top:14px;border-color:rgba(192,132,252,0.4);">
         <h4 style="color:#e9d5ff;">🎟 ثبت کد هدیه (یک‌بار مصرف)</h4>
         <div class="inp-row">
@@ -618,13 +618,13 @@
     </div>
   </div>
 
-  <!-- مودال رتبه‌بندی دوگانه: ماهانه (فقط VIP) و کلی (همیشگی) -->
+  <!-- مودال رتبه‌بندی دوگانه: ماهانه (VIP) با شمارش معکوس و کلی (همیشگی) -->
   <div class="modal-bg" id="leaderboardModal" style="z-index:3350;" onclick="if(event.target===this)closeLeaderboardModal()">
     <div class="av-modal-box" style="max-height:92dvh;">
       <div class="av-modal-head" style="margin-bottom:8px;">
         <div>
           <div style="font-size:18px;font-weight:900;color:var(--gold);">🏆 رتبه‌بندی</div>
-          <div style="font-size:10px;color:var(--muted);" id="lbSubText">۲۰ نفر اول</div>
+          <div style="font-size:11px;color:#38bdf8;font-weight:800;direction:ltr;text-align:right;" id="lbSubText"></div>
         </div>
         <button class="close-btn" onclick="closeLeaderboardModal()">✕</button>
       </div>
@@ -633,7 +633,7 @@
         <button class="lb-tab-btn" id="lbTabGlobal" onclick="switchLbTab('global')">🌍 کلی (همیشگی)</button>
       </div>
       <div class="lb-info-strip" id="lbInfoStrip"></div>
-      <div class="av-scroll" style="max-height:52dvh;margin-bottom:6px;" id="leaderboardList"></div>
+      <div class="av-scroll" style="max-height:48dvh;margin-bottom:6px;" id="leaderboardList"></div>
       <div id="lbMySticky" class="lb-my-sticky" style="display:none;"></div>
       <button class="start-btn" style="width:100%;height:40px;font-size:13px;flex:none;margin-top:6px;" onclick="closeLeaderboardModal()">بستن</button>
     </div>
@@ -785,7 +785,7 @@
     let seenAnnIds = new Set(JSON.parse(localStorage.getItem('qp_seen_anns') || '[]'));
 
     let activeDmPeer = null, dmState = null, dmTimerInterval = null;
-    let lbData = null, activeLbTab = 'monthly';
+    let lbData = null, activeLbTab = 'monthly', lbCountdownInterval = null;
 
     localStorage.setItem('qp_ref_code', myPlayerId);
 
@@ -868,6 +868,29 @@
       const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
       const s = String(totalSec % 60).padStart(2, '0');
       return `${h}:${m}:${s}`;
+    }
+
+    // شمارش معکوس تا یکم ماه بعد
+    function getMonthResetCountdownText() {
+      const now = new Date();
+      const nextMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1, 0, 0, 0));
+      const diffMs = Math.max(0, nextMonth.getTime() - now.getTime());
+      const days = Math.floor(diffMs / 86400000);
+      const rem = diffMs % 86400000;
+      const hrs = String(Math.floor(rem / 3600000)).padStart(2, '0');
+      const mins = String(Math.floor((rem % 3600000) / 60000)).padStart(2, '0');
+      const secs = String(Math.floor((rem % 60000) / 1000)).padStart(2, '0');
+      return `⏳ ${days}d : ${hrs}h : ${mins}m : ${secs}s`;
+    }
+
+    function updateLbCountdownHeader() {
+      const subEl = document.getElementById('lbSubText');
+      if (!subEl) return;
+      if (activeLbTab === 'monthly') {
+        subEl.textContent = getMonthResetCountdownText();
+      } else {
+        subEl.textContent = 'همیشگی (بدون ریست)';
+      }
     }
 
     function redeemPromoCode() {
@@ -1063,13 +1086,20 @@
     // --- رتبه‌بندی دوگانه: ماهانه (VIP) و کلی (همیشگی) ---
     function openLeaderboardModal() {
       document.getElementById('leaderboardModal').style.display = 'flex';
+      updateLbCountdownHeader();
+      if (lbCountdownInterval) clearInterval(lbCountdownInterval);
+      lbCountdownInterval = setInterval(updateLbCountdownHeader, 1000);
       if (socket) socket.emit('get_leaderboard');
     }
-    function closeLeaderboardModal() { document.getElementById('leaderboardModal').style.display = 'none'; }
+    function closeLeaderboardModal() {
+      document.getElementById('leaderboardModal').style.display = 'none';
+      if (lbCountdownInterval) { clearInterval(lbCountdownInterval); lbCountdownInterval = null; }
+    }
     function switchLbTab(tab) {
       activeLbTab = tab === 'global' ? 'global' : 'monthly';
       document.getElementById('lbTabMonthly').classList.toggle('active', activeLbTab === 'monthly');
       document.getElementById('lbTabGlobal').classList.toggle('active', activeLbTab === 'global');
+      updateLbCountdownHeader();
       renderLeaderboard();
     }
     function buildLbRowHtml(p) {
@@ -1089,16 +1119,21 @@
       const isMonthly = activeLbTab === 'monthly';
       const section = isMonthly ? lbData.monthly : lbData.global;
       const infoEl = document.getElementById('lbInfoStrip');
-      const subEl = document.getElementById('lbSubText');
+      updateLbCountdownHeader();
+
       if (isMonthly) {
-        subEl.textContent = `دوره ${lbData.seasonMonth || ''} • ریست یکم هر ماه`;
-        infoEl.innerHTML = isVip
-          ? `فقط اعضای <b>VIP</b> • جوایز: 🥇500🪙+30d | 🥈350🪙+15d | 🥉200🪙+7d`
-          : `فقط اعضای <b>VIP</b> در مسابقه ماهانه شرکت می‌کنند. <b style="color:#38bdf8;">شما در جدول کلی هستید.</b>`;
+        infoEl.style.display = 'flex';
+        infoEl.innerHTML = `
+          <div class="lb-prize-line">🥇 500 🪙 + vip 30d</div>
+          <div class="lb-prize-line">🥈 350 🪙 + vip 15d</div>
+          <div class="lb-prize-line">🥉 200 🪙 + vip 7d</div>
+          <div class="lb-vip-note">${isVip ? 'شرکت‌کنندگان: فقط اعضای <b style="color:#fde047;">VIP</b>' : 'فقط اعضای <b style="color:#fde047;">VIP</b> در مسابقه ماهانه هستند.'}</div>
+        `;
       } else {
-        subEl.textContent = '۲۰ نفر اول • همیشگی (بدون ریست)';
-        infoEl.innerHTML = `رتبه‌بندی کلی همهٔ بازیکنان • برد: قوی‌تر <b>+۱۰</b> | هم‌سطح <b>+۷</b> | ضعیف‌تر <b>+۵</b>`;
+        infoEl.style.display = 'none';
+        infoEl.innerHTML = '';
       }
+
       const list = section?.top || [];
       const box = document.getElementById('leaderboardList');
       box.innerHTML = list.length
