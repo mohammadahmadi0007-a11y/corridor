@@ -36,6 +36,11 @@ const MAX_CHAT_MSG_LEN = 30;
 const MAX_DAILY_DM_PER_USER = 20;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+function getCurrentMonthKey() {
+  const d = new Date();
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+}
+
 const PROFANITY_LIST = [
   'کیر', 'کوس', 'کسکش', 'جنده', 'بی ناموس', 'بیناموس', 'مادرجنده', 'حرومزاده', 'حرامزاده',
   'گاییدم', 'گاییدن', 'بگا', 'کون', 'کونی', 'ممه', 'سکس', 'سکسی', 'پورن', 'لاشی', 'دیوث',
@@ -86,6 +91,21 @@ const adminTokens = new Map();
 const privateChats = new Map();
 let maintenance = { enabled: false, message: 'بازی در حال بروزرسانی است؛ لطفاً کمی بعد تلاش کنید.' };
 let announcements = [];
+let currentSeasonMonth = getCurrentMonthKey();
+
+function ensureMonthlyReset() {
+  const mk = getCurrentMonthKey();
+  if (mk !== currentSeasonMonth) {
+    currentSeasonMonth = mk;
+    for (const p of playersDB.values()) {
+      p.monthlyCups = 0;
+      p.monthlyWins = 0;
+      p.monthlyLosses = 0;
+    }
+    saveDB();
+    writeAudit('SEASON_RESET', `month=${mk}`);
+  }
+}
 
 function pruneAnnouncements() {
   const now = Date.now();
@@ -177,7 +197,8 @@ function saveDB() {
       referrals: Array.from(rewardedReferrals),
       promos: Array.from(promoCodes.entries()),
       maintenance,
-      announcements
+      announcements,
+      seasonMonth: currentSeasonMonth
     };
     fs.writeFileSync(tmpFile, JSON.stringify(payload, null, 2), 'utf8');
     fs.renameSync(tmpFile, DB_FILE);
@@ -199,10 +220,15 @@ function createBackupFile(tag = 'auto') {
 
 function rebuildIndexesFromRaw(raw) {
   playersDB.clear(); codeToUserId.clear(); usedNames.clear(); rewardedReferrals.clear(); promoCodes.clear();
+  if (typeof raw.seasonMonth === 'string' && raw.seasonMonth) currentSeasonMonth = raw.seasonMonth;
   if (Array.isArray(raw.players)) {
     for (const [k, p] of raw.players) {
       p.banned = Boolean(p.banned);
       p.redeemedPromos = Array.isArray(p.redeemedPromos) ? p.redeemedPromos : [];
+      p.totalCups = Number.isFinite(Number(p.totalCups)) ? Math.max(0, Math.floor(Number(p.totalCups))) : 0;
+      p.monthlyCups = Number.isFinite(Number(p.monthlyCups)) ? Math.max(0, Math.floor(Number(p.monthlyCups))) : 0;
+      p.monthlyWins = Number.isFinite(Number(p.monthlyWins)) ? Math.max(0, Math.floor(Number(p.monthlyWins))) : 0;
+      p.monthlyLosses = Number.isFinite(Number(p.monthlyLosses)) ? Math.max(0, Math.floor(Number(p.monthlyLosses))) : 0;
       playersDB.set(k, p);
       if (p.publicCode) codeToUserId.set(p.publicCode, k);
       const nk = normalizeNameKey(p.name);
@@ -216,6 +242,7 @@ function rebuildIndexesFromRaw(raw) {
     announcements = raw.announcements;
     pruneAnnouncements();
   }
+  ensureMonthlyReset();
 }
 
 function loadDB() {
@@ -231,7 +258,10 @@ function loadDB() {
 }
 loadDB();
 setInterval(() => createBackupFile('auto'), 6 * 60 * 60 * 1000);
-setInterval(() => { if (pruneAnnouncements()) { saveDB(); io.emit('announcements_sync', announcements); } }, 30 * 60 * 1000);
+setInterval(() => {
+  ensureMonthlyReset();
+  if (pruneAnnouncements()) { saveDB(); io.emit('announcements_sync', announcements); }
+}, 30 * 60 * 1000);
 
 function isVipActive(p) { return Boolean(p && p.vipUntil && p.vipUntil > Date.now()); }
 function getVipRemainingDays(p) { return isVipActive(p) ? Math.ceil((p.vipUntil - Date.now()) / 86400000) : 0; }
@@ -242,7 +272,8 @@ function serializeEconomy(p) {
     userId: p.userId, publicCode: p.publicCode, name: p.name, avatar: p.avatar,
     ownedAvatars: p.ownedAvatars, coins: p.coins, isVip: isVipActive(p),
     vipDays: getVipRemainingDays(p), giftsReceived: (p.giftsReceived || []).slice(-10),
-    renameCount: p.renameCount, elo: p.elo, wins: p.wins, losses: p.losses,
+    renameCount: p.renameCount, elo: p.totalCups || 0, totalCups: p.totalCups || 0,
+    monthlyCups: p.monthlyCups || 0, wins: p.wins, losses: p.losses,
     xp: p.xp, level: p.level, banned: Boolean(p.banned)
   };
 }
@@ -284,6 +315,7 @@ app.post('/api/admin/login', (req, res) => {
 
 app.get('/api/admin/overview', requireAdminAuth, (req, res) => {
   pruneAnnouncements();
+  ensureMonthlyReset();
   const q = String(req.query.q || '').trim().toLowerCase();
   const filter = String(req.query.filter || 'all');
   const all = Array.from(playersDB.values());
@@ -311,8 +343,7 @@ app.get('/api/admin/overview', requireAdminAuth, (req, res) => {
     const p1 = playersDB.get(u1), p2 = playersDB.get(u2);
     return {
       key: rec.key,
-      userA: u1,
-      userB: u2,
+      userA: u1, userB: u2,
       labelA: p1 ? `${p1.name} (${p1.publicCode})` : u1,
       labelB: p2 ? `${p2.name} (${p2.publicCode})` : u2,
       msgCount: rec.messages.length,
@@ -325,7 +356,7 @@ app.get('/api/admin/overview', requireAdminAuth, (req, res) => {
   res.json({
     ok: true,
     stats: { totalPlayers: all.length, onlinePlayers: onlineUsers.size, activeRooms: activeRooms.length, activeVip, bannedCount, totalCoins },
-    meta: { dbFile: DB_FILE, uptimeSec: process.uptime() },
+    meta: { dbFile: DB_FILE, uptimeSec: process.uptime(), seasonMonth: currentSeasonMonth },
     maintenance,
     players: list,
     promos: Array.from(promoCodes.values()),
@@ -346,14 +377,9 @@ app.post('/api/admin/player/update', requireAdminAuth, (req, res) => {
     p.vipUntil = sd <= 0 ? 0 : Date.now() + sd * 86400000;
   } else if (addVipDays !== undefined && addVipDays !== '' && Number.isFinite(Number(addVipDays))) {
     const d = Number(addVipDays);
-    if (d === 0) {
-      p.vipUntil = 0;
-    } else if (d > 0) {
-      p.vipUntil = Math.max(Date.now(), p.vipUntil || 0) + d * 86400000;
-    } else {
-      const next = (p.vipUntil || 0) + d * 86400000;
-      p.vipUntil = next <= Date.now() ? 0 : next;
-    }
+    if (d === 0) p.vipUntil = 0;
+    else if (d > 0) p.vipUntil = Math.max(Date.now(), p.vipUntil || 0) + d * 86400000;
+    else { const next = (p.vipUntil || 0) + d * 86400000; p.vipUntil = next <= Date.now() ? 0 : next; }
   }
   if (typeof banned === 'boolean') {
     p.banned = banned;
@@ -418,7 +444,6 @@ app.post('/api/admin/airdrop', requireAdminAuth, (req, res) => {
   res.json({ ok: true, affected, announcement: ann });
 });
 
-// مدیریت اعلان‌های زنگوله توسط ادمین (ویرایش / حذف)
 app.put('/api/admin/announcements/:id', requireAdminAuth, (req, res) => {
   const id = Number(req.params.id);
   const newMsg = String(req.body?.message || '').trim();
@@ -441,23 +466,15 @@ app.delete('/api/admin/announcements/:id', requireAdminAuth, (req, res) => {
   res.json({ ok: true });
 });
 
-// مدیریت چت خصوصی دوستان توسط ادمین
 app.delete('/api/admin/dm/:key', requireAdminAuth, (req, res) => {
   const key = decodeURIComponent(req.params.key || '');
   const rec = privateChats.get(key);
   if (!rec) return res.status(404).json({ ok: false, message: 'مکالمه یافت نشد.' });
-  rec.messages = [];
-  rec.ended = true;
+  rec.messages = []; rec.ended = true;
   const [u1, u2] = key.split('::');
   const s1 = onlineUsers.get(u1), s2 = onlineUsers.get(u2);
-  if (s1) {
-    s1.emit('dm_state', serializeChatFor(rec, u1, u2));
-    s1.emit('dm_ended_notice', { peerId: u2, msg: 'این چت توسط مدیریت پاک و بسته شد.' });
-  }
-  if (s2) {
-    s2.emit('dm_state', serializeChatFor(rec, u2, u1));
-    s2.emit('dm_ended_notice', { peerId: u1, msg: 'این چت توسط مدیریت پاک و بسته شد.' });
-  }
+  if (s1) { s1.emit('dm_state', serializeChatFor(rec, u1, u2)); s1.emit('dm_ended_notice', { peerId: u2, msg: 'این چت توسط مدیریت پاک و بسته شد.' }); }
+  if (s2) { s2.emit('dm_state', serializeChatFor(rec, u2, u1)); s2.emit('dm_ended_notice', { peerId: u1, msg: 'این چت توسط مدیریت پاک و بسته شد.' }); }
   writeAudit('DM_CLEAR', key);
   res.json({ ok: true });
 });
@@ -560,36 +577,122 @@ function addServerXp(p, amount) {
   return leveled;
 }
 
-function updateEloRatings(winnerSlot, room) {
+// محاسبه جوانمردانه کاپ:
+// برد مقابل قوی‌تر: +10 / -10 | هم‌سطح: +7 / -7 | ضعیف‌تر: +5 / -5
+function calcFairCupDelta(winnerCups, loserCups) {
+  const wc = Number(winnerCups || 0);
+  const lc = Number(loserCups || 0);
+  if (lc > wc) return 10;
+  if (lc < wc) return 5;
+  return 7;
+}
+
+function updateCupRatings(winnerSlot, room) {
+  ensureMonthlyReset();
   const winnerP = room.state.players[winnerSlot], loserP = room.state.players[1 - winnerSlot];
   if (winnerP.isBot) {
     if (!loserP.isBot && loserP.userId) {
       const l = playersDB.get(loserP.userId);
-      if (l && !l.banned) { l.losses += 1; addServerXp(l, 5); const s = onlineUsers.get(loserP.userId); if (s) { emitEconomy(s, l); s.emit('my_elo_update', { elo: l.elo, wins: l.wins, losses: l.losses }); } }
+      if (l && !l.banned) {
+        l.losses += 1; addServerXp(l, 5);
+        const s = onlineUsers.get(loserP.userId);
+        if (s) { emitEconomy(s, l); s.emit('my_elo_update', { elo: l.totalCups, totalCups: l.totalCups, monthlyCups: l.monthlyCups, wins: l.wins, losses: l.losses }); }
+      }
     }
-    saveDB(); return { rewardCoins: 0, winnerIsBot: true };
+    saveDB(); return { rewardCoins: 0, cupDelta: 0, winnerIsBot: true };
   }
   const w = playersDB.get(winnerP.userId);
-  if (!w || w.banned) return { rewardCoins: 0, winnerIsBot: false };
+  if (!w || w.banned) return { rewardCoins: 0, cupDelta: 0, winnerIsBot: false };
+
   const winReward = ONLINE_WIN_COINS + (isVipActive(w) ? Math.round(ONLINE_WIN_COINS * 0.1) : 0);
-  w.coins += winReward; w.wins += 1; addServerXp(w, 40);
+  w.coins += winReward;
+  w.wins += 1;
+  addServerXp(w, 40);
+
+  let cupDelta = 7;
   if (!loserP.isBot && loserP.userId) {
     const l = playersDB.get(loserP.userId);
     if (l && !l.banned) {
-      const K = 32, expW = 1 / (1 + Math.pow(10, (l.elo - w.elo) / 400));
-      w.elo = Math.max(100, Math.round(w.elo + K * (1 - expW)));
-      l.elo = Math.max(100, Math.round(l.elo + K * (0 - (1 - expW))));
-      l.losses += 1; addServerXp(l, 10);
-      const s = onlineUsers.get(loserP.userId); if (s) { emitEconomy(s, l); s.emit('my_elo_update', { elo: l.elo, wins: l.wins, losses: l.losses }); }
+      cupDelta = calcFairCupDelta(w.totalCups || 0, l.totalCups || 0);
+      w.totalCups = (w.totalCups || 0) + cupDelta;
+      l.totalCups = Math.max(0, (l.totalCups || 0) - cupDelta);
+      l.losses += 1;
+      addServerXp(l, 10);
+
+      // جدول ماهانه مخصوص بازیکنان دارای VIP فعال
+      if (isVipActive(w)) {
+        w.monthlyCups = (w.monthlyCups || 0) + cupDelta;
+        w.monthlyWins = (w.monthlyWins || 0) + 1;
+      }
+      if (isVipActive(l)) {
+        l.monthlyCups = Math.max(0, (l.monthlyCups || 0) - cupDelta);
+        l.monthlyLosses = (l.monthlyLosses || 0) + 1;
+      }
+
+      const sl = onlineUsers.get(loserP.userId);
+      if (sl) {
+        emitEconomy(sl, l);
+        sl.emit('my_elo_update', { elo: l.totalCups, totalCups: l.totalCups, monthlyCups: l.monthlyCups, wins: l.wins, losses: l.losses });
+      }
+    }
+  } else {
+    w.totalCups = (w.totalCups || 0) + cupDelta;
+    if (isVipActive(w)) {
+      w.monthlyCups = (w.monthlyCups || 0) + cupDelta;
+      w.monthlyWins = (w.monthlyWins || 0) + 1;
     }
   }
-  const s = onlineUsers.get(winnerP.userId); if (s) { emitEconomy(s, w); s.emit('my_elo_update', { elo: w.elo, wins: w.wins, losses: w.losses }); }
-  saveDB(); return { rewardCoins: winReward, winnerIsBot: false };
+
+  const sw = onlineUsers.get(winnerP.userId);
+  if (sw) {
+    emitEconomy(sw, w);
+    sw.emit('my_elo_update', { elo: w.totalCups, totalCups: w.totalCups, monthlyCups: w.monthlyCups, wins: w.wins, losses: w.losses });
+  }
+  saveDB();
+  return { rewardCoins: winReward, cupDelta, winnerIsBot: false };
 }
 
-function getLeaderboardData() {
-  return Array.from(playersDB.values()).filter(p => !p.banned && p.name && p.publicCode).sort((a, b) => b.elo - a.elo || b.wins - a.wins).slice(0, 50)
-    .map(p => ({ userId: p.userId, publicCode: p.publicCode, name: p.name, avatar: p.avatar, elo: p.elo, wins: p.wins, losses: p.losses }));
+function getLeaderboardData(viewerUserId) {
+  ensureMonthlyReset();
+  const base = Array.from(playersDB.values()).filter(p => !p.banned && p.name && p.publicCode);
+
+  const mapRow = (p, idx, isMonthly) => ({
+    rank: idx + 1,
+    userId: p.userId,
+    publicCode: p.publicCode,
+    name: p.name,
+    avatar: p.avatar,
+    isVip: isVipActive(p),
+    cups: isMonthly ? (p.monthlyCups || 0) : (p.totalCups || 0),
+    wins: isMonthly ? (p.monthlyWins || 0) : (p.wins || 0),
+    losses: isMonthly ? (p.monthlyLosses || 0) : (p.losses || 0)
+  });
+
+  // جدول ماهانه: فقط VIP
+  const monthlySorted = base.filter(p => isVipActive(p))
+    .sort((a, b) => (b.monthlyCups || 0) - (a.monthlyCups || 0) || (b.monthlyWins || 0) - (a.monthlyWins || 0));
+  const monthlyTop20 = monthlySorted.slice(0, 20).map((p, i) => mapRow(p, i, true));
+  let myMonthly = null;
+  if (viewerUserId) {
+    const idx = monthlySorted.findIndex(p => p.userId === viewerUserId);
+    if (idx !== -1) myMonthly = mapRow(monthlySorted[idx], idx, true);
+  }
+
+  // جدول کلی: همیشگی برای همه
+  const globalSorted = base.slice()
+    .sort((a, b) => (b.totalCups || 0) - (a.totalCups || 0) || (b.wins || 0) - (a.wins || 0));
+  const globalTop20 = globalSorted.slice(0, 20).map((p, i) => mapRow(p, i, false));
+  let myGlobal = null;
+  if (viewerUserId) {
+    const idx = globalSorted.findIndex(p => p.userId === viewerUserId);
+    if (idx !== -1) myGlobal = mapRow(globalSorted[idx], idx, false);
+  }
+
+  return {
+    seasonMonth: currentSeasonMonth,
+    monthly: { top: monthlyTop20, me: myMonthly },
+    global: { top: globalTop20, me: myGlobal }
+  };
 }
 
 function wallBlocks(walls, r1, c1, r2, c2) {
@@ -650,10 +753,10 @@ function runMidBotTurn(roomId) {
   if (!placedWall && moves.length) {
     moves.sort((a, z) => shortestDist(st.walls, a[0], a[1], botPlayer.goal) - shortestDist(st.walls, z[0], z[1], botPlayer.goal));
     botPlayer.r = moves[0][0]; botPlayer.c = moves[0][1];
-    if (botPlayer.r === botPlayer.goal) { st.winner = bi; room.finished = true; updateEloRatings(bi, room); } else st.turn = 1 - bi;
+    if (botPlayer.r === botPlayer.goal) { st.winner = bi; room.finished = true; updateCupRatings(bi, room); } else st.turn = 1 - bi;
   }
   refreshRoomPlayersVip(room);
-  io.to(roomId).emit('game_update', { ...st, rewardCoins: 0, winnerIsBot: st.winner === bi });
+  io.to(roomId).emit('game_update', { ...st, rewardCoins: 0, cupDelta: 0, winnerIsBot: st.winner === bi });
 }
 function scheduleBotIfNeeded(roomId) {
   const room = rooms[roomId]; if (!room || room.finished || !room.botTakeover || room.state.winner !== null) return;
@@ -778,13 +881,13 @@ io.on('connection', (socket) => {
     try {
       pruneAnnouncements();
       if (!existing) {
-        const rec = { userId: key, publicCode: cleanCode, name: cleanName, avatar: 0, ownedAvatars: [0, 10], coins: BASE_START_COINS, vipUntil: 0, giftsReceived: [], redeemedPromos: [], renameCount: 0, referredBy: null, elo: 1000, wins: 0, losses: 0, xp: 0, level: 1, banned: false };
+        const rec = { userId: key, publicCode: cleanCode, name: cleanName, avatar: 0, ownedAvatars: [0, 10], coins: BASE_START_COINS, vipUntil: 0, giftsReceived: [], redeemedPromos: [], renameCount: 0, referredBy: null, elo: 0, totalCups: 0, monthlyCups: 0, monthlyWins: 0, monthlyLosses: 0, wins: 0, losses: 0, xp: 0, level: 1, banned: false };
         playersDB.set(key, rec); codeToUserId.set(cleanCode, key); usedNames.add(nameKey); saveDB();
         socket.userId = key; onlineUsers.set(key, socket);
         if (inviterId) tryApplyReferral(inviterId, key, true);
         const updated = playersDB.get(key);
         socket.emit('register_ok', serializeEconomy(updated));
-        socket.emit('my_elo_update', { elo: updated.elo, wins: updated.wins, losses: updated.losses });
+        socket.emit('my_elo_update', { elo: updated.totalCups, totalCups: updated.totalCups, monthlyCups: updated.monthlyCups, wins: updated.wins, losses: updated.losses });
         if (maintenance.enabled) socket.emit('maintenance_mode', maintenance);
         socket.emit('announcements_sync', announcements);
         broadcastPresence();
@@ -795,7 +898,7 @@ io.on('connection', (socket) => {
         usedNames.add(nameKey); saveDB();
         socket.userId = key; onlineUsers.set(key, socket);
         socket.emit('register_ok', serializeEconomy(existing));
-        socket.emit('my_elo_update', { elo: existing.elo, wins: existing.wins, losses: existing.losses });
+        socket.emit('my_elo_update', { elo: existing.totalCups, totalCups: existing.totalCups, monthlyCups: existing.monthlyCups, wins: existing.wins, losses: existing.losses });
         if (maintenance.enabled) socket.emit('maintenance_mode', maintenance);
         socket.emit('announcements_sync', announcements);
         broadcastPresence();
@@ -809,10 +912,11 @@ io.on('connection', (socket) => {
     if (!p || !p.publicCode || !p.name) return socket.emit('require_registration');
     if (!ensureNotBannedSocket(socket, p)) return;
     pruneAnnouncements();
+    ensureMonthlyReset();
     socket.userId = p.userId; onlineUsers.set(p.userId, socket);
     emitEconomy(socket, p);
     socket.emit('announcements_sync', announcements);
-    socket.emit('my_elo_update', { elo: p.elo, wins: p.wins, losses: p.losses });
+    socket.emit('my_elo_update', { elo: p.totalCups || 0, totalCups: p.totalCups || 0, monthlyCups: p.monthlyCups || 0, wins: p.wins, losses: p.losses });
     if (maintenance.enabled) socket.emit('maintenance_mode', maintenance);
     broadcastPresence();
   });
@@ -822,7 +926,6 @@ io.on('connection', (socket) => {
     socket.emit('announcements_sync', announcements);
   });
 
-  // چت خصوصی دو نفره بین دوستان (مخصوص VIP)
   socket.on('dm_open', ({ peerId }) => {
     if (!socket.userId) return;
     const me = getOrCreatePlayer(socket.userId);
@@ -837,39 +940,26 @@ io.on('connection', (socket) => {
     if (!socket.userId) return;
     const me = getOrCreatePlayer(socket.userId);
     if (!ensureNotBannedSocket(socket, me)) return;
-    if (!isVipActive(me)) {
-      return socket.emit('dm_error', { msg: 'برای چت خصوصی با دوستان باید اشتراک VIP فعال داشته باشید.' });
-    }
+    if (!isVipActive(me)) return socket.emit('dm_error', { msg: 'برای چت خصوصی با دوستان باید اشتراک VIP فعال داشته باشید.' });
     const peerKey = normalizeUserId(peerId);
     if (!peerKey || peerKey === socket.userId) return;
     const clean = String(msg || '').replace(/[\r\n]+/g, ' ').trim();
     if (!clean) return socket.emit('dm_error', { msg: 'متن پیام خالی است.' });
-    if (clean.length > MAX_CHAT_MSG_LEN) {
-      return socket.emit('dm_error', { msg: `حداکثر طول پیام ${MAX_CHAT_MSG_LEN} کاراکتر است.` });
-    }
-    if (containsProfanity(clean)) {
-      return socket.emit('dm_error', { msg: 'پیام شما حاوی کلمات نامناسب است و ارسال نشد.' });
-    }
+    if (clean.length > MAX_CHAT_MSG_LEN) return socket.emit('dm_error', { msg: `حداکثر طول پیام ${MAX_CHAT_MSG_LEN} کاراکتر است.` });
+    if (containsProfanity(clean)) return socket.emit('dm_error', { msg: 'پیام شما حاوی کلمات نامناسب است و ارسال نشد.' });
     const rec = getOrCreateChatRecord(socket.userId, peerKey);
     const mySent = Number(rec.counts[socket.userId] || 0);
     if (mySent >= MAX_DAILY_DM_PER_USER) {
-      rec.messages = [];
-      rec.ended = true;
+      rec.messages = []; rec.ended = true;
       socket.emit('dm_state', serializeChatFor(rec, socket.userId, peerKey));
       return socket.emit('dm_error', { msg: 'سقف ۲۰ پیام روزانه شما تکمیل شد. چت برای امروز بسته شد.' });
     }
     rec.ended = false;
     rec.counts[socket.userId] = mySent + 1;
-    rec.messages.push({
-      from: socket.userId,
-      fromName: me.name || me.publicCode,
-      text: clean,
-      at: Date.now()
-    });
+    rec.messages.push({ from: socket.userId, fromName: me.name || me.publicCode, text: clean, at: Date.now() });
     const peerSent = Number(rec.counts[peerKey] || 0);
     if (rec.counts[socket.userId] >= MAX_DAILY_DM_PER_USER && peerSent >= MAX_DAILY_DM_PER_USER) {
-      rec.messages = [];
-      rec.ended = true;
+      rec.messages = []; rec.ended = true;
     }
     socket.emit('dm_state', serializeChatFor(rec, socket.userId, peerKey));
     const peerSock = onlineUsers.get(peerKey);
@@ -884,8 +974,7 @@ io.on('connection', (socket) => {
     const peerKey = normalizeUserId(peerId);
     if (!peerKey) return;
     const rec = getOrCreateChatRecord(socket.userId, peerKey);
-    rec.messages = [];
-    rec.ended = true;
+    rec.messages = []; rec.ended = true;
     socket.emit('dm_state', serializeChatFor(rec, socket.userId, peerKey));
     socket.emit('dm_ended_notice', { peerId: peerKey, msg: 'چت پایان یافت و تمام پیام‌ها پاک شدند.' });
     const peerSock = onlineUsers.get(peerKey);
@@ -900,6 +989,7 @@ io.on('connection', (socket) => {
     const p = getOrCreatePlayer(socket.userId);
     if (!ensureNotBannedSocket(socket, p)) return;
     const clean = String(code || '').trim().toUpperCase();
+    if (!clean) return socket.emit('economy_error', { msg: 'لطفاً کد هدیه را وارد کنید.' });
     const pr = promoCodes.get(clean);
     if (!pr) return socket.emit('economy_error', { msg: 'کد هدیه معتبر نیست.' });
     if (pr.expiresAt && pr.expiresAt < Date.now()) return socket.emit('economy_error', { msg: 'مهلت این کد هدیه تمام شده است.' });
@@ -911,11 +1001,11 @@ io.on('connection', (socket) => {
     if (pr.coins > 0) p.coins += pr.coins;
     if (pr.vipDays > 0) p.vipUntil = Math.max(Date.now(), p.vipUntil || 0) + pr.vipDays * 86400000;
     saveDB(); emitEconomy(socket, p);
-    socket.emit('economy_notice', { msg: `کد ${clean} فعال شد! ${pr.coins ? `+${pr.coins} سکه ` : ''}${pr.vipDays ? `+${pr.vipDays} روز VIP` : ''}` });
+    socket.emit('economy_notice', { msg: `✅ کد ${clean} فعال شد! ${pr.coins ? `+${pr.coins} سکه ` : ''}${pr.vipDays ? `+${pr.vipDays} روز VIP` : ''}` });
   });
 
   socket.on('get_online_users', () => socket.emit('online_users', Array.from(onlineUsers.keys())));
-  socket.on('get_leaderboard', () => socket.emit('leaderboard_data', getLeaderboardData()));
+  socket.on('get_leaderboard', () => socket.emit('leaderboard_data', getLeaderboardData(socket.userId)));
 
   socket.on('buy_avatar', ({ avatarId }) => {
     if (!socket.userId) return;
@@ -993,8 +1083,8 @@ io.on('connection', (socket) => {
     const state = {
       turn: 0, winner: null, walls: [], botTakeover: false,
       players: [
-        { id: blueP.id, userId: blueP.userId, publicCode: bStats.publicCode, name: bStats.name || 'Player', avatar: bStats.avatar, r: 8, c: 4, walls: 10, goal: 0, color: 'blue', elo: bStats.elo, isBot: false, isVip: isVipActive(bStats) },
-        { id: redP.id, userId: redP.userId, publicCode: rStats.publicCode, name: rStats.name || 'Player', avatar: rStats.avatar, r: 0, c: 4, walls: 10, goal: 8, color: 'red', elo: rStats.elo, isBot: false, isVip: isVipActive(rStats) }
+        { id: blueP.id, userId: blueP.userId, publicCode: bStats.publicCode, name: bStats.name || 'Player', avatar: bStats.avatar, r: 8, c: 4, walls: 10, goal: 0, color: 'blue', elo: bStats.totalCups || 0, isBot: false, isVip: isVipActive(bStats) },
+        { id: redP.id, userId: redP.userId, publicCode: rStats.publicCode, name: rStats.name || 'Player', avatar: rStats.avatar, r: 0, c: 4, walls: 10, goal: 8, color: 'red', elo: rStats.totalCups || 0, isBot: false, isVip: isVipActive(rStats) }
       ]
     };
     rooms[roomId] = { id: roomId, finished: false, botTakeover: false, state };
@@ -1038,11 +1128,11 @@ io.on('connection', (socket) => {
     const st = room.state; if (st.winner !== null) return;
     const p = st.players[st.turn]; if (p.id !== socket.id || p.isBot) return;
     p.r = r; p.c = c;
-    let rewardCoins = 0, winnerIsBot = false;
-    if (p.r === p.goal) { st.winner = st.turn; room.finished = true; const res = updateEloRatings(st.winner, room); rewardCoins = res.rewardCoins; winnerIsBot = res.winnerIsBot; }
+    let rewardCoins = 0, cupDelta = 0, winnerIsBot = false;
+    if (p.r === p.goal) { st.winner = st.turn; room.finished = true; const res = updateCupRatings(st.winner, room); rewardCoins = res.rewardCoins; cupDelta = res.cupDelta; winnerIsBot = res.winnerIsBot; }
     else st.turn = 1 - st.turn;
     refreshRoomPlayersVip(room);
-    io.to(roomId).emit('game_update', { ...st, rewardCoins, winnerIsBot });
+    io.to(roomId).emit('game_update', { ...st, rewardCoins, cupDelta, winnerIsBot });
     scheduleBotIfNeeded(roomId);
   });
 
@@ -1054,7 +1144,7 @@ io.on('connection', (socket) => {
     const p = st.players[st.turn]; if (p.id !== socket.id || p.isBot || p.walls <= 0 || !canPlaceWall(st, r, c, o)) return;
     st.walls.push({ r, c, o, by: st.turn }); p.walls--; st.turn = 1 - st.turn;
     refreshRoomPlayersVip(room);
-    io.to(roomId).emit('game_update', { ...st, rewardCoins: 0, winnerIsBot: false });
+    io.to(roomId).emit('game_update', { ...st, rewardCoins: 0, cupDelta: 0, winnerIsBot: false });
     scheduleBotIfNeeded(roomId);
   });
 
@@ -1072,7 +1162,7 @@ io.on('connection', (socket) => {
     st.players[leavingSlot].isBot = true; st.players[leavingSlot].isVip = false; st.players[leavingSlot].name = 'ربات متوسط 🤖'; st.players[leavingSlot].avatar = 'bot';
     st.botTakeover = true; room.botTakeover = true; refreshRoomPlayersVip(room);
     const remSock = onlineUsers.get(remainingPlayer.userId);
-    if (remSock) { remSock.emit('opponent_left_bot_takeover', { message: 'حریف بازیو ترک کرد — ادامه بازی با ربات متوسط 🤖' }); remSock.emit('game_update', { ...st, rewardCoins: 0, winnerIsBot: false }); }
+    if (remSock) { remSock.emit('opponent_left_bot_takeover', { message: 'حریف بازیو ترک کرد — ادامه بازی با ربات متوسط 🤖' }); remSock.emit('game_update', { ...st, rewardCoins: 0, cupDelta: 0, winnerIsBot: false }); }
     scheduleBotIfNeeded(rId);
   }
 
@@ -1084,4 +1174,4 @@ io.on('connection', (socket) => {
 });
 
 const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => console.log(`Quoridor Pro v4 + Admin Pro Max running on port ${PORT}`));
+server.listen(PORT, () => console.log(`Quoridor Pro v4 + Fair Cups + Admin Pro Max running on port ${PORT}`));
