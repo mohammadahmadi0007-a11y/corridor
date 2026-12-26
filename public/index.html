@@ -594,6 +594,7 @@
       <div class="setting-row"><div><div style="font-size:13px;font-weight:800;" id="langSettingLbl">🌐 زبان بازی</div><div style="font-size:10.5px;color:var(--muted);" id="langSettingSub">فارسی / English</div></div><div class="lang-toggle"><button class="lang-btn active" id="langFaBtn" onclick="setLanguage('fa')">فارسی</button><button class="lang-btn" id="langEnBtn" onclick="setLanguage('en')">EN</button></div></div>
       <a class="community-link-btn" href="https://ble.ir/koridor_pro" target="_blank" rel="noopener noreferrer"><span>📢 <span id="channelBtnLbl">کانال بازی</span></span><span style="font-size:11px;color:#fbbf24;direction:ltr;">@koridor_pro ↗</span></a>
       <a class="community-link-btn" href="https://ble.ir/koridoor_pro" target="_blank" rel="noopener noreferrer"><span>👥 <span id="groupBtnLbl">گروه بازی</span></span><span style="font-size:11px;color:#fbbf24;direction:ltr;">@koridoor_pro ↗</span></a>
+      <a class="community-link-btn" href="https://ble.ir/koridor" target="_blank" rel="noopener noreferrer"><span>💬 <span id="supportBtnLbl">پشتیبانی</span></span><span style="font-size:11px;color:#fbbf24;direction:ltr;">@koridor ↗</span></a>
       <button class="start-btn" style="width:100%;height:44px;font-size:14px;margin-top:14px;" onclick="closeSettingsModal()" id="closeSettingsBtn">بستن</button>
     </div>
   </div>
@@ -1014,6 +1015,8 @@
       document.getElementById('tabFriendsLbl').textContent = isEn ? 'Friends' : 'دوستان';
       document.getElementById('tabSettingsLbl').textContent = isEn ? 'Settings' : 'تنظیمات';
       document.getElementById('tabDailyLbl').textContent = isEn ? 'Daily' : 'جایزه';
+      const supLbl = document.getElementById('supportBtnLbl');
+      if (supLbl) supLbl.textContent = isEn ? 'Support' : 'پشتیبانی';
     }
 
     function openGiftVipModal() {
