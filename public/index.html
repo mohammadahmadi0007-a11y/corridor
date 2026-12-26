@@ -624,7 +624,7 @@
       <div class="av-modal-head" style="margin-bottom:8px;">
         <div>
           <div style="font-size:18px;font-weight:900;color:var(--gold);">🏆 رتبه‌بندی</div>
-          <div style="font-size:11px;color:#38bdf8;font-weight:800;direction:ltr;text-align:right;" id="lbSubText"></div>
+          <div style="font-size:11px;color:#38bdf8;font-weight:800;direction:rtl;text-align:right;" id="lbSubText"></div>
         </div>
         <button class="close-btn" onclick="closeLeaderboardModal()">✕</button>
       </div>
@@ -786,6 +786,7 @@
 
     let activeDmPeer = null, dmState = null, dmTimerInterval = null;
     let lbData = null, activeLbTab = 'monthly', lbCountdownInterval = null;
+    let seasonState = { running: true, endsAt: Date.now() + 30 * 86400000, remainingMs: 30 * 86400000 };
 
     localStorage.setItem('qp_ref_code', myPlayerId);
 
@@ -870,17 +871,16 @@
       return `${h}:${m}:${s}`;
     }
 
-    // شمارش معکوس تا یکم ماه بعد
+    // تایمر واقعی ۳۰ روزه تحت کنترل ادمین: فقط روز، و وقتی رسید به ۱ روز ساعت (h)
     function getMonthResetCountdownText() {
-      const now = new Date();
-      const nextMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1, 0, 0, 0));
-      const diffMs = Math.max(0, nextMonth.getTime() - now.getTime());
+      if (!seasonState.running) return '⏸ متوقف‌شده';
+      const diffMs = seasonState.endsAt
+        ? Math.max(0, Number(seasonState.endsAt) - Date.now())
+        : Math.max(0, Number(seasonState.remainingMs || 0));
       const days = Math.floor(diffMs / 86400000);
-      const rem = diffMs % 86400000;
-      const hrs = String(Math.floor(rem / 3600000)).padStart(2, '0');
-      const mins = String(Math.floor((rem % 3600000) / 60000)).padStart(2, '0');
-      const secs = String(Math.floor((rem % 60000) / 1000)).padStart(2, '0');
-      return `⏳ ${days}d : ${hrs}h : ${mins}m : ${secs}s`;
+      if (days > 1) return `⏳ ${days} روز مانده`;
+      const hrs = Math.max(0, Math.floor(diffMs / 3600000));
+      return `⏳ ${hrs}h مانده`;
     }
 
     function updateLbCountdownHeader() {
@@ -1088,7 +1088,7 @@
       document.getElementById('leaderboardModal').style.display = 'flex';
       updateLbCountdownHeader();
       if (lbCountdownInterval) clearInterval(lbCountdownInterval);
-      lbCountdownInterval = setInterval(updateLbCountdownHeader, 1000);
+      lbCountdownInterval = setInterval(updateLbCountdownHeader, 15000);
       if (socket) socket.emit('get_leaderboard');
     }
     function closeLeaderboardModal() {
@@ -1115,6 +1115,7 @@
     }
     function renderLeaderboard(payload) {
       if (payload && (payload.monthly || payload.global)) lbData = payload;
+      if (payload && payload.season) seasonState = payload.season;
       if (!lbData) return;
       const isMonthly = activeLbTab === 'monthly';
       const section = isMonthly ? lbData.monthly : lbData.global;
@@ -1353,6 +1354,9 @@
         socket.emit('get_announcements');
       });
       socket.on('account_banned',d=>{applyBanLock(d?.msg||'حساب شما مسدود است.');});
+      socket.on('season_sync',s=>{
+        if(s && typeof s === 'object'){ seasonState = s; updateLbCountdownHeader(); }
+      });
       socket.on('announcements_sync',list=>{
         announcementsList=Array.isArray(list)?list:[];
         updateBellBadge();
