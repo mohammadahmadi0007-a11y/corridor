@@ -35,11 +35,7 @@ const ANNOUNCEMENT_TTL_MS = 3 * 24 * 60 * 60 * 1000;
 const MAX_CHAT_MSG_LEN = 30;
 const MAX_DAILY_DM_PER_USER = 20;
 const DAY_MS = 24 * 60 * 60 * 1000;
-
-function getCurrentMonthKey() {
-  const d = new Date();
-  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
-}
+const SEASON_DURATION_MS = 30 * DAY_MS;
 
 const PROFANITY_LIST = [
   'کیر', 'کوس', 'کسکش', 'جنده', 'بی ناموس', 'بیناموس', 'مادرجنده', 'حرومزاده', 'حرامزاده',
@@ -91,19 +87,39 @@ const adminTokens = new Map();
 const privateChats = new Map();
 let maintenance = { enabled: false, message: 'بازی در حال بروزرسانی است؛ لطفاً کمی بعد تلاش کنید.' };
 let announcements = [];
-let currentSeasonMonth = getCurrentMonthKey();
 
-function ensureMonthlyReset() {
-  const mk = getCurrentMonthKey();
-  if (mk !== currentSeasonMonth) {
-    currentSeasonMonth = mk;
+// تنظیمات مسابقه ماهانه تحت کنترل ادمین
+let seasonConfig = {
+  running: true,
+  endsAt: Date.now() + SEASON_DURATION_MS,
+  pausedRemainingMs: SEASON_DURATION_MS
+};
+
+function getSeasonRemainingMs() {
+  if (!seasonConfig.running) return Math.max(0, Number(seasonConfig.pausedRemainingMs || 0));
+  return Math.max(0, Number(seasonConfig.endsAt || 0) - Date.now());
+}
+
+function getSeasonPayload() {
+  return {
+    running: Boolean(seasonConfig.running),
+    endsAt: seasonConfig.endsAt,
+    remainingMs: getSeasonRemainingMs()
+  };
+}
+
+function checkSeasonAutoReset() {
+  if (!seasonConfig.running) return;
+  if (Date.now() >= Number(seasonConfig.endsAt || 0)) {
     for (const p of playersDB.values()) {
       p.monthlyCups = 0;
       p.monthlyWins = 0;
       p.monthlyLosses = 0;
     }
+    seasonConfig.endsAt = Date.now() + SEASON_DURATION_MS;
     saveDB();
-    writeAudit('SEASON_RESET', `month=${mk}`);
+    writeAudit('SEASON_AUTO_RESET', '30d cycle');
+    io.emit('leaderboard_data_hint');
   }
 }
 
@@ -127,10 +143,7 @@ function getOrCreateChatRecord(uidA, uidB) {
     privateChats.set(key, rec);
   }
   if (rec.resetAt && now >= rec.resetAt) {
-    rec.messages = [];
-    rec.counts = {};
-    rec.resetAt = now + DAY_MS;
-    rec.ended = false;
+    rec.messages = []; rec.counts = {}; rec.resetAt = now + DAY_MS; rec.ended = false;
   }
   return rec;
 }
@@ -139,14 +152,10 @@ function serializeChatFor(rec, viewerUid, peerUid) {
   const mySent = Number(rec.counts[viewerUid] || 0);
   const peerSent = Number(rec.counts[peerUid] || 0);
   return {
-    peerId: peerUid,
-    messages: rec.messages,
-    mySent,
-    peerSent,
+    peerId: peerUid, messages: rec.messages, mySent, peerSent,
     myRemaining: Math.max(0, MAX_DAILY_DM_PER_USER - mySent),
     peerRemaining: Math.max(0, MAX_DAILY_DM_PER_USER - peerSent),
-    resetAt: rec.resetAt,
-    ended: Boolean(rec.ended)
+    resetAt: rec.resetAt, ended: Boolean(rec.ended)
   };
 }
 
@@ -198,7 +207,7 @@ function saveDB() {
       promos: Array.from(promoCodes.entries()),
       maintenance,
       announcements,
-      seasonMonth: currentSeasonMonth
+      seasonConfig
     };
     fs.writeFileSync(tmpFile, JSON.stringify(payload, null, 2), 'utf8');
     fs.renameSync(tmpFile, DB_FILE);
@@ -220,7 +229,6 @@ function createBackupFile(tag = 'auto') {
 
 function rebuildIndexesFromRaw(raw) {
   playersDB.clear(); codeToUserId.clear(); usedNames.clear(); rewardedReferrals.clear(); promoCodes.clear();
-  if (typeof raw.seasonMonth === 'string' && raw.seasonMonth) currentSeasonMonth = raw.seasonMonth;
   if (Array.isArray(raw.players)) {
     for (const [k, p] of raw.players) {
       p.banned = Boolean(p.banned);
@@ -238,11 +246,15 @@ function rebuildIndexesFromRaw(raw) {
   if (Array.isArray(raw.referrals)) for (const r of raw.referrals) rewardedReferrals.add(r);
   if (Array.isArray(raw.promos)) for (const [c, pr] of raw.promos) promoCodes.set(c, pr);
   if (raw.maintenance && typeof raw.maintenance === 'object') maintenance = { ...maintenance, ...raw.maintenance };
-  if (Array.isArray(raw.announcements)) {
-    announcements = raw.announcements;
-    pruneAnnouncements();
+  if (Array.isArray(raw.announcements)) { announcements = raw.announcements; pruneAnnouncements(); }
+  if (raw.seasonConfig && typeof raw.seasonConfig === 'object') {
+    seasonConfig = {
+      running: Boolean(raw.seasonConfig.running),
+      endsAt: Number(raw.seasonConfig.endsAt || (Date.now() + SEASON_DURATION_MS)),
+      pausedRemainingMs: Number(raw.seasonConfig.pausedRemainingMs || SEASON_DURATION_MS)
+    };
   }
-  ensureMonthlyReset();
+  checkSeasonAutoReset();
 }
 
 function loadDB() {
@@ -259,7 +271,7 @@ function loadDB() {
 loadDB();
 setInterval(() => createBackupFile('auto'), 6 * 60 * 60 * 1000);
 setInterval(() => {
-  ensureMonthlyReset();
+  checkSeasonAutoReset();
   if (pruneAnnouncements()) { saveDB(); io.emit('announcements_sync', announcements); }
 }, 30 * 60 * 1000);
 
@@ -315,7 +327,7 @@ app.post('/api/admin/login', (req, res) => {
 
 app.get('/api/admin/overview', requireAdminAuth, (req, res) => {
   pruneAnnouncements();
-  ensureMonthlyReset();
+  checkSeasonAutoReset();
   const q = String(req.query.q || '').trim().toLowerCase();
   const filter = String(req.query.filter || 'all');
   const all = Array.from(playersDB.values());
@@ -329,7 +341,7 @@ app.get('/api/admin/overview', requireAdminAuth, (req, res) => {
     if (filter === 'banned' && !p.banned) return false;
     if (!q) return true;
     return String(p.name || '').toLowerCase().includes(q) || String(p.publicCode || '').toLowerCase().includes(q) || String(p.userId || '').toLowerCase().includes(q);
-  }).sort((a, b) => (b.coins || 0) - (a.coins || 0)).slice(0, 250).map(p => ({ ...serializeEconomy(p), online: onlineUsers.has(p.userId) }));
+  }).sort((a, b) => (b.monthlyCups || 0) - (a.monthlyCups || 0) || (b.coins || 0) - (a.coins || 0)).slice(0, 250).map(p => ({ ...serializeEconomy(p), online: onlineUsers.has(p.userId) }));
 
   const activeRooms = Object.values(rooms).filter(r => !r.finished).map(r => ({
     id: r.id,
@@ -342,21 +354,19 @@ app.get('/api/admin/overview', requireAdminAuth, (req, res) => {
     const [u1, u2] = rec.key.split('::');
     const p1 = playersDB.get(u1), p2 = playersDB.get(u2);
     return {
-      key: rec.key,
-      userA: u1, userB: u2,
+      key: rec.key, userA: u1, userB: u2,
       labelA: p1 ? `${p1.name} (${p1.publicCode})` : u1,
       labelB: p2 ? `${p2.name} (${p2.publicCode})` : u2,
-      msgCount: rec.messages.length,
-      messages: rec.messages.slice(-50),
-      ended: Boolean(rec.ended),
-      resetAt: rec.resetAt
+      msgCount: rec.messages.length, messages: rec.messages.slice(-50),
+      ended: Boolean(rec.ended), resetAt: rec.resetAt
     };
   });
 
   res.json({
     ok: true,
     stats: { totalPlayers: all.length, onlinePlayers: onlineUsers.size, activeRooms: activeRooms.length, activeVip, bannedCount, totalCoins },
-    meta: { dbFile: DB_FILE, uptimeSec: process.uptime(), seasonMonth: currentSeasonMonth },
+    meta: { dbFile: DB_FILE, uptimeSec: process.uptime() },
+    season: getSeasonPayload(),
     maintenance,
     players: list,
     promos: Array.from(promoCodes.values()),
@@ -366,12 +376,61 @@ app.get('/api/admin/overview', requireAdminAuth, (req, res) => {
   });
 });
 
+// کنترل کامل مسابقه ماهانه توسط ادمین
+app.post('/api/admin/season', requireAdminAuth, (req, res) => {
+  const { action, deltaDays, setDays } = req.body || {};
+  if (action === 'pause') {
+    if (seasonConfig.running) {
+      seasonConfig.pausedRemainingMs = getSeasonRemainingMs();
+      seasonConfig.running = false;
+    }
+    writeAudit('SEASON_PAUSE', `remMs=${seasonConfig.pausedRemainingMs}`);
+  } else if (action === 'start') {
+    if (!seasonConfig.running) {
+      const rem = Math.max(60000, Number(seasonConfig.pausedRemainingMs || SEASON_DURATION_MS));
+      seasonConfig.endsAt = Date.now() + rem;
+      seasonConfig.running = true;
+    }
+    writeAudit('SEASON_START', `endsAt=${seasonConfig.endsAt}`);
+  } else if (action === 'reset30') {
+    for (const p of playersDB.values()) {
+      p.monthlyCups = 0; p.monthlyWins = 0; p.monthlyLosses = 0;
+    }
+    seasonConfig.endsAt = Date.now() + SEASON_DURATION_MS;
+    seasonConfig.pausedRemainingMs = SEASON_DURATION_MS;
+    seasonConfig.running = true;
+    writeAudit('SEASON_RESET_30D', 'manual');
+  } else if (action === 'delta_days' && Number.isFinite(Number(deltaDays))) {
+    const dMs = Number(deltaDays) * DAY_MS;
+    if (seasonConfig.running) {
+      seasonConfig.endsAt = Math.max(Date.now() + 3600000, Number(seasonConfig.endsAt || Date.now()) + dMs);
+    } else {
+      seasonConfig.pausedRemainingMs = Math.max(3600000, Number(seasonConfig.pausedRemainingMs || 0) + dMs);
+    }
+    writeAudit('SEASON_DELTA_DAYS', `delta=${deltaDays}`);
+  } else if (action === 'set_days' && Number.isFinite(Number(setDays))) {
+    const days = Math.max(1, Math.min(365, Number(setDays)));
+    if (seasonConfig.running) seasonConfig.endsAt = Date.now() + days * DAY_MS;
+    else seasonConfig.pausedRemainingMs = days * DAY_MS;
+    writeAudit('SEASON_SET_DAYS', `days=${days}`);
+  }
+  saveDB();
+  io.emit('season_sync', getSeasonPayload());
+  res.json({ ok: true, season: getSeasonPayload() });
+});
+
 app.post('/api/admin/player/update', requireAdminAuth, (req, res) => {
-  const { userId, coins, deltaCoins, addVipDays, setVipDays, banned } = req.body || {};
+  const { userId, coins, deltaCoins, addVipDays, setVipDays, banned, monthlyCups, deltaMonthlyCups, totalCups, deltaTotalCups } = req.body || {};
   const p = playersDB.get(String(userId || ''));
   if (!p) return res.status(404).json({ ok: false, message: 'کاربر یافت نشد.' });
   if (coins !== undefined && coins !== '' && Number.isFinite(Number(coins))) p.coins = Math.max(0, Math.floor(Number(coins)));
   if (deltaCoins !== undefined && deltaCoins !== '' && Number.isFinite(Number(deltaCoins))) p.coins = Math.max(0, Math.floor(p.coins + Number(deltaCoins)));
+
+  if (monthlyCups !== undefined && monthlyCups !== '' && Number.isFinite(Number(monthlyCups))) p.monthlyCups = Math.max(0, Math.floor(Number(monthlyCups)));
+  if (deltaMonthlyCups !== undefined && deltaMonthlyCups !== '' && Number.isFinite(Number(deltaMonthlyCups))) p.monthlyCups = Math.max(0, Math.floor((p.monthlyCups || 0) + Number(deltaMonthlyCups)));
+  if (totalCups !== undefined && totalCups !== '' && Number.isFinite(Number(totalCups))) p.totalCups = Math.max(0, Math.floor(Number(totalCups)));
+  if (deltaTotalCups !== undefined && deltaTotalCups !== '' && Number.isFinite(Number(deltaTotalCups))) p.totalCups = Math.max(0, Math.floor((p.totalCups || 0) + Number(deltaTotalCups)));
+
   if (setVipDays !== undefined && setVipDays !== '' && Number.isFinite(Number(setVipDays))) {
     const sd = Math.floor(Number(setVipDays));
     p.vipUntil = sd <= 0 ? 0 : Date.now() + sd * 86400000;
@@ -394,7 +453,7 @@ app.post('/api/admin/player/update', requireAdminAuth, (req, res) => {
     }
   }
   saveDB();
-  writeAudit('PLAYER_UPDATE', `${p.userId} coins=${p.coins} vipDays=${getVipRemainingDays(p)} banned=${p.banned}`);
+  writeAudit('PLAYER_UPDATE', `${p.userId} coins=${p.coins} mCups=${p.monthlyCups} tCups=${p.totalCups} vipDays=${getVipRemainingDays(p)} banned=${p.banned}`);
   const s = onlineUsers.get(p.userId); if (s && !p.banned) emitEconomy(s, p);
   res.json({ ok: true, player: serializeEconomy(p) });
 });
@@ -433,11 +492,7 @@ app.post('/api/admin/airdrop', requireAdminAuth, (req, res) => {
     if (addVip > 0) p.vipUntil = Math.max(Date.now(), p.vipUntil || 0) + addVip * 86400000;
     affected++;
     const s = onlineUsers.get(p.userId);
-    if (s) {
-      emitEconomy(s, p);
-      s.emit('admin_broadcast', ann);
-      s.emit('announcements_sync', announcements);
-    }
+    if (s) { emitEconomy(s, p); s.emit('admin_broadcast', ann); s.emit('announcements_sync', announcements); }
   }
   saveDB();
   writeAudit('AIRDROP', `target=${target} affected=${affected} coins=${addCoins} vip=${addVip}`);
@@ -451,18 +506,14 @@ app.put('/api/admin/announcements/:id', requireAdminAuth, (req, res) => {
   const ann = announcements.find(a => Number(a.id) === id);
   if (!ann) return res.status(404).json({ ok: false, message: 'اعلان یافت نشد.' });
   ann.message = newMsg.slice(0, 400);
-  saveDB();
-  io.emit('announcements_sync', announcements);
-  writeAudit('ANN_EDIT', `id=${id}`);
+  saveDB(); io.emit('announcements_sync', announcements); writeAudit('ANN_EDIT', `id=${id}`);
   res.json({ ok: true, announcement: ann });
 });
 
 app.delete('/api/admin/announcements/:id', requireAdminAuth, (req, res) => {
   const id = Number(req.params.id);
   announcements = announcements.filter(a => Number(a.id) !== id);
-  saveDB();
-  io.emit('announcements_sync', announcements);
-  writeAudit('ANN_DELETE', `id=${id}`);
+  saveDB(); io.emit('announcements_sync', announcements); writeAudit('ANN_DELETE', `id=${id}`);
   res.json({ ok: true });
 });
 
@@ -484,15 +535,12 @@ app.post('/api/admin/promo', requireAdminAuth, (req, res) => {
   if (!/^[A-Z0-9_-]{3,20}$/.test(code)) return res.status(400).json({ ok: false, message: 'کد باید ۳ تا ۲۰ کاراکتر انگلیسی/عدد باشد.' });
   const hours = Number(req.body?.expiresHours || 0);
   const rec = {
-    code,
-    coins: Math.max(0, Math.floor(Number(req.body?.coins || 0))),
+    code, coins: Math.max(0, Math.floor(Number(req.body?.coins || 0))),
     vipDays: Math.max(0, Math.floor(Number(req.body?.vipDays || 0))),
-    maxUses: Math.max(1, Math.floor(Number(req.body?.maxUses || 1))),
-    usedCount: 0,
+    maxUses: Math.max(1, Math.floor(Number(req.body?.maxUses || 1))), usedCount: 0,
     expiresAt: hours > 0 ? Date.now() + hours * 3600000 : 0
   };
-  promoCodes.set(code, rec); saveDB();
-  writeAudit('PROMO_CREATE', code);
+  promoCodes.set(code, rec); saveDB(); writeAudit('PROMO_CREATE', code);
   res.json({ ok: true, promo: rec });
 });
 
@@ -511,8 +559,7 @@ app.delete('/api/admin/room/:roomId', requireAdminAuth, (req, res) => {
 });
 
 app.post('/api/admin/backup/create', requireAdminAuth, (req, res) => {
-  const name = createBackupFile('manual');
-  writeAudit('BACKUP_MANUAL', name || 'err');
+  const name = createBackupFile('manual'); writeAudit('BACKUP_MANUAL', name || 'err');
   res.json({ ok: Boolean(name), name });
 });
 
@@ -536,18 +583,14 @@ app.post('/api/admin/backup/restore', requireAdminAuth, (req, res) => {
   if (!fs.existsSync(fp)) return res.status(404).json({ ok: false, message: 'فایل بکاپ یافت نشد.' });
   const raw = JSON.parse(fs.readFileSync(fp, 'utf8'));
   if (!Array.isArray(raw.players)) return res.status(400).json({ ok: false, message: 'ساختار JSON معتبر نیست.' });
-  createBackupFile('pre_restore');
-  rebuildIndexesFromRaw(raw);
-  saveDB();
-  writeAudit('BACKUP_RESTORE', name);
+  createBackupFile('pre_restore'); rebuildIndexesFromRaw(raw); saveDB(); writeAudit('BACKUP_RESTORE', name);
   for (const [uid, s] of onlineUsers.entries()) { const p = playersDB.get(uid); if (p) emitEconomy(s, p); }
   res.json({ ok: true });
 });
 
 app.get('/api/admin/audit', requireAdminAuth, (req, res) => {
   if (!fs.existsSync(AUDIT_FILE)) return res.json({ ok: true, lines: [] });
-  const lines = fs.readFileSync(AUDIT_FILE, 'utf8').trim().split('\n').slice(-150).reverse();
-  res.json({ ok: true, lines });
+  res.json({ ok: true, lines: fs.readFileSync(AUDIT_FILE, 'utf8').trim().split('\n').slice(-150).reverse() });
 });
 
 app.post('/api/admin/maintenance', requireAdminAuth, (req, res) => {
@@ -560,8 +603,7 @@ function refreshRoomPlayersVip(room) {
   if (!room || !room.state || !Array.isArray(room.state.players)) return;
   for (const pl of room.state.players) {
     if (pl.isBot || !pl.userId) { pl.isVip = false; continue; }
-    const dbPlayer = playersDB.get(pl.userId);
-    pl.isVip = isVipActive(dbPlayer);
+    pl.isVip = isVipActive(playersDB.get(pl.userId));
   }
 }
 
@@ -571,24 +613,19 @@ function addServerXp(p, amount) {
   if (!p || p.banned || p.level >= 500) return false;
   p.xp += amount;
   let leveled = false;
-  while (p.level < 500 && p.xp >= xpNeededFor(p.level)) {
-    p.xp -= xpNeededFor(p.level); p.level += 1; leveled = true;
-  }
+  while (p.level < 500 && p.xp >= xpNeededFor(p.level)) { p.xp -= xpNeededFor(p.level); p.level += 1; leveled = true; }
   return leveled;
 }
 
-// محاسبه جوانمردانه کاپ:
-// برد مقابل قوی‌تر: +10 / -10 | هم‌سطح: +7 / -7 | ضعیف‌تر: +5 / -5
 function calcFairCupDelta(winnerCups, loserCups) {
-  const wc = Number(winnerCups || 0);
-  const lc = Number(loserCups || 0);
+  const wc = Number(winnerCups || 0), lc = Number(loserCups || 0);
   if (lc > wc) return 10;
   if (lc < wc) return 5;
   return 7;
 }
 
 function updateCupRatings(winnerSlot, room) {
-  ensureMonthlyReset();
+  checkSeasonAutoReset();
   const winnerP = room.state.players[winnerSlot], loserP = room.state.players[1 - winnerSlot];
   if (winnerP.isBot) {
     if (!loserP.isBot && loserP.userId) {
@@ -605,94 +642,53 @@ function updateCupRatings(winnerSlot, room) {
   if (!w || w.banned) return { rewardCoins: 0, cupDelta: 0, winnerIsBot: false };
 
   const winReward = ONLINE_WIN_COINS + (isVipActive(w) ? Math.round(ONLINE_WIN_COINS * 0.1) : 0);
-  w.coins += winReward;
-  w.wins += 1;
-  addServerXp(w, 40);
+  w.coins += winReward; w.wins += 1; addServerXp(w, 40);
 
   let cupDelta = 7;
+  const seasonActive = Boolean(seasonConfig.running);
   if (!loserP.isBot && loserP.userId) {
     const l = playersDB.get(loserP.userId);
     if (l && !l.banned) {
       cupDelta = calcFairCupDelta(w.totalCups || 0, l.totalCups || 0);
       w.totalCups = (w.totalCups || 0) + cupDelta;
       l.totalCups = Math.max(0, (l.totalCups || 0) - cupDelta);
-      l.losses += 1;
-      addServerXp(l, 10);
+      l.losses += 1; addServerXp(l, 10);
 
-      // جدول ماهانه مخصوص بازیکنان دارای VIP فعال
-      if (isVipActive(w)) {
-        w.monthlyCups = (w.monthlyCups || 0) + cupDelta;
-        w.monthlyWins = (w.monthlyWins || 0) + 1;
-      }
-      if (isVipActive(l)) {
-        l.monthlyCups = Math.max(0, (l.monthlyCups || 0) - cupDelta);
-        l.monthlyLosses = (l.monthlyLosses || 0) + 1;
-      }
+      if (seasonActive && isVipActive(w)) { w.monthlyCups = (w.monthlyCups || 0) + cupDelta; w.monthlyWins = (w.monthlyWins || 0) + 1; }
+      if (seasonActive && isVipActive(l)) { l.monthlyCups = Math.max(0, (l.monthlyCups || 0) - cupDelta); l.monthlyLosses = (l.monthlyLosses || 0) + 1; }
 
       const sl = onlineUsers.get(loserP.userId);
-      if (sl) {
-        emitEconomy(sl, l);
-        sl.emit('my_elo_update', { elo: l.totalCups, totalCups: l.totalCups, monthlyCups: l.monthlyCups, wins: l.wins, losses: l.losses });
-      }
+      if (sl) { emitEconomy(sl, l); sl.emit('my_elo_update', { elo: l.totalCups, totalCups: l.totalCups, monthlyCups: l.monthlyCups, wins: l.wins, losses: l.losses }); }
     }
   } else {
     w.totalCups = (w.totalCups || 0) + cupDelta;
-    if (isVipActive(w)) {
-      w.monthlyCups = (w.monthlyCups || 0) + cupDelta;
-      w.monthlyWins = (w.monthlyWins || 0) + 1;
-    }
+    if (seasonActive && isVipActive(w)) { w.monthlyCups = (w.monthlyCups || 0) + cupDelta; w.monthlyWins = (w.monthlyWins || 0) + 1; }
   }
 
   const sw = onlineUsers.get(winnerP.userId);
-  if (sw) {
-    emitEconomy(sw, w);
-    sw.emit('my_elo_update', { elo: w.totalCups, totalCups: w.totalCups, monthlyCups: w.monthlyCups, wins: w.wins, losses: w.losses });
-  }
+  if (sw) { emitEconomy(sw, w); sw.emit('my_elo_update', { elo: w.totalCups, totalCups: w.totalCups, monthlyCups: w.monthlyCups, wins: w.wins, losses: w.losses }); }
   saveDB();
   return { rewardCoins: winReward, cupDelta, winnerIsBot: false };
 }
 
 function getLeaderboardData(viewerUserId) {
-  ensureMonthlyReset();
+  checkSeasonAutoReset();
   const base = Array.from(playersDB.values()).filter(p => !p.banned && p.name && p.publicCode);
-
   const mapRow = (p, idx, isMonthly) => ({
-    rank: idx + 1,
-    userId: p.userId,
-    publicCode: p.publicCode,
-    name: p.name,
-    avatar: p.avatar,
-    isVip: isVipActive(p),
-    cups: isMonthly ? (p.monthlyCups || 0) : (p.totalCups || 0),
-    wins: isMonthly ? (p.monthlyWins || 0) : (p.wins || 0),
-    losses: isMonthly ? (p.monthlyLosses || 0) : (p.losses || 0)
+    rank: idx + 1, userId: p.userId, publicCode: p.publicCode, name: p.name, avatar: p.avatar,
+    isVip: isVipActive(p), cups: isMonthly ? (p.monthlyCups || 0) : (p.totalCups || 0),
+    wins: isMonthly ? (p.monthlyWins || 0) : (p.wins || 0), losses: isMonthly ? (p.monthlyLosses || 0) : (p.losses || 0)
   });
 
-  // جدول ماهانه: فقط VIP
-  const monthlySorted = base.filter(p => isVipActive(p))
-    .sort((a, b) => (b.monthlyCups || 0) - (a.monthlyCups || 0) || (b.monthlyWins || 0) - (a.monthlyWins || 0));
+  const monthlySorted = base.filter(p => isVipActive(p)).sort((a, b) => (b.monthlyCups || 0) - (a.monthlyCups || 0) || (b.monthlyWins || 0) - (a.monthlyWins || 0));
   const monthlyTop20 = monthlySorted.slice(0, 20).map((p, i) => mapRow(p, i, true));
-  let myMonthly = null;
-  if (viewerUserId) {
-    const idx = monthlySorted.findIndex(p => p.userId === viewerUserId);
-    if (idx !== -1) myMonthly = mapRow(monthlySorted[idx], idx, true);
-  }
+  const myMonthly = viewerUserId ? (() => { const idx = monthlySorted.findIndex(p => p.userId === viewerUserId); return idx !== -1 ? mapRow(monthlySorted[idx], idx, true) : null; })() : null;
 
-  // جدول کلی: همیشگی برای همه
-  const globalSorted = base.slice()
-    .sort((a, b) => (b.totalCups || 0) - (a.totalCups || 0) || (b.wins || 0) - (a.wins || 0));
+  const globalSorted = base.slice().sort((a, b) => (b.totalCups || 0) - (a.totalCups || 0) || (b.wins || 0) - (a.wins || 0));
   const globalTop20 = globalSorted.slice(0, 20).map((p, i) => mapRow(p, i, false));
-  let myGlobal = null;
-  if (viewerUserId) {
-    const idx = globalSorted.findIndex(p => p.userId === viewerUserId);
-    if (idx !== -1) myGlobal = mapRow(globalSorted[idx], idx, false);
-  }
+  const myGlobal = viewerUserId ? (() => { const idx = globalSorted.findIndex(p => p.userId === viewerUserId); return idx !== -1 ? mapRow(globalSorted[idx], idx, false) : null; })() : null;
 
-  return {
-    seasonMonth: currentSeasonMonth,
-    monthly: { top: monthlyTop20, me: myMonthly },
-    global: { top: globalTop20, me: myGlobal }
-  };
+  return { season: getSeasonPayload(), monthly: { top: monthlyTop20, me: myMonthly }, global: { top: globalTop20, me: myGlobal } };
 }
 
 function wallBlocks(walls, r1, c1, r2, c2) {
@@ -890,6 +886,7 @@ io.on('connection', (socket) => {
         socket.emit('my_elo_update', { elo: updated.totalCups, totalCups: updated.totalCups, monthlyCups: updated.monthlyCups, wins: updated.wins, losses: updated.losses });
         if (maintenance.enabled) socket.emit('maintenance_mode', maintenance);
         socket.emit('announcements_sync', announcements);
+        socket.emit('season_sync', getSeasonPayload());
         broadcastPresence();
       } else {
         if (existing.name && normalizeNameKey(existing.name) !== nameKey) usedNames.delete(normalizeNameKey(existing.name));
@@ -901,6 +898,7 @@ io.on('connection', (socket) => {
         socket.emit('my_elo_update', { elo: existing.totalCups, totalCups: existing.totalCups, monthlyCups: existing.monthlyCups, wins: existing.wins, losses: existing.losses });
         if (maintenance.enabled) socket.emit('maintenance_mode', maintenance);
         socket.emit('announcements_sync', announcements);
+        socket.emit('season_sync', getSeasonPayload());
         broadcastPresence();
       }
     } finally { pendingNameLocks.delete(nameKey); pendingCodeLocks.delete(cleanCode); }
@@ -911,20 +909,17 @@ io.on('connection', (socket) => {
     const p = playersDB.get(key);
     if (!p || !p.publicCode || !p.name) return socket.emit('require_registration');
     if (!ensureNotBannedSocket(socket, p)) return;
-    pruneAnnouncements();
-    ensureMonthlyReset();
+    pruneAnnouncements(); checkSeasonAutoReset();
     socket.userId = p.userId; onlineUsers.set(p.userId, socket);
     emitEconomy(socket, p);
     socket.emit('announcements_sync', announcements);
+    socket.emit('season_sync', getSeasonPayload());
     socket.emit('my_elo_update', { elo: p.totalCups || 0, totalCups: p.totalCups || 0, monthlyCups: p.monthlyCups || 0, wins: p.wins, losses: p.losses });
     if (maintenance.enabled) socket.emit('maintenance_mode', maintenance);
     broadcastPresence();
   });
 
-  socket.on('get_announcements', () => {
-    pruneAnnouncements();
-    socket.emit('announcements_sync', announcements);
-  });
+  socket.on('get_announcements', () => { pruneAnnouncements(); socket.emit('announcements_sync', announcements); });
 
   socket.on('dm_open', ({ peerId }) => {
     if (!socket.userId) return;
@@ -932,8 +927,7 @@ io.on('connection', (socket) => {
     if (!ensureNotBannedSocket(socket, me)) return;
     const peerKey = normalizeUserId(peerId);
     if (!peerKey || peerKey === socket.userId) return;
-    const rec = getOrCreateChatRecord(socket.userId, peerKey);
-    socket.emit('dm_state', serializeChatFor(rec, socket.userId, peerKey));
+    socket.emit('dm_state', serializeChatFor(getOrCreateChatRecord(socket.userId, peerKey), socket.userId, peerKey));
   });
 
   socket.on('dm_send', ({ peerId, msg }) => {
@@ -954,19 +948,12 @@ io.on('connection', (socket) => {
       socket.emit('dm_state', serializeChatFor(rec, socket.userId, peerKey));
       return socket.emit('dm_error', { msg: 'سقف ۲۰ پیام روزانه شما تکمیل شد. چت برای امروز بسته شد.' });
     }
-    rec.ended = false;
-    rec.counts[socket.userId] = mySent + 1;
+    rec.ended = false; rec.counts[socket.userId] = mySent + 1;
     rec.messages.push({ from: socket.userId, fromName: me.name || me.publicCode, text: clean, at: Date.now() });
-    const peerSent = Number(rec.counts[peerKey] || 0);
-    if (rec.counts[socket.userId] >= MAX_DAILY_DM_PER_USER && peerSent >= MAX_DAILY_DM_PER_USER) {
-      rec.messages = []; rec.ended = true;
-    }
+    if (rec.counts[socket.userId] >= MAX_DAILY_DM_PER_USER && Number(rec.counts[peerKey] || 0) >= MAX_DAILY_DM_PER_USER) { rec.messages = []; rec.ended = true; }
     socket.emit('dm_state', serializeChatFor(rec, socket.userId, peerKey));
     const peerSock = onlineUsers.get(peerKey);
-    if (peerSock) {
-      peerSock.emit('dm_state', serializeChatFor(rec, peerKey, socket.userId));
-      peerSock.emit('dm_incoming', { fromId: socket.userId, fromName: me.name || me.publicCode, text: clean });
-    }
+    if (peerSock) { peerSock.emit('dm_state', serializeChatFor(rec, peerKey, socket.userId)); peerSock.emit('dm_incoming', { fromId: socket.userId, fromName: me.name || me.publicCode, text: clean }); }
   });
 
   socket.on('dm_end', ({ peerId }) => {
@@ -978,10 +965,7 @@ io.on('connection', (socket) => {
     socket.emit('dm_state', serializeChatFor(rec, socket.userId, peerKey));
     socket.emit('dm_ended_notice', { peerId: peerKey, msg: 'چت پایان یافت و تمام پیام‌ها پاک شدند.' });
     const peerSock = onlineUsers.get(peerKey);
-    if (peerSock) {
-      peerSock.emit('dm_state', serializeChatFor(rec, peerKey, socket.userId));
-      peerSock.emit('dm_ended_notice', { peerId: socket.userId, msg: 'طرف مقابل چت را پایان داد و تمام پیام‌ها پاک شدند.' });
-    }
+    if (peerSock) { peerSock.emit('dm_state', serializeChatFor(rec, peerKey, socket.userId)); peerSock.emit('dm_ended_notice', { peerId: socket.userId, msg: 'طرف مقابل چت را پایان داد و تمام پیام‌ها پاک شدند.' }); }
   });
 
   socket.on('redeem_promo', ({ code }) => {
@@ -996,8 +980,7 @@ io.on('connection', (socket) => {
     if (pr.usedCount >= pr.maxUses) return socket.emit('economy_error', { msg: 'ظرفیت استفاده از این کد تکمیل شده است.' });
     p.redeemedPromos = Array.isArray(p.redeemedPromos) ? p.redeemedPromos : [];
     if (p.redeemedPromos.includes(clean)) return socket.emit('economy_error', { msg: 'شما قبلاً از این کد استفاده کرده‌اید.' });
-    pr.usedCount += 1;
-    p.redeemedPromos.push(clean);
+    pr.usedCount += 1; p.redeemedPromos.push(clean);
     if (pr.coins > 0) p.coins += pr.coins;
     if (pr.vipDays > 0) p.vipUntil = Math.max(Date.now(), p.vipUntil || 0) + pr.vipDays * 86400000;
     saveDB(); emitEconomy(socket, p);
@@ -1174,4 +1157,4 @@ io.on('connection', (socket) => {
 });
 
 const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => console.log(`Quoridor Pro v4 + Fair Cups + Admin Pro Max running on port ${PORT}`));
+server.listen(PORT, () => console.log(`Quoridor Pro v4 + Admin Season Control running on port ${PORT}`));
