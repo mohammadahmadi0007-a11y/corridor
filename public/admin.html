@@ -28,7 +28,7 @@
     .btn-slate { background: #334155; color: #fff; }
     .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; min-width: 680px; }
+    table { width: 100%; border-collapse: collapse; min-width: 780px; }
     th, td { border-bottom: 1px solid rgba(148,163,184,0.14); padding: 8px 6px; text-align: right; font-size: 12px; vertical-align: middle; }
     th { color: #94a3b8; font-size: 11px; }
     .badge { padding: 2px 7px; border-radius: 99px; font-size: 10.5px; font-weight: 800; display: inline-block; }
@@ -36,15 +36,12 @@
     .b-off { background: rgba(100,116,139,0.25); color: #cbd5e1; }
     .b-ban { background: rgba(239,68,68,0.2); color: #f87171; }
     .b-vip { background: rgba(245,158,11,0.2); color: #fde047; }
-
-    /* شبکه دکمه‌های فشرده و جمع‌وجور */
     .actions-grid { display: grid; grid-template-columns: repeat(3, auto); gap: 4px; align-items: center; justify-content: start; }
     .actions-grid button { padding: 4px 7px; font-size: 11px; border-radius: 7px; white-space: nowrap; }
-    .vip-mini-row { display: flex; gap: 4px; align-items: center; }
-    .vip-mini-row input { width: 58px; padding: 4px 5px; font-size: 11px; }
-
-    .ann-card { background: #0b1326; border: 1px solid rgba(250,204,21,0.28); border-radius: 12px; padding: 10px; margin-bottom: 8px; }
-    .dm-card { background: #0b1326; border: 1px solid rgba(59,130,246,0.28); border-radius: 12px; padding: 10px; margin-bottom: 8px; }
+    .mini-row { display: flex; gap: 4px; align-items: center; }
+    .mini-row input { width: 58px; padding: 4px 5px; font-size: 11px; }
+    .ann-card, .dm-card { background: #0b1326; border: 1px solid rgba(250,204,21,0.28); border-radius: 12px; padding: 10px; margin-bottom: 8px; }
+    .dm-card { border-color: rgba(59,130,246,0.28); }
     .dm-msgs { max-height: 150px; overflow-y: auto; background: #060a14; border-radius: 8px; padding: 8px; margin-top: 6px; font-size: 11.5px; line-height: 1.7; }
     .toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: #1e293b; border: 1px solid #38bdf8; color: #fff; padding: 9px 16px; border-radius: 12px; font-size: 12.5px; font-weight: 800; display: none; z-index: 9999; }
     #loginBox { max-width: 340px; margin: 80px auto; text-align: center; }
@@ -70,6 +67,7 @@
 
     <div class="tabs">
       <button class="tab-btn active" onclick="switchTab('users', this)">👥 کاربران و اقتصاد</button>
+      <button class="tab-btn" onclick="switchTab('season', this)">🏆 مسابقه و رتبه‌بندی</button>
       <button class="tab-btn" onclick="switchTab('airdrop', this)">🎁 ایردراپ و اعلان 🔔</button>
       <button class="tab-btn" onclick="switchTab('dms', this)">💬 چت‌های دوستان</button>
       <button class="tab-btn" onclick="switchTab('rooms', this)">🎮 اتاق‌های زنده</button>
@@ -96,10 +94,10 @@
             <tr>
               <th>شناسه / UID</th>
               <th>نام</th>
-              <th>سکه جدید</th>
+              <th>سکه</th>
               <th>افزودن/کم سکه</th>
+              <th>🏆 کاپ (ماهانه / کلی)</th>
               <th>مدیریت VIP (روز)</th>
-              <th>ELO / Lvl</th>
               <th>وضعیت</th>
               <th>عملیات</th>
             </tr>
@@ -109,7 +107,29 @@
       </div>
     </div>
 
-    <!-- تب ایردراپ، کد هدیه و مدیریت اعلان‌های زنگوله -->
+    <!-- تب مدیریت مسابقه ماهانه و تایمر -->
+    <div class="panel" id="panel-season">
+      <div class="card">
+        <h3 style="margin:0 0 10px;">🏆 کنترل مسابقه ماهانه و زمان</h3>
+        <div class="row" style="margin-bottom:12px;">
+          <span class="badge b-on" id="seasonStatusBadge">در حال اجرا</span>
+          <b id="seasonRemTxt" style="color:#fde047;font-size:15px;" dir="ltr">30 روز</b>
+        </div>
+        <div class="row" style="margin-bottom:12px;">
+          <button class="btn-green" onclick="seasonAction('start')">▶️ استارت / ادامه مسابقه</button>
+          <button class="btn-amber" onclick="seasonAction('pause')">⏸ توقف مسابقه</button>
+          <button class="btn-red" onclick="seasonReset30()">🔄 شروع دوره جدید ۳۰ روزه (صفر کردن کاپ ماهانه)</button>
+        </div>
+        <div class="row">
+          <input id="seasonDeltaInp" type="number" placeholder="+/- روز (مثلاً 5 یا -2)" style="width:170px;" dir="ltr" />
+          <button class="btn-blue" onclick="seasonDeltaDays()">کم/زیاد کردن روز</button>
+          <input id="seasonSetInp" type="number" placeholder="تنظیم دقیق روز (مثلاً 30)" style="width:185px;" dir="ltr" />
+          <button class="btn-slate" onclick="seasonSetDays()">تنظیم روز</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- تب ایردراپ -->
     <div class="panel" id="panel-airdrop">
       <div class="card">
         <h3 style="margin:0 0 10px;">📢 ارسال ایردراپ و پیام همگانی (ثبت در 🔔 برای ۳ روز)</h3>
@@ -119,18 +139,16 @@
             <option value="online">فقط آنلاین</option>
             <option value="vip">فقط VIP</option>
           </select>
-          <input id="adCoins" type="number" placeholder="سکه (مثلاً 100)" style="width:120px;" />
+          <input id="adCoins" type="number" placeholder="سکه" style="width:110px;" />
           <input id="adVip" type="number" placeholder="روز VIP" style="width:100px;" />
         </div>
         <input id="adMsg" placeholder="متن اعلان همگانی..." style="width:100%;margin-bottom:8px;" />
         <button class="btn-amber" onclick="sendAirdrop()">ارسال ایردراپ / اعلان</button>
       </div>
-
       <div class="card">
         <h3 style="margin:0 0 10px;">🔔 مدیریت اعلان‌های فعلی زنگوله</h3>
         <div id="adminAnnouncementsList"></div>
       </div>
-
       <div class="card">
         <h3 style="margin:0 0 10px;">🎟 ساخت کد هدیه</h3>
         <div class="row" style="margin-bottom:8px;">
@@ -145,7 +163,6 @@
       </div>
     </div>
 
-    <!-- تب مدیریت چت خصوصی دوستان -->
     <div class="panel" id="panel-dms">
       <div class="card">
         <div class="row" style="justify-content:space-between;margin-bottom:8px;">
@@ -156,12 +173,7 @@
       </div>
     </div>
 
-    <!-- اتاق‌های زنده -->
-    <div class="panel" id="panel-rooms">
-      <div class="card"><div id="roomsList"></div></div>
-    </div>
-
-    <!-- بکاپ -->
+    <div class="panel" id="panel-rooms"><div class="card"><div id="roomsList"></div></div></div>
     <div class="panel" id="panel-backups">
       <div class="card row">
         <button class="btn-green" onclick="createBackup()">ساخت بکاپ دستی</button>
@@ -169,19 +181,11 @@
       </div>
       <div class="card" id="backupsList"></div>
     </div>
-
-    <!-- لاگ حسابرسی -->
-    <div class="panel" id="panel-audit">
-      <div class="card"><pre id="auditBox" style="margin:0;white-space:pre-wrap;font-size:11px;color:#cbd5e1;direction:ltr;text-align:left;"></pre></div>
-    </div>
-
-    <!-- تنظیمات سیستم -->
+    <div class="panel" id="panel-audit"><div class="card"><pre id="auditBox" style="margin:0;white-space:pre-wrap;font-size:11px;color:#cbd5e1;direction:ltr;text-align:left;"></pre></div></div>
     <div class="panel" id="panel-settings">
       <div class="card">
         <h3 style="margin:0 0 10px;">حالت تعمیرات</h3>
-        <label style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
-          <input type="checkbox" id="mntEnabled" /> فعال‌سازی حالت تعمیرات
-        </label>
+        <label style="display:flex;align-items:center;gap:8px;margin-bottom:8px;"><input type="checkbox" id="mntEnabled" /> فعال‌سازی حالت تعمیرات</label>
         <input id="mntMsg" style="width:100%;margin-bottom:8px;" placeholder="پیام حالت تعمیرات..." />
         <button class="btn-blue" onclick="saveMaintenance()">ذخیره</button>
       </div>
@@ -196,10 +200,7 @@
       clearTimeout(window._tt); window._tt = setTimeout(() => t.style.display = 'none', 3200);
     }
     async function api(url, opts = {}) {
-      const res = await fetch(url, {
-        ...opts,
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, ...(opts.headers || {}) }
-      });
+      const res = await fetch(url, { ...opts, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, ...(opts.headers || {}) } });
       if (res.status === 401) {
         localStorage.removeItem('qp_admin_tok'); token = '';
         document.getElementById('adminApp').style.display = 'none';
@@ -225,11 +226,16 @@
       document.getElementById('panel-' + name).classList.add('active');
       if (name === 'backups') loadBackups();
       if (name === 'audit') loadAudit();
-      if (name === 'dms' || name === 'airdrop' || name === 'users') loadOverview();
+      if (name === 'dms' || name === 'airdrop' || name === 'users' || name === 'season') loadOverview();
     }
-    function esc(s) {
-      return String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    function esc(s) { return String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
+    function formatSeasonRem(ms) {
+      const days = Math.floor(ms / 86400000);
+      if (days >= 1) return `${days} روز مانده`;
+      const hrs = Math.max(0, Math.floor(ms / 3600000));
+      return `${hrs}h مانده`;
     }
+
     async function loadOverview() {
       const q = encodeURIComponent(document.getElementById('searchInp').value.trim());
       const filter = document.getElementById('filterSel').value;
@@ -243,22 +249,32 @@
       document.getElementById('mntEnabled').checked = Boolean(data.maintenance?.enabled);
       document.getElementById('mntMsg').value = data.maintenance?.message || '';
 
+      if (data.season) {
+        const sb = document.getElementById('seasonStatusBadge');
+        sb.textContent = data.season.running ? 'در حال اجرا' : 'متوقف شده';
+        sb.className = 'badge ' + (data.season.running ? 'b-on' : 'b-ban');
+        document.getElementById('seasonRemTxt').textContent = formatSeasonRem(data.season.remainingMs || 0);
+      }
+
       document.getElementById('playersTbody').innerHTML = data.players.map(p => {
         const uid = encodeURIComponent(p.userId);
         return `<tr>
           <td dir="ltr"><b>${esc(p.publicCode || '-')}</b><br><small style="color:#64748b">${esc(p.userId)}</small></td>
           <td>${esc(p.name)}<br><span class="badge ${p.online?'b-on':'b-off'}">${p.online?'آنلاین':'آفلاین'}</span></td>
-          <td><input id="c_${uid}" type="number" value="${p.coins}" style="width:74px;" /></td>
-          <td><input id="d_${uid}" placeholder="+50/-20" style="width:74px;" dir="ltr" /></td>
+          <td><input id="c_${uid}" type="number" value="${p.coins}" style="width:68px;" /></td>
+          <td><input id="d_${uid}" placeholder="+50/-20" style="width:68px;" dir="ltr" /></td>
+          <td>
+            <div class="mini-row"><small style="color:#fde047;">م:</small><input id="mc_${uid}" type="number" value="${p.monthlyCups||0}" /><button class="btn-amber" onclick="setMonthlyCups('${p.userId}')">✓</button></div>
+            <div class="mini-row" style="margin-top:3px;"><small style="color:#38bdf8;">ک:</small><input id="tc_${uid}" type="number" value="${p.totalCups||0}" /><button class="btn-blue" onclick="setTotalCups('${p.userId}')">✓</button></div>
+          </td>
           <td>
             <span class="badge b-vip">${p.vipDays}d</span>
-            <div class="vip-mini-row" style="margin-top:4px;">
+            <div class="mini-row" style="margin-top:3px;">
               <input id="vd_${uid}" placeholder="+/-روز" dir="ltr" />
-              <button class="btn-amber" onclick="applyVipDelta('${p.userId}')" title="اعمال روز VIP">±</button>
-              <button class="btn-slate" onclick="clearVip('${p.userId}')" title="حذف کامل VIP">0</button>
+              <button class="btn-amber" onclick="applyVipDelta('${p.userId}')">±</button>
+              <button class="btn-slate" onclick="clearVip('${p.userId}')">0</button>
             </div>
           </td>
-          <td>${p.elo}<br><small>L${p.level}</small></td>
           <td><span class="badge ${p.banned?'b-ban':'b-on'}">${p.banned?'بن':'عادی'}</span></td>
           <td>
             <div class="actions-grid">
@@ -277,10 +293,7 @@
             <textarea id="ann_${a.id}" rows="2" style="width:100%;margin-bottom:6px;">${esc(a.message)}</textarea>
             <div class="row" style="justify-content:space-between;">
               <small style="color:#94a3b8;" dir="ltr">${new Date(a.createdAt).toLocaleString('fa-IR')}</small>
-              <div class="row">
-                <button class="btn-blue" onclick="editAnnouncement(${a.id})">ذخیره اصلاح</button>
-                <button class="btn-red" onclick="deleteAnnouncement(${a.id})">حذف</button>
-              </div>
+              <div class="row"><button class="btn-blue" onclick="editAnnouncement(${a.id})">ذخیره اصلاح</button><button class="btn-red" onclick="deleteAnnouncement(${a.id})">حذف</button></div>
             </div>
           </div>`).join('')
         : '<div style="color:#94a3b8;font-size:12px;">اعلان فعالی ثبت نشده است.</div>';
@@ -309,103 +322,76 @@
         : '<div style="color:#94a3b8;">اتاق فعالی نیست.</div>';
     }
 
-    async function setCoins(uid) {
-      const val = document.getElementById('c_' + encodeURIComponent(uid)).value;
-      await api('/api/admin/player/update', { method: 'POST', body: JSON.stringify({ userId: uid, coins: Number(val) }) });
-      toast('سکه ثبت شد.'); loadOverview();
+    async function seasonAction(action) { await api('/api/admin/season', { method:'POST', body: JSON.stringify({ action }) }); toast('به‌روزرسانی شد.'); loadOverview(); }
+    async function seasonReset30() {
+      if (!confirm('دوره جدید ۳۰ روزه شروع شود و کاپ ماهانه همه صفر شود؟')) return;
+      await api('/api/admin/season', { method:'POST', body: JSON.stringify({ action:'reset30' }) });
+      toast('دوره جدید ۳۰ روزه شروع شد.'); loadOverview();
     }
+    async function seasonDeltaDays() {
+      const val = document.getElementById('seasonDeltaInp').value.trim();
+      if (!val || !Number.isFinite(Number(val))) return toast('عدد روز را وارد کنید.');
+      await api('/api/admin/season', { method:'POST', body: JSON.stringify({ action:'delta_days', deltaDays: Number(val) }) });
+      document.getElementById('seasonDeltaInp').value = '';
+      toast('زمان مسابقه تغییر کرد.'); loadOverview();
+    }
+    async function seasonSetDays() {
+      const val = document.getElementById('seasonSetInp').value.trim();
+      if (!val || !Number.isFinite(Number(val))) return toast('عدد روز را وارد کنید.');
+      await api('/api/admin/season', { method:'POST', body: JSON.stringify({ action:'set_days', setDays: Number(val) }) });
+      document.getElementById('seasonSetInp').value = '';
+      toast('زمان مسابقه تنظیم شد.'); loadOverview();
+    }
+
+    async function setMonthlyCups(uid) {
+      const val = document.getElementById('mc_' + encodeURIComponent(uid)).value;
+      await api('/api/admin/player/update', { method:'POST', body: JSON.stringify({ userId: uid, monthlyCups: Number(val) }) });
+      toast('کاپ ماهانه ثبت شد.'); loadOverview();
+    }
+    async function setTotalCups(uid) {
+      const val = document.getElementById('tc_' + encodeURIComponent(uid)).value;
+      await api('/api/admin/player/update', { method:'POST', body: JSON.stringify({ userId: uid, totalCups: Number(val) }) });
+      toast('کاپ کلی ثبت شد.'); loadOverview();
+    }
+    async function setCoins(uid) { await api('/api/admin/player/update', { method:'POST', body: JSON.stringify({ userId: uid, coins: Number(document.getElementById('c_' + encodeURIComponent(uid)).value) }) }); toast('سکه ثبت شد.'); loadOverview(); }
     async function deltaCoins(uid) {
-      const val = document.getElementById('d_' + encodeURIComponent(uid)).value.trim();
-      if (!val) return;
-      await api('/api/admin/player/update', { method: 'POST', body: JSON.stringify({ userId: uid, deltaCoins: Number(val) }) });
-      toast('تغییر سکه اعمال شد.'); loadOverview();
+      const val = document.getElementById('d_' + encodeURIComponent(uid)).value.trim(); if (!val) return;
+      await api('/api/admin/player/update', { method:'POST', body: JSON.stringify({ userId: uid, deltaCoins: Number(val) }) }); toast('تغییر سکه اعمال شد.'); loadOverview();
     }
     async function applyVipDelta(uid) {
-      const val = document.getElementById('vd_' + encodeURIComponent(uid)).value.trim();
-      if (!val || !Number.isFinite(Number(val))) return toast('عدد روز VIP را وارد کنید (مثلاً 10 یا -5).');
-      await api('/api/admin/player/update', { method: 'POST', body: JSON.stringify({ userId: uid, addVipDays: Number(val) }) });
-      toast('روزهای VIP به‌روزرسانی شد.'); loadOverview();
+      const val = document.getElementById('vd_' + encodeURIComponent(uid)).value.trim(); if (!val || !Number.isFinite(Number(val))) return toast('عدد روز VIP را وارد کنید.');
+      await api('/api/admin/player/update', { method:'POST', body: JSON.stringify({ userId: uid, addVipDays: Number(val) }) }); toast('روزهای VIP به‌روزرسانی شد.'); loadOverview();
     }
-    async function quickVip(uid, days) {
-      await api('/api/admin/player/update', { method: 'POST', body: JSON.stringify({ userId: uid, addVipDays: days }) });
-      toast(`+${days} روز VIP اضافه شد.`); loadOverview();
-    }
-    async function clearVip(uid) {
-      if (!confirm('VIP این کاربر کاملاً حذف شود؟')) return;
-      await api('/api/admin/player/update', { method: 'POST', body: JSON.stringify({ userId: uid, setVipDays: 0 }) });
-      toast('VIP کاربر حذف شد.'); loadOverview();
-    }
-    async function toggleBan(uid, banned) {
-      await api('/api/admin/player/update', { method: 'POST', body: JSON.stringify({ userId: uid, banned }) });
-      toast(banned ? 'کاربر مسدود شد.' : 'رفع مسدودیت انجام شد.'); loadOverview();
-    }
-    async function delPlayer(uid) {
-      if (!confirm('حذف کامل کاربر؟')) return;
-      await api('/api/admin/player/' + encodeURIComponent(uid), { method: 'DELETE' });
-      toast('کاربر حذف شد.'); loadOverview();
-    }
+    async function quickVip(uid, days) { await api('/api/admin/player/update', { method:'POST', body: JSON.stringify({ userId: uid, addVipDays: days }) }); toast(`+${days} روز VIP اضافه شد.`); loadOverview(); }
+    async function clearVip(uid) { if (!confirm('VIP این کاربر کاملاً حذف شود؟')) return; await api('/api/admin/player/update', { method:'POST', body: JSON.stringify({ userId: uid, setVipDays: 0 }) }); toast('VIP حذف شد.'); loadOverview(); }
+    async function toggleBan(uid, banned) { await api('/api/admin/player/update', { method:'POST', body: JSON.stringify({ userId: uid, banned }) }); toast(banned ? 'کاربر مسدود شد.' : 'رفع مسدودیت انجام شد.'); loadOverview(); }
+    async function delPlayer(uid) { if (!confirm('حذف کامل کاربر؟')) return; await api('/api/admin/player/' + encodeURIComponent(uid), { method:'DELETE' }); toast('کاربر حذف شد.'); loadOverview(); }
     async function sendAirdrop() {
-      const body = {
-        target: document.getElementById('adTarget').value,
-        coins: Number(document.getElementById('adCoins').value || 0),
-        vipDays: Number(document.getElementById('adVip').value || 0),
-        message: document.getElementById('adMsg').value.trim()
-      };
-      const data = await api('/api/admin/airdrop', { method: 'POST', body: JSON.stringify(body) });
+      const data = await api('/api/admin/airdrop', { method:'POST', body: JSON.stringify({ target: document.getElementById('adTarget').value, coins: Number(document.getElementById('adCoins').value || 0), vipDays: Number(document.getElementById('adVip').value || 0), message: document.getElementById('adMsg').value.trim() }) });
       toast(`ارسال شد! (${data.affected} کاربر)`); loadOverview();
     }
     async function editAnnouncement(id) {
-      const message = document.getElementById('ann_' + id).value.trim();
-      if (!message) return toast('متن پیام خالی است.');
-      await api('/api/admin/announcements/' + id, { method: 'PUT', body: JSON.stringify({ message }) });
-      toast('اعلان اصلاح شد.'); loadOverview();
+      const message = document.getElementById('ann_' + id).value.trim(); if (!message) return toast('متن پیام خالی است.');
+      await api('/api/admin/announcements/' + id, { method:'PUT', body: JSON.stringify({ message }) }); toast('اعلان اصلاح شد.'); loadOverview();
     }
-    async function deleteAnnouncement(id) {
-      if (!confirm('این اعلان حذف شود؟')) return;
-      await api('/api/admin/announcements/' + id, { method: 'DELETE' });
-      toast('اعلان حذف شد.'); loadOverview();
-    }
-    async function clearDm(encKey) {
-      if (!confirm('کل پیام‌های این مکالمه پاک و بسته شود؟')) return;
-      await api('/api/admin/dm/' + encKey, { method: 'DELETE' });
-      toast('مکالمه پاک و بسته شد.'); loadOverview();
-    }
+    async function deleteAnnouncement(id) { if (!confirm('این اعلان حذف شود؟')) return; await api('/api/admin/announcements/' + id, { method:'DELETE' }); toast('اعلان حذف شد.'); loadOverview(); }
+    async function clearDm(encKey) { if (!confirm('کل پیام‌های این مکالمه پاک و بسته شود؟')) return; await api('/api/admin/dm/' + encKey, { method:'DELETE' }); toast('مکالمه پاک و بسته شد.'); loadOverview(); }
     async function createPromo() {
-      const body = {
-        code: document.getElementById('prCode').value.trim(),
-        coins: Number(document.getElementById('prCoins').value || 0),
-        vipDays: Number(document.getElementById('prVip').value || 0),
-        maxUses: Number(document.getElementById('prMax').value || 1),
-        expiresHours: Number(document.getElementById('prHrs').value || 0)
-      };
-      const data = await api('/api/admin/promo', { method: 'POST', body: JSON.stringify(body) });
+      const data = await api('/api/admin/promo', { method:'POST', body: JSON.stringify({ code: document.getElementById('prCode').value.trim(), coins: Number(document.getElementById('prCoins').value || 0), vipDays: Number(document.getElementById('prVip').value || 0), maxUses: Number(document.getElementById('prMax').value || 1), expiresHours: Number(document.getElementById('prHrs').value || 0) }) });
       toast(data.ok ? 'کد ساخته شد.' : (data.message || 'خطا')); loadOverview();
     }
-    async function delPromo(code) { await api('/api/admin/promo/' + encodeURIComponent(code), { method: 'DELETE' }); loadOverview(); }
-    async function closeRoom(id) { await api('/api/admin/room/' + encodeURIComponent(id), { method: 'DELETE' }); loadOverview(); }
+    async function delPromo(code) { await api('/api/admin/promo/' + encodeURIComponent(code), { method:'DELETE' }); loadOverview(); }
+    async function closeRoom(id) { await api('/api/admin/room/' + encodeURIComponent(id), { method:'DELETE' }); loadOverview(); }
     async function loadBackups() {
       const data = await api('/api/admin/backups');
       document.getElementById('backupsList').innerHTML = (data.files || []).map(f =>
-        `<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid rgba(148,163,184,0.12);">
-          <span dir="ltr">${esc(f.name)} (${Math.round(f.size/1024)} KB)</span>
-          <button class="btn-amber" onclick="restoreBackup('${esc(f.name)}')">بازگردانی</button>
-        </div>`).join('');
+        `<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid rgba(148,163,184,0.12);"><span dir="ltr">${esc(f.name)} (${Math.round(f.size/1024)} KB)</span><button class="btn-amber" onclick="restoreBackup('${esc(f.name)}')">بازگردانی</button></div>`).join('');
     }
-    async function createBackup() { await api('/api/admin/backup/create', { method: 'POST' }); toast('بکاپ ساخته شد.'); loadBackups(); }
+    async function createBackup() { await api('/api/admin/backup/create', { method:'POST' }); toast('بکاپ ساخته شد.'); loadBackups(); }
     function downloadBackup() { window.open('/api/admin/backup/download', '_blank'); }
-    async function restoreBackup(name) {
-      if (!confirm('بازگردانی از ' + name + '؟')) return;
-      await api('/api/admin/backup/restore', { method: 'POST', body: JSON.stringify({ name }) });
-      toast('بازگردانی انجام شد.'); loadOverview();
-    }
-    async function loadAudit() {
-      const data = await api('/api/admin/audit');
-      document.getElementById('auditBox').textContent = (data.lines || []).join('\n');
-    }
-    async function saveMaintenance() {
-      await api('/api/admin/maintenance', { method: 'POST', body: JSON.stringify({ enabled: document.getElementById('mntEnabled').checked, message: document.getElementById('mntMsg').value }) });
-      toast('ذخیره شد.');
-    }
+    async function restoreBackup(name) { if (!confirm('بازگردانی از ' + name + '؟')) return; await api('/api/admin/backup/restore', { method:'POST', body: JSON.stringify({ name }) }); toast('بازگردانی انجام شد.'); loadOverview(); }
+    async function loadAudit() { document.getElementById('auditBox').textContent = ((await api('/api/admin/audit')).lines || []).join('\n'); }
+    async function saveMaintenance() { await api('/api/admin/maintenance', { method:'POST', body: JSON.stringify({ enabled: document.getElementById('mntEnabled').checked, message: document.getElementById('mntMsg').value }) }); toast('ذخیره شد.'); }
 
     if (token) {
       document.getElementById('loginBox').style.display = 'none';
